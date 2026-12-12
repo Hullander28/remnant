@@ -139,3 +139,50 @@ body.cust #host,body.cust #crowd{opacity:0}
 .trk{position:relative;height:26px;touch-action:none;cursor:pointer}.trk:before{content:'';position:absolute;left:0;right:0;top:11px;height:4px;background:#2a1c16;border:1px solid #5a4430}.fill{position:absolute;left:0;top:11px;height:4px;background:linear-gradient(#ffb040,#b3601a)}.thumb{position:absolute;top:5px;width:16px;height:16px;margin-left:-8px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#ffe2a0,#c8782a);box-shadow:0 0 6px rgba(0,0,0,.7)}
 .cc-toggles{display:flex;gap:5px;flex-wrap:wrap;margin:6px 0 6px}.ctg{flex:1;min-width:110px;padding:7px 4px;font:bold 9px 'Courier New',monospace;letter-spacing:1px;color:#cbbfa8;background:#1a110d;border:1px solid #5a4430}.ctg.on{color:#ffd9a0;border-color:#ffb040;background:#3a1f10}.ctg:disabled{opacity:.5}
 .cc-btns{display:flex;gap:6px}.cc-btns .ub{flex:1;min-width:0;padding:8px 4px;font-size:11px;letter-spacing:2px}
+
+/* ---- customize panel: docked top, collapsible, draggable ---- */
+#cc-panel{top:calc(6px + env(safe-area-inset-top));transition:opacity .18s;width:min(430px,56vw)}
+#cc-panel.collapsed .cc-sliders,#cc-panel.collapsed .cc-toggles,#cc-panel.collapsed .cc-btns,#cc-panel.collapsed .cc-title{display:none}
+#cc-panel.passthru{opacity:0;pointer-events:none}
+#cc-show{display:none;padding:7px 16px;font-size:11px;letter-spacing:2px;min-width:0}#cc-panel.collapsed #cc-show{display:block}
+.cc-title{display:flex;align-items:center;gap:8px;cursor:grab;touch-action:none;user-select:none}.cc-title small{margin-right:auto}.cc-grip{color:#8a6a4a}
+.cc-fold{font:bold 9px 'Courier New',monospace;letter-spacing:1px;color:#ffd9a0;background:#1a110d;border:1px solid #5a4430;padding:5px 8px;min-width:62px}
+#tc.dragging .tb,#tc.dragging #stick{transition:none}
+@media (max-height:520px){
+ #cc-panel{padding:6px 10px 7px;width:min(400px,52vw)}
+ .cs{margin:2px 0;grid-template-columns:96px 1fr 34px}.trk{height:22px}.trk:before,.fill{top:9px}.thumb{top:3px}
+ .cc-toggles{margin:4px 0}.ctg{padding:5px 3px}.cc-btns .ub{padding:6px 4px}
+}
+#cc-panel.collapsed{width:auto;padding:0;background:none;border:none;box-shadow:none}
+#cc-panel.collapsed #cc-show{padding:9px 18px;background:rgba(10,6,5,.92);border:1px solid #c8782a;box-shadow:0 0 12px rgba(0,0,0,.7)}
+/* ---- panel polish ---- */
+.cc-title{white-space:nowrap;gap:8px}
+.cc-title .cc-h{font:bold 12px 'Courier New',monospace;letter-spacing:2px;color:#ffb040}
+.cc-title small{font-size:8px;letter-spacing:.5px}
+#cc-panel{transition:opacity .18s,left .28s cubic-bezier(.2,.8,.2,1),top .28s cubic-bezier(.2,.8,.2,1)}
+#cc-panel.passthru{transition:opacity .12s}
+.cc-title small{overflow:hidden;text-overflow:ellipsis;min-width:0}
+
+/* narrow phones: drop the hint so the title never truncates */
+@media (max-width:720px){.cc-title small{display:none}}
+/* narrow panel variant: used only when the full-size panel cannot avoid covering a control */
+#cc-panel.narrow{width:min(330px,46vw)}
+@media (max-height:520px){
+ #cc-panel.narrow{width:min(320px,46vw);padding:5px 9px 6px}
+ #cc-panel.narrow .cc-title{margin-bottom:3px}
+ #cc-panel.narrow .cs{margin:1px 0;grid-template-columns:84px 1fr 32px}
+ #cc-panel.narrow .trk{height:20px}
+ #cc-panel.narrow .cc-toggles{margin:3px 0;gap:4px}#cc-panel.narrow .ctg{padding:4px 2px;min-width:0}
+ #cc-panel.narrow .cc-btns .ub{padding:5px 4px}
+ #cc-panel.narrow .cc-title small{display:none}
+}
+@media (max-width:720px) and (max-height:520px){
+ #cc-panel.narrow{width:min(290px,44vw)}
+ #cc-panel.narrow .cc-toggles{flex-wrap:nowrap}#cc-panel.narrow .ctg{flex:1 1 0;font-size:8px;letter-spacing:0;white-space:nowrap}
+ #cc-panel.narrow .cs{grid-template-columns:76px 1fr 30px}
+}
+#cc-panel.narrow .cs label{white-space:nowrap}
+@media (max-width:720px) and (max-height:520px){#cc-panel.narrow{width:min(272px,41vw)}#cc-panel.narrow .cs{grid-template-columns:70px 1fr 30px}}
+@media (max-width:720px) and (max-height:520px){#cc-panel.narrow{width:min(262px,40vw)}#cc-panel.narrow .cs{grid-template-columns:62px 1fr 30px}#cc-panel.narrow .cs label{font-size:8px;letter-spacing:0}}
+/* 667-wide phones: narrower still so the big joystick always has a free spot beside the panel */
+@media (max-width:720px) and (max-height:520px){#cc-panel.narrow{width:min(236px,36vw)}#cc-panel.narrow .cs{grid-template-columns:60px 1fr 28px}#cc-panel.narrow .cs label{font-size:7.5px}}
