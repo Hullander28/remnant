@@ -54,3 +54,14 @@ All paths are relative, so the folder can go to GitHub Pages as-is.
 ## Not done yet
 - Enemy walk cycles are procedural bob/rock. Their legs don't step yet.
 - Floor 2 has no boss. Its stairs end the broadcast.
+
+## Play online
+https://hullander28.github.io/remnant/ (desktop, Steam Deck, Android Chrome, iPhone Safari; "Add to Home Screen" for fullscreen on iPhone)
+
+## Mobile / touch
+- Left thumb anywhere on the left side: floating joystick (light push = walk, full = run).
+- Right buttons: big ATTACK (hold to chain the combo, auto-aims at the nearest enemy), ROLL (dodge), BOMB (auto-aimed), POTION.
+- Top buttons: inventory, pause, + (stat points, blinks when you have some). Menus all have tap buttons (Resume, Done, Close, New Episode).
+- Landscape only (portrait shows a rotate prompt); notch/safe areas respected; no scroll/zoom/bounce; audio unlocks on first touch; Android goes fullscreen on first tap.
+- Phones use 3 torch lights and a 512 shadow map; if frames run slow the game raises the pixel factor, then turns shadows off.
+- Tests: python3 test.py (desktop 1280x800) and python3 test_mobile.py (844x390 and 915x412 touch emulation).
