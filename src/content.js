@@ -1,4 +1,4 @@
-// The Host's lines, achievements and item names. All original.
+// The Host's lines, broadcast moments and item names. All original.
 export const HOST={
   floorStart:["Welcome back, viewers! Fresh meat on Floor One. Let's see how long this one lasts. I've got the under at four minutes.","Contestant, the stairwell is somewhere on this floor and it seals when that clock hits zero. Nobody told you? I'm telling you now. Very fair.","Floor Two! Same smell, worse residents. Our legal team says you signed for this."],
   firstKill:["First blood! The audience gasped. One of them fainted. We're counting that as engagement.","Look at that, a kill. Our sponsors just exhaled for the first time this season."],
@@ -6,7 +6,7 @@ export const HOST={
   combo:["A three-hit chain! Somebody's been reading the manual. We don't have a manual. Impressive.","Combo! The chat is typing in all capitals."],
   lowHealth:["Your health is looking a little... honest. Maybe drink something red. Not the floor puddles.","Medical says you're 'technically fine.' Medical also says they'd like to leave early.","Oh, you're bleeding. The ratings love it when you bleed. Please do it near a camera."],
   levelUp:["Level up! You're now slightly less disposable. Spend those points before you forget how numbers work.","Ding! That's the sound of personal growth. Also the sound of the microwave in the booth."],
-  crate:["A loot crate! Remember kids, gambling is bad, unless it's televised.","Ooh, unboxing content. Hold it up to the drone. No, the other drone."],
+  crate:["A prize crate! Remember kids, gambling is bad, unless it's televised.","Ooh, a prize crate. Hold it up to the drone. No, the other drone."],
   sponsor:["The audience is FERAL! A sponsor just dropped you a gift. They'd like you to say their name. You don't know their name. Neither do I.","Sponsor crate inbound! Courtesy of Hollowell & Sons Discount Coffins: 'You'll need us eventually.'"],
   nearStairs:["You can smell the stairwell from here. That's either fresh air or something died in it. Usually both.","Stairwell ahead! Mind the large gentleman. He hasn't had a visitor in weeks and he's VERY lonely."],
   idle:["Hello? Contestant? We're paying for this airtime. Do literally anything.","Our viewers are now watching a man stand still. Thrilling. Truly. I'm going to get a coffee.","Standing still is a bold creative choice. The algorithm hates it."],
@@ -26,7 +26,7 @@ export const ACH={
   dodge:{name:'Rolling Disclaimer',desc:'Dodged through an attack. Your knees filed a formal complaint.',rew:'Audience +2'},
   bomb2:{name:'Collateral Enthusiast',desc:'Two kills with one bomb. Environmentally irresponsible. Beautiful.',rew:'Rare Crate'},
   level:{name:'Growth Mindset',desc:'Reached level 2. Your mother would be mildly impressed.',rew:'3 stat points'},
-  crate:{name:'Unboxing Influencer',desc:'Opened a loot crate on live television. Like, comment, perish.',rew:'Audience +1'},
+  crate:{name:'Curiosity Tax',desc:'Opened a prize crate on live television. The lawyers have been notified.',rew:'Audience +1'},
   kills25:{name:'Statistically Concerning',desc:'Twenty-five kills. Our analysts would like a word.',rew:'Epic Crate'},
   clutch:{name:'Clutch Hydration',desc:'Drank a potion under 20% health. Delicious and medically necessary.',rew:'Potion'},
   boss:{name:'Wardenless',desc:'Defeated the Warden. He was mostly cape anyway.',rew:'Legendary Drop'},
@@ -38,3 +38,44 @@ const PRE={common:['Slightly Damp','Secondhand','Lukewarm','Off-Brand','Mostly I
 const BASE={weapon:['Pipe','Cleaver','Shovel','Rebar','Saw-Pipe'],armor:['Gauntlet','Vest','Hubcap Plate','Apron'],trinket:['Ring','Lucky Tooth','Badge','Pendant']};
 const SUF={common:['',' of Mild Concern',''],rare:[' of Moderate Grip',' of the Second Opinion'],epic:[' of Late Fees',' of Bad Decisions'],legendary:[', Blade of Late Fees',' of the Final Episode',' of Prime Time']};
 export function itemName(kind,rar,R){ const p=a=>a[(R()*a.length)|0]; return p(PRE[rar])+' '+p(BASE[kind])+p(SUF[rar]); }
+
+// ---------------- Phase 1: difficulty curve, materials, shop, workbench, weapon levels ----------------
+// DIFFICULTY TABLE. One row per floor; floors past the table extrapolate from the last row.
+//  hp/dmg = enemy health/damage multipliers · atk = enemy wind-up and cooldown multiplier (higher = slower, easier)
+//  pack = enemies per room multiplier · elite = chance an enemy is an elite · timer = seconds before the stairwell seals
+//  odds = item rarity weights [common, rare, epic, legendary] · mats = material drop weights · drop = material drop chance per kill
+export const FLOORS=[
+  {floor:1, hp:0.70, dmg:0.65, atk:1.30, pack:0.65, elite:0.00, timer:1200, xp:1.0, gold:1.0, drop:0.55, odds:[72,23,4.4,0.6], mats:{scrap:40,bone:34,cloth:22,gear:4,core:0.6}},
+  {floor:2, hp:1.05, dmg:0.95, atk:1.12, pack:0.90, elite:0.05, timer:1110, xp:1.4, gold:1.3, drop:0.6,  odds:[58,30,9.5,2.5], mats:{scrap:34,bone:30,cloth:20,gear:13,core:2.5}},
+  {floor:3, hp:1.45, dmg:1.25, atk:1.00, pack:1.05, elite:0.10, timer:1050, xp:1.8, gold:1.7, drop:0.65, odds:[45,34,15,6],    mats:{scrap:28,bone:26,cloth:19,gear:20,core:5}},
+  {floor:4, hp:1.90, dmg:1.55, atk:0.92, pack:1.20, elite:0.15, timer:990,  xp:2.3, gold:2.2, drop:0.7,  odds:[34,36,21,9],    mats:{scrap:24,bone:22,cloth:18,gear:24,core:8}},
+  {floor:5, hp:2.40, dmg:1.85, atk:0.85, pack:1.35, elite:0.20, timer:930,  xp:2.9, gold:2.8, drop:0.75, odds:[25,36,26,13],   mats:{scrap:20,bone:20,cloth:16,gear:28,core:12}}];
+export function floorRow(n){ const i=Math.max(1,n|0); if(i<=FLOORS.length) return FLOORS[i-1]; const L=FLOORS[FLOORS.length-1], k=i-FLOORS.length;
+  return {...L,floor:i,hp:L.hp*Math.pow(1.22,k),dmg:L.dmg*Math.pow(1.15,k),pack:Math.min(1.7,L.pack+0.05*k),elite:Math.min(0.35,L.elite+0.03*k),timer:Math.max(780,L.timer-30*k),xp:L.xp*Math.pow(1.2,k),gold:L.gold*Math.pow(1.2,k)}; }
+export const MATS={scrap:{name:'Scrap',css:'#b4bcc6',color:0x9aa3ad},bone:{name:'Bone',css:'#e8dcc0',color:0xe0d4b0},cloth:{name:'Cloth',css:'#c9876a',color:0xa8634a},gear:{name:'Gears',css:'#e0b04a',color:0xd9a93a},core:{name:'Glowing Core',css:'#6ff5e4',color:0x5ff0e0}};
+export const MAT_IDS=['scrap','bone','cloth','gear','core'];
+// workbench builds: each level lists its material cost; turret is a repeatable item
+export const BUILDS={
+  pouch:  {name:'Potion Pouch',  desc:l=>'Carry '+[3,5,7][l]+' → '+[5,7][l]+' potions', max:2, cost:[{scrap:3,cloth:5},{scrap:6,cloth:9,gear:2}]},
+  lantern:{name:'Brighter Lantern',desc:l=>'Light radius +'+(l+1)*25+'%', max:3, cost:[{scrap:4,gear:1},{scrap:6,gear:3},{gear:5,core:1}]},
+  bombs:  {name:'Bomb Bandolier', desc:l=>'Carry '+[3,5,7][l]+' → '+[5,7][l]+' bombs', max:2, cost:[{scrap:5,cloth:3},{scrap:8,gear:3}]},
+  plating:{name:'Armor Plating',  desc:l=>'+'+(l+1)*4+' armor (total)', max:3, cost:[{scrap:6,bone:2},{scrap:8,bone:4,gear:2},{gear:4,core:1}]},
+  kennel: {name:'Wick\'s Kennel', desc:l=>'Wick bites '+['+50%','+100%'][l]+' harder', max:2, cost:[{bone:6,cloth:4},{bone:10,gear:3,core:1}]},
+  turret: {name:'Clockwork Turret',desc:()=>'Deployable: shoots nearby enemies for 20 s (T / inventory)', max:99, repeat:true, cost:[{scrap:5,gear:2}]} };
+export const BUILD_IDS=['pouch','lantern','bombs','plating','kennel','turret'];
+// weapon levels 1..10: +12% damage per level; milestones add effects
+export const WEAPON={max:10, dmgPer:0.12, fx:{3:'Bleed',5:'Wide Spin',7:'Fire Edge',10:'Chain Shock'},
+  fxDesc:{3:'Hits make enemies bleed',5:'Spin finisher reaches much wider',7:'Hits burn with extra fire damage',10:'Hits arc lightning to nearby enemies'},
+  cost(l){ return {gold:Math.round(20*l*l), mats:Object.fromEntries(Object.entries({scrap:2+l, bone:l>=3?l-2:0, gear:l>=4?Math.floor(l/2):0, core:l>=7?(l>=9?2:1):0}).filter(e=>e[1]>0))}; } };
+export const BUFFS={
+  courage:{name:'Liquid Courage',desc:'+20% damage for the next floor',base:55},
+  wax:{name:'Grave Wax',desc:'+8 armor for the next floor',base:50},
+  oil:{name:'Stopwatch Oil',desc:'+2:00 on the next floor\'s clock',base:45},
+  teeth:{name:'Gilded Teeth',desc:'+50% gold found on the next floor',base:60} };
+export const MERCHANT={name:'OSSIAN FELL',title:'Purveyor of Pre-Owned Goods',
+  hello:['Welcome, welcome. Everything here belonged to someone braver than you.','Ah, a returning customer. My favourite kind. The other kind doesn\'t return.','Mind the coffin. It\'s not for sale. Yet.'],
+  buy:['Splendid. No refunds, no receipts, no questions.','A fine choice. Its last owner said the same thing.','Sold! I\'ll put the kettle on for your next visit. Probably.'],
+  sell:['I\'ll take it. Smells faintly of victory. And feet.','Lovely. I\'ll polish the teeth marks off.','Hm. Worth more than you, at current rates.'],
+  broke:['Your pockets are lying to you, friend.','Credit? Down here? You\'ll be dead by the time the interest compounds.'],
+  reroll:['New stock! Freshly un-buried.','Let me check the back. The back is a hole.'] };
+HOST.safeEnter=['Commercial break! Our contestant may now shop, nap, and hammer things. Viewers, please enjoy this footage of a man counting bones.','Back in the safe house. Remember, folks: nothing down here is safe. The name is a marketing decision.','Safe house! Rest up, Lucky. The audience is getting snacks. So is the floor below.'];

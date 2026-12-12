@@ -14,7 +14,7 @@
     <div class="meter" id="meter"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
     <div class="tiers" id="tiers"><span>BORED</span><span>AMUSED</span><span>HYPED</span><span>FERAL</span></div>
     <div class="sponsor" id="sponsor"></div></div>
-  <div id="achv"><div class="a-head">ACHIEVEMENT UNLOCKED</div><div class="a-name" id="a-name"></div><div class="a-desc" id="a-desc"></div><div class="a-rew" id="a-rew"></div></div>
+  <div id="achv"><div class="a-head">BROADCAST MOMENT</div><div class="a-name" id="a-name"></div><div class="a-desc" id="a-desc"></div><div class="a-rew" id="a-rew"></div></div>
   <div id="toast-msg"></div>
   <div id="bottom">
     <div class="orb hp"><div class="liquid" id="hp-liq" style="height:100%"></div><div class="gloss"></div><div class="orb-num"><span id="hp-num">100</span><small id="hp-max">/100</small></div></div>
@@ -22,7 +22,7 @@
       <div id="xp"><div class="xp-fill" id="xp-fill" style="width:0%"></div><span id="xp-txt">LVL 1</span></div>
       <div id="bar">
         <div class="slot"><svg viewBox="0 0 16 16"><path d="M3 13 L10 6 L9 3 L13 2 L14 6 L11 7 L4 14Z" fill="#c9ced4"/><path d="M2 14 L4 12 L5 13 L3 15Z" fill="#8a5a2a"/></svg><kbd>LMB</kbd></div>
-        <div class="slot"><svg viewBox="0 0 16 16"><circle cx="7" cy="10" r="4.5" fill="#3a3a3a" stroke="#888"/><path d="M10 6 L12 3" stroke="#a87a3a" stroke-width="1.5"/><circle cx="12.5" cy="2.5" r="1.5" fill="#ffb030"/></svg><kbd>RMB</kbd><div class="cd" id="cd-bomb" style="height:0%"></div></div>
+        <div class="slot"><svg viewBox="0 0 16 16"><circle cx="7" cy="10" r="4.5" fill="#3a3a3a" stroke="#888"/><path d="M10 6 L12 3" stroke="#a87a3a" stroke-width="1.5"/><circle cx="12.5" cy="2.5" r="1.5" fill="#ffb030"/></svg><kbd>RMB</kbd><em id="bomb-n">3</em><div class="cd" id="cd-bomb" style="height:0%"></div></div>
         <div class="slot"><svg viewBox="0 0 16 16"><path d="M2 9 Q8 1 14 9" stroke="#7fd0ff" stroke-width="2" fill="none"/><path d="M11 9 L14 9 L14 6Z" fill="#7fd0ff"/></svg><kbd>SPC</kbd><div class="cd" id="cd-dodge" style="height:0%"></div></div>
         <div class="slot"><svg viewBox="0 0 16 16"><rect x="6" y="1.5" width="4" height="3" fill="#9ab"/><path d="M5 5 L11 5 L13 9 Q13 14 8 14 Q3 14 3 9Z" fill="#c22"/><path d="M5 8 L7 8" stroke="#f88"/></svg><kbd>E</kbd><em id="pot-n">3</em><div class="cd" id="cd-pot" style="height:0%"></div></div>
       </div>
@@ -32,7 +32,9 @@
   <div id="help">WASD move · SHIFT walk · LMB/J attack · RMB/K bomb · SPACE dodge · E potion · L stats · I inventory · ESC pause · M mute</div>
 </div>
 <div id="dbg"></div>
-<div id="title" class="screen" data-key="Enter"><div class="tbox"><div class="tlogo">REMNANT</div><div class="tsub">A LIVE DUNGEON BROADCAST · SEASON 7</div><div class="tpress"><span class="dk">PRESS ENTER · CLICK · Ⓐ TO ENTER THE DUNGEON</span><span class="mb">TAP TO ENTER THE DUNGEON</span></div><div class="btns"><button class="ub mb" data-key="Customize">CUSTOMIZE CONTROLS</button></div><div class="tsmall mb">Left thumb: move anywhere on the left · Right buttons: attack, roll, bomb, potion · auto-aim</div><div class="tsmall dk">WASD / left stick move · mouse aim · LMB / Ⓐ attack · SPACE / Ⓑ dodge · RMB / Ⓧ bomb · E / Ⓨ potion</div></div></div>
+<div id="mats"></div><button id="prompt" data-key="Interact"></button>
+<div id="station" class="screen"><div class="tbox stbox"><div class="st-head"><div><div class="tlogo sm" id="st-title"></div><div class="st-sub" id="st-sub"></div></div><button class="ub sm st-x" data-key="Escape">✕</button></div><div class="st-wallet" id="st-wallet"></div><div class="st-tabs" id="st-tabs"></div><div id="st-list" class="scroll"></div><div class="tsmall dk">↑↓ select · ←→ tabs · ENTER / Ⓐ buy · X / Ⓧ alt · ESC / Ⓑ close</div></div></div>
+<div id="title" class="screen" data-key="Enter"><div class="tbox"><div class="tlogo">REMNANT</div><div class="tsub">A LIVE DUNGEON BROADCAST · SEASON 7</div><div class="tpress"><span class="dk">PRESS ENTER · Ⓐ TO PLAY · N / Ⓧ FOR A NEW RUN</span><span class="mb">TAP TO PLAY</span></div><div class="btns tmenu"><button class="ub" id="t-cont" data-key="Continue" style="display:none">CONTINUE</button><button class="ub" id="t-new" data-key="NewRun">ENTER THE DUNGEON</button><button class="ub mb" data-key="Customize">CUSTOMIZE CONTROLS</button></div><div class="tsmall tsave" id="t-save"></div><div class="tsmall mb">Left thumb: move anywhere on the left · Right buttons: attack, roll, bomb, potion · auto-aim</div><div class="tsmall dk">WASD / left stick move · mouse aim · LMB / Ⓐ attack · SPACE / Ⓑ dodge · RMB / Ⓧ bomb · E / Ⓨ potion</div></div></div>
 <div id="pause" class="screen"><div class="tbox"><div class="tlogo sm">PAUSED</div><div class="tsub">THE AUDIENCE IS GETTING SNACKS</div>
   <table class="ctl"><tr><th></th><th>KEYBOARD / MOUSE</th><th>GAMEPAD / STEAM DECK</th></tr>
   <tr><td>Move</td><td>WASD / Arrows (Shift = walk)</td><td>Left stick (tilt = walk/run)</td></tr><tr><td>Aim</td><td>Mouse</td><td>Right stick (auto-aim assist)</td></tr>
@@ -43,7 +45,7 @@
   <div class="row"><kbd>1</kbd><span>STRENGTH</span><b>0</b><i>+6% damage per point</i></div><div class="row"><kbd>2</kbd><span>DEXTERITY</span><b>0</b><i>+3% attack speed, +1% crit</i></div><div class="row"><kbd>3</kbd><span>CONSTITUTION</span><b>0</b><i>+12 max health</i></div>
   <div class="tsmall dk">1 / 2 / 3 or click · D-pad + Ⓐ · ESC / Ⓑ to save points for later (L)</div><div class="btns"><button class="ub" data-key="Escape">DONE</button></div></div></div>
 <div id="inv" class="screen"><div class="tbox"><div class="tlogo sm">INVENTORY</div><div id="inv-list"></div><div class="tsmall">better gear auto-equips on pickup</div><div class="btns"><button class="ub" data-key="Escape">CLOSE</button></div></div></div>
-<div id="dead" class="screen"><div class="tbox"><div class="tlogo sm red">YOU DIED</div><div class="host-quote" id="dead-txt"></div><div class="tsub" id="dead-stats"></div><div class="tpress dk">PRESS R · ENTER · Ⓐ FOR A NEW EPISODE</div><div class="btns"><button class="ub" data-key="Enter">NEW EPISODE</button></div></div></div>
+<div id="dead" class="screen"><div class="tbox"><div class="tlogo sm red">YOU DIED</div><div class="host-quote" id="dead-txt"></div><div class="tsub" id="dead-stats"></div><div class="tpress dk">ENTER · Ⓐ TO RETRY FROM THE SAFE HOUSE · N FOR A NEW RUN</div><div class="btns"><button class="ub" id="d-retry" data-key="Retry">RETRY FROM SAFE HOUSE</button><button class="ub" data-key="NewRun">NEW RUN</button></div></div></div>
 <div id="win" class="screen"><div class="tbox"><div class="tlogo sm">END OF BROADCAST</div><div class="host-quote" id="win-txt"></div><div class="tpress dk">PRESS R · ENTER · Ⓐ TO PLAY AGAIN</div><div class="btns"><button class="ub" data-key="Enter">PLAY AGAIN</button></div></div></div>
 <div id="fade"></div>
 <div id="rotate"><div><div class="rot-ic">⟲</div>ROTATE YOUR PHONE<br><small>Remnant plays in landscape</small></div></div>
