@@ -42,7 +42,7 @@ with sync_playwright() as p:
         bx,by=center(pg,'#tb-bomb'); tap(cdp,bx,by); pg.wait_for_timeout(900)
         if name=='844x390':
             px,py=center(pg,'#tb-pause'); tap(cdp,px,py); pg.wait_for_timeout(400); r['pause']=pg.evaluate('window.__game.state'); pg.screenshot(path=f'{SH}/mobile_pause.png')
-            pg.locator('#pause .ub').tap(); pg.wait_for_timeout(300); r['resume']=pg.evaluate('window.__game.state')
+            pg.locator('#pause [data-key=Escape]').tap(); pg.wait_for_timeout(300); r['resume']=pg.evaluate('window.__game.state')
             pg.evaluate('window.__game.xp(3000)'); pg.wait_for_timeout(900); r['lvl']=pg.evaluate('window.__game.state'); pg.screenshot(path=f'{SH}/mobile_levelup.png')
             st0=pg.evaluate('window.__game.H.str'); pg.locator('#lvlup .row').first.tap(); pg.wait_for_timeout(300); r['lvl_tap_str']=pg.evaluate('window.__game.H.str')-st0
             pg.locator('#lvlup .ub').tap(); pg.wait_for_timeout(300)

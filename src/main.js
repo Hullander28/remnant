@@ -63,7 +63,7 @@ addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('wheel',e=>{ cam.zoomT=clamp(cam.zoomT+Math.sign(e.deltaY)*1.4,9,26); },{passive:true});
 function onAnyInput(){ lastInput=clock; Audio.start(); }
 // ---- touch / mobile ----
-const touchStick={x:0,y:0,m:0}, touchHold={attack:false}; let fsTried=false, tc=null;
+const touchStick={x:0,y:0,m:0}, touchHold={attack:false}; let fsTried=false, tc=null; const buzz=p=>{ if(tc) tc.haptic(p); };
 function onTouchAny(e){ lastTouchMs=performance.now(); onAnyInput(); if(state==='title'&&!(e&&e.target&&e.target.closest&&e.target.closest('button'))) edge.push('Enter'); if(!fsTried&&TOUCH&&!TEST){ fsTried=true; const de=document.documentElement; const rq=de.requestFullscreen||de.webkitRequestFullscreen; if(rq&&!document.fullscreenElement){ try{ const p=rq.call(de,{navigationUI:'hide'}); if(p&&p.then) p.then(()=>{ try{ screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{}); }catch(e){} }).catch(()=>{}); }catch(e){} } } }
 document.addEventListener('touchstart',onTouchAny,{passive:true}); document.addEventListener('touchend',()=>{ lastTouchMs=performance.now(); Audio.start(); },{passive:true});
 document.addEventListener('gesturestart',e=>e.preventDefault()); document.addEventListener('dblclick',e=>e.preventDefault());
@@ -114,7 +114,8 @@ function addShake(k){ trauma=Math.min(1,trauma+k); }
 // ---------------- HUD: host, toast, achievements, numbers, labels ----------------
 let hostLine='', hostTyped=0, hostHold=0; const hostQ=[]; const usedLines={};
 function host(ev,force){ const arr=HOST[ev]; if(!arr) return; usedLines[ev]=(usedLines[ev]||0); const line=arr[usedLines[ev]++%arr.length]; if(force){ hostQ.length=0; hostLine=line; hostTyped=0; hostHold=7; } else if(hostQ.length<2) hostQ.push(line); }
-function updateHost(dt){ if(hostTyped<hostLine.length){ hostTyped+=dt*48; el.host.textContent=hostLine.slice(0,hostTyped|0); } else { hostHold-=dt; if(hostHold<=0&&hostQ.length){ hostLine=hostQ.shift(); hostTyped=0; hostHold=6.5; } } }
+const hostBox=$('host'); let hostDone=0;
+function updateHost(dt){ if(hostTyped<hostLine.length){ hostDone=0; hostTyped+=dt*48; let n=hostTyped|0; if(TOUCH&&n<hostLine.length){ const sp=hostLine.indexOf(' ',n); n=sp<0?hostLine.length:sp; } el.host.textContent=hostLine.slice(0,n); if(TOUCH) hostBox.classList.remove('fade'); } else { hostDone+=dt; if(TOUCH&&hostDone>4.5) hostBox.classList.add('fade'); hostHold-=dt; if(hostHold<=0&&hostQ.length){ hostLine=hostQ.shift(); hostTyped=0; hostHold=6.5; } } }
 let toastT=0; function toast(s,t=2.2){ el.toast.textContent=s; el.toast.style.opacity=1; toastT=t; }
 const got=new Set(); let achT=0; const achQ=[];
 function achieve(id){ if(got.has(id)) return; got.add(id); achQ.push(ACH[id]); if(id==='combo'||id==='dodge') aud(2); if(id==='crate') aud(1); if(id==='floor2') aud(3); if(id==='clutch') H.potions++; if(id==='bomb2') spawnCrate(H.x+1.5,H.z+1.5,'rare'); if(id==='kills25') spawnCrate(H.x+1.5,H.z+1.5,'epic'); if(id==='firstKill') spawnCrate(H.x-1.4,H.z+1.2,'common'); }
@@ -239,9 +240,9 @@ function killEnemy(e,src){ e.dead=true; e.st='die'; e.dieT=0; e.tele.g.visible=f
   if(src==='combo2'){ achieve('combo'); if(Math.random()<0.4) host('combo'); aud(0.4); }
   if(stats.kills>=25) achieve('kills25');
   const chance=e.type==='brute'?1:e.type==='ghoul'?0.45:0.25; if(Math.random()<chance) dropLoot(e.x,e.z,e.type==='brute'?0.2:0); }
-function gainXP(v){ H.xp+=v; while(H.xp>=xpNeed(H.lvl)){ H.xp-=xpNeed(H.lvl); H.lvl++; H.pts+=3; recalc(); H.hp=H.maxHp; Audio.play('levelup'); host('levelUp',true); achieve('level'); burst(H.x,1,H.z,0xffd070,2.2,0.5); pendingLevel=true; } }
+function gainXP(v){ H.xp+=v; while(H.xp>=xpNeed(H.lvl)){ H.xp-=xpNeed(H.lvl); H.lvl++; H.pts+=3; recalc(); H.hp=H.maxHp; Audio.play('levelup'); buzz([30,40,30,40,70]); host('levelUp',true); achieve('level'); burst(H.x,1,H.z,0xffd070,2.2,0.5); pendingLevel=true; } }
 let pendingLevel=false;
-function hurtHero(amt,fromx,fromz,kb=6){ if(H.god||H.iframe>0||H.hp<=0) return false; const red=amt*100/(100+(H.armor?H.armor.val*3:0)); H.hp-=red; H.hurtT=0.3; H.iframe=0.4; addShake(0.35); hitstop=Math.max(hitstop,0.04); Audio.play('hurt');
+function hurtHero(amt,fromx,fromz,kb=6){ if(H.god||H.iframe>0||H.hp<=0) return false; const red=amt*100/(100+(H.armor?H.armor.val*3:0)); H.hp-=red; H.hurtT=0.3; H.iframe=0.4; addShake(0.35); hitstop=Math.max(hitstop,0.04); Audio.play('hurt'); buzz([45]);
   const dx=H.x-fromx, dz=H.z-fromz, d=Math.hypot(dx,dz)||1; H.vx+=dx/d*kb; H.vz+=dz/d*kb; dmgNum(H.x,2.2,H.z,Math.round(red),'hero'); audIdle=0; audV=Math.max(0,audV-0.4);
   if(H.hp<H.maxHp*0.3&&clock-lowHpT>20){ lowHpT=clock; host('lowHealth',true); }
   if(H.hp<=0){ H.hp=0; die('death'); } return true; }
@@ -280,7 +281,7 @@ function sim(dt){
   if(act.potion>0&&H.potCD<=0&&H.potions>0&&H.hp<H.maxHp){ act.potion=0; H.potions--; H.potCD=1; H.heal+=H.maxHp*0.45; Audio.play('pickup'); burst(H.x,1,H.z,0xff3030,1.2,0.35); if(H.hp<H.maxHp*0.2) achieve('clutch'); }
   if(act.bomb>0&&H.bombCD<=0&&H.en>=35&&H.st!=='dodge'){ act.bomb=0; aimDir(); let tx, tz; if(!padActive&&mouseWorld.ok&&clock-mouse.lastMove<4){ tx=mouseWorld.x; tz=mouseWorld.z; const dx=tx-H.x, dz=tz-H.z, d=Math.hypot(dx,dz); if(d>7){ tx=H.x+dx/d*7; tz=H.z+dz/d*7; } } else { tx=H.x+H.aimX*5.5; tz=H.z+H.aimZ*5.5; }
     H.en-=35; H.bombCD=1.2; throwBomb(tx,tz); H.rot=Math.atan2(tx-H.x,tz-H.z); }
-  if(act.dodge>0&&H.dodgeCD<=0&&H.st!=='dodge'){ act.dodge=0; H.st='dodge'; H.dodgeT=0; H.dodgeCD=T.dodgeCD; H.perfect=false; if(mv.m>0.1){ H.dx=mv.x/mv.m; H.dz=mv.z/mv.m; } else { H.dx=Math.sin(H.rot); H.dz=Math.cos(H.rot); } Audio.play('dodge'); }
+  if(act.dodge>0&&H.dodgeCD<=0&&H.st!=='dodge'){ act.dodge=0; H.st='dodge'; H.dodgeT=0; H.dodgeCD=T.dodgeCD; H.perfect=false; if(mv.m>0.1){ H.dx=mv.x/mv.m; H.dz=mv.z/mv.m; } else { H.dx=Math.sin(H.rot); H.dz=Math.cos(H.rot); } Audio.play('dodge'); buzz(18); }
   if(act.attack>0&&(H.st==='free'||(H.st==='attack'&&H.combo<2&&H.atkT>=T.atkChain[H.combo]/atkSpd()))&&H.st!=='dodge'){ act.attack=0; const next=H.st==='attack'?H.combo+1:0; H.st='attack'; H.combo=next; H.atkT=0; H.hitDone=false; aimDir(); Audio.play('swing',next); }
   let tvx=0,tvz=0;
   if(H.st==='dodge'){ H.dodgeT+=dt; const u=H.dodgeT/T.dodgeT; const v0=T.dodgeDist*(1+T.dodgeExp)/T.dodgeT; const sp=v0*Math.pow(Math.max(0,1-u),T.dodgeExp); H.vx=H.dx*sp; H.vz=H.dz*sp; if(H.dodgeT>=T.iStart&&H.dodgeT<=T.iEnd) H.iframe=Math.max(H.iframe,0.0001); H.rot=faceToward(H.rot,Math.atan2(H.dx,H.dz),30,dt);
@@ -332,7 +333,7 @@ function doHit(c){ const reach=T.atkReach[c], arc=T.atkArc[c]; let hits=0; const
     const crit=Math.random()<critCh(); const amt=base*(crit?1.8:1)*(0.9+Math.random()*0.2); damageEnemy(e,amt,dx/(d||1),dz/(d||1),T.atkKB[c],crit,c===2?'combo2':'hit'); hits++; };
   for(const e of enemies) if(!e.dead) tryHit(e); if(boss&&!boss.dead&&boss.active) tryHit(boss);
   for(const cr of crates){ if(cr.dead) continue; const dx=cr.x-H.x, dz=cr.z-H.z, d=Math.hypot(dx,dz); if(d<reach+0.5) openCrate(cr); }
-  if(hits){ hitstop=Math.max(hitstop,T.atkStop[c]+(hits>2?0.02:0)); addShake(T.atkShake[c]); Audio.play(c===2?'heavy':'hit',1); aud(0.12*hits+(c===2?0.3:0)); H.lastHitT=clock; } }
+  if(hits){ hitstop=Math.max(hitstop,T.atkStop[c]+(hits>2?0.02:0)); addShake(T.atkShake[c]); Audio.play(c===2?'heavy':'hit',1); buzz(c===2?32:14); aud(0.12*hits+(c===2?0.3:0)); H.lastHitT=clock; } }
 function openCrate(cr){ cr.dead=true; scene.remove(cr.g); stats.crates++; Audio.play('crate'); achieve('crate'); if(Math.random()<0.5||cr.sponsor) host('crate'); burst(cr.x,0.6,cr.z,RARITY[cr.rarity],1.2,0.3);
   const n={common:1,rare:2,epic:3,legendary:4}[cr.rarity]; const bias={common:0,rare:0.15,epic:0.3,legendary:0.45}[cr.rarity]; for(let i=0;i<n;i++) dropLoot(cr.x,cr.z,bias,i===0&&cr.rarity!=='common'?(Math.random()<0.5?'weapon':'armor'):undefined); }
 function explode(x,z){ Audio.play('bomb'); addShake(0.5); hitstop=Math.max(hitstop,0.05); burst(x,0.6,z,0xffa040,2.8,0.4); flashL.position.set(x,1.5,z); flashL.intensity=40; let kills=0;
@@ -416,7 +417,10 @@ el.lvlRows.forEach((r,i)=>r.addEventListener('click',()=>{ lvlSel=i; spend(i); }
 function openInv(){ state='inv'; el.inv.classList.add('show'); const row=(s,it)=>'<div class="ir '+(it?it.rarity:'')+'"><span>'+s+'</span>'+(it?it.name+' <i>'+(it.kind==='weapon'?it.val+' dmg':it.kind==='armor'?it.val+' armor':it.val+'% crit')+'</i>':'—')+'</div>';
   el.invList.innerHTML=row('WEAPON',H.weapon)+row('ARMOR',H.armor)+row('TRINKET',H.trinket)+'<div class="ir"><span>POTIONS</span>'+H.potions+'</div><div class="ir"><span>GOLD</span>'+H.gold+'</div><div class="ih">FOUND THIS FLOOR</div>'+H.bag.slice(-8).reverse().map(it=>'<div class="ir '+it.rarity+'"><span>'+it.kind.toUpperCase()+'</span>'+it.name+' <i>'+it.val+'</i></div>').join(''); }
 // ---------------- UI input dispatch (per render frame) ----------------
+function openCustom(){ const prev=state; state='custom'; el.title.classList.remove('show'); el.pause.classList.remove('show'); tc.openEditor(()=>{ state=prev; (prev==='title'?el.title:el.pause).classList.add('show'); }); }
 function handleEdges(){ for(const c of edge){
+  if(c==='Customize'){ if(tc&&(state==='title'||state==='pause')) openCustom(); continue; }
+  if(state==='custom') continue;
   if(c==='KeyM'){ toast(Audio.toggleMute()?'SOUND OFF':'SOUND ON',1.2); continue; }
   if(c==='Backquote'||c==='F1'){ el.dbg.classList.toggle('show'); continue; }
   if(state==='title'){ if(c==='Enter'||c==='Space'||c==='Mouse0'||c==='Pad0'||c==='Pad9'){ startGame(); } continue; }

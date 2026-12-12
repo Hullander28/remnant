@@ -123,3 +123,19 @@ body.touch #floor{top:calc(56px + env(safe-area-inset-top))}
 }
 
 [data-key]{cursor:pointer}
+
+/* ---- compact phone HUD + control customization ---- */
+body.touch #host{transition:opacity .7s}body.touch #host.fade{opacity:0}
+body.cust #host,body.cust #crowd{opacity:0}
+.crowd-head{white-space:nowrap}
+@media (max-height:520px){.crowd-head{gap:4px}.wt{display:none}#crowd{width:150px}}
+#tc.editing #stick-zone{pointer-events:none}#tc.editing #stick{pointer-events:auto;opacity:.85}#tc.editing #tb-stats{display:flex}
+#tc.editing .tb,#tc.editing #stick{outline:2px dashed rgba(255,200,120,.55);outline-offset:3px}
+#tc.editing .sel{outline:2px solid #ffb040;box-shadow:0 0 16px rgba(255,160,50,.7)}
+#stick.fixed{opacity:.75}#stick.fixed.on{opacity:1}
+#cc-panel{display:none;position:fixed;z-index:7;left:50%;top:calc(56px + env(safe-area-inset-top));transform:translateX(-50%);width:min(440px,60vw);padding:8px 12px 10px;background:rgba(10,6,5,.93);border:1px solid #c8782a;box-shadow:0 0 18px rgba(0,0,0,.8);color:#e8dcc2;font:11px 'Courier New',monospace;pointer-events:auto}
+#cc-panel.show{display:block}.cc-title{font:bold 12px 'Courier New',monospace;letter-spacing:3px;color:#ffb040;margin-bottom:6px}.cc-title small{display:block;letter-spacing:1px;font-weight:normal;color:#9a8d78;font-size:9px}
+.cs{display:grid;grid-template-columns:104px 1fr 38px;gap:8px;align-items:center;margin:5px 0}.cs label{font-size:9px;letter-spacing:1px;color:#cbbfa8}.cs b{font-size:10px;text-align:right;color:#fff}
+.trk{position:relative;height:26px;touch-action:none;cursor:pointer}.trk:before{content:'';position:absolute;left:0;right:0;top:11px;height:4px;background:#2a1c16;border:1px solid #5a4430}.fill{position:absolute;left:0;top:11px;height:4px;background:linear-gradient(#ffb040,#b3601a)}.thumb{position:absolute;top:5px;width:16px;height:16px;margin-left:-8px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#ffe2a0,#c8782a);box-shadow:0 0 6px rgba(0,0,0,.7)}
+.cc-toggles{display:flex;gap:5px;flex-wrap:wrap;margin:6px 0 6px}.ctg{flex:1;min-width:110px;padding:7px 4px;font:bold 9px 'Courier New',monospace;letter-spacing:1px;color:#cbbfa8;background:#1a110d;border:1px solid #5a4430}.ctg.on{color:#ffd9a0;border-color:#ffb040;background:#3a1f10}.ctg:disabled{opacity:.5}
+.cc-btns{display:flex;gap:6px}.cc-btns .ub{flex:1;min-width:0;padding:8px 4px;font-size:11px;letter-spacing:2px}
