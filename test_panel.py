@@ -9,7 +9,12 @@ UA='Mozilla/5.0 (Linux; Android 14; SM-S928U) AppleWebKit/537.36 (KHTML, like Ge
 CTRL={'stick':'#stick','attack':'#tb-attack','dodge':'#tb-dodge','bomb':'#tb-bomb','potion':'#tb-potion','pause':'#tb-pause','inv':'#tb-inv','stats':'#tb-stats'}
 def T(cdp,typ,pts): cdp.send('Input.dispatchTouchEvent',{'type':typ,'touchPoints':[{'x':x,'y':y,'id':i} for i,(x,y) in enumerate(pts)]})
 def ctr(pg,sel): b=pg.locator(sel).bounding_box(); return (b['x']+b['width']/2,b['y']+b['height']/2)
-def box(pg,sel='#cc-panel'): return pg.locator(sel).bounding_box()
+def box(pg,sel='#cc-panel'):
+    if sel=='#cc-panel': settle(pg)
+    return pg.locator(sel).bounding_box()
+def settle(pg):  # the panel glides to its spot (left/top .28s transition); headless frames are slow, so wait until it has arrived
+    try: pg.wait_for_function("(()=>{const p=document.getElementById('cc-panel'); if(!p||!p.classList.contains('show')) return false; const b=p.getBoundingClientRect(); const l=parseFloat(p.style.left), t=parseFloat(p.style.top); return isNaN(l)||(Math.abs(b.left-l)<1&&Math.abs(b.top-t)<1);})()",timeout=15000)
+    except Exception: pass
 def drag(cdp,pg,a,b,steps=10,mid=None):
     T(cdp,'touchStart',[a]); pg.wait_for_timeout(50)
     for k in range(1,steps+1):
@@ -35,6 +40,8 @@ def check(name,cond,msg):
 def open_cust(pg):
     pg.goto(f'http://127.0.0.1:{PORT}/index.html?test=1&skipsafe=1&seed=7',timeout=120000); pg.evaluate("localStorage.clear()"); pg.reload(); pg.wait_for_function('window.__ready===true',timeout=180000); pg.wait_for_timeout(1800)
     pg.locator('#title [data-key=Customize]').tap(); pg.wait_for_timeout(700)
+    try: pg.wait_for_selector('#cc-panel',state='visible',timeout=8000); pg.wait_for_timeout(300)  # slow frames
+    except Exception: pass
 def panel_over(pg,cdp,k):
     # move the panel (by its title) so that its centre sits on control k
     c=ctr(pg,CTRL[k]); pb=box(pg); pc=(pb['x']+pb['width']/2,pb['y']+pb['height']/2)

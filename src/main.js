@@ -1,17 +1,17 @@
 // REMNANT — playable slice. Fixed 120 Hz simulation + render interpolation.
 import * as THREE from 'three';
-import { buildTextures, TEX, rng } from '../lib/textures.js?v=20261212b';
-import { buildPBR } from '../lib/pbr.js?v=20261212b';
-import * as M from '../lib/models.js?v=20261212b';
-import * as C from '../lib/chars.js?v=20261212b';
-import { genLayout, buildFloor, bfs, N, RARITY } from './dungeon.js?v=20261212b';
-import { Audio } from './audio.js?v=20261212b';
-import { HOST, ACH, itemName, floorRow, MATS, MAT_IDS, BUILDS, BUILD_IDS, WEAPON, BUFFS, MERCHANT } from './content.js?v=20261212b';
-import { safeLayout, buildSafehouse, applySafeUpgrades } from './safehouse.js?v=20261212b';
-import { setupTouch } from './touch.js?v=20261212b';
-import { Cel } from './cel.js?v=20261212b';
-import { Cutscene } from './cutscene.js?v=20261212b';
-import { CUT } from './dungeon.js?v=20261212b';
+import { buildTextures, TEX, rng } from '../lib/textures.js?v=20261212c';
+import { buildPBR } from '../lib/pbr.js?v=20261212c';
+import * as M from '../lib/models.js?v=20261212c';
+import * as C from '../lib/chars.js?v=20261212c';
+import { genLayout, buildFloor, bfs, N, RARITY } from './dungeon.js?v=20261212c';
+import { Audio } from './audio.js?v=20261212c';
+import { HOST, ACH, itemName, floorRow, MATS, MAT_IDS, BUILDS, BUILD_IDS, WEAPON, BUFFS, MERCHANT } from './content.js?v=20261212c';
+import { safeLayout, buildSafehouse, applySafeUpgrades } from './safehouse.js?v=20261212c';
+import { setupTouch } from './touch.js?v=20261212c';
+import { Cel } from './cel.js?v=20261212c';
+import { Cutscene } from './cutscene.js?v=20261212c';
+import { CUT } from './dungeon.js?v=20261212c';
 globalThis.__CUTCLEAN=true; // C3 clean cutaway (no dither dissolve)
 buildTextures(); buildPBR();
 const Q=new URLSearchParams(location.search); const TEST=Q.has('test'); const DEBUG=Q.has('debug')||TEST;
@@ -498,9 +498,13 @@ const mouseWorld={x:0,z:0,ok:false}; const ray=new THREE.Raycaster(), ndc=new TH
 function updateCamera(dt,hx,hz){ // runs at render rate on interpolated positions -> no stutter
   const lt=clamp(T.lookK,0,1); let lx=H.vx*lt, lz=H.vz*lt; const lm=Math.hypot(lx,lz); if(lm>T.lookMax){ lx*=T.lookMax/lm; lz*=T.lookMax/lm; }
   cam.lx=smoothDamp(cam.lx,lx,camVel,T.lookSmooth,dt,'lx'); cam.lz=smoothDamp(cam.lz,lz,camVel,T.lookSmooth,dt,'lz');
-  cam.tx=smoothDamp(cam.tx,hx+cam.lx,camVel,T.camSmooth,dt,'x'); cam.tz=smoothDamp(cam.tz,hz+cam.lz,camVel,T.camSmooth,dt,'z');
+  // boss fight framing: ease the view toward the boss and pull back a little so the whole Warden fits (more on short phone screens)
+  const bf=(boss&&boss.active&&!boss.dead&&state==='play')?1:0; cam.bf=(cam.bf||0)+(bf-(cam.bf||0))*Math.min(1,dt*2.5);
+  let bx=0,bz=0; if(cam.bf>0.001){ bx=boss.x-hx; bz=boss.z-hz; const bd=Math.hypot(bx,bz); const k=Math.min(1,4.5/Math.max(0.001,bd))*0.42*cam.bf; bx*=k; bz*=k; }
+  const wide=innerWidth/innerHeight>1.9, bzoom=(wide?3.4:2.0)*cam.bf;
+  cam.tx=smoothDamp(cam.tx,hx+cam.lx+bx,camVel,T.camSmooth,dt,'x'); cam.tz=smoothDamp(cam.tz,hz+cam.lz+bz,camVel,T.camSmooth,dt,'z');
   if(pad.btn[4]) cam.zoomT=Math.min(26,cam.zoomT+dt*10); if(pad.btn[5]) cam.zoomT=Math.max(9,cam.zoomT-dt*10);
-  cam.dist=smoothDamp(cam.dist,cam.zoomT,camVel,T.zoomSmooth,dt,'d');
+  cam.dist=smoothDamp(cam.dist,cam.zoomT+bzoom,camVel,T.zoomSmooth,dt,'d');
   trauma=Math.max(0,trauma-dt*1.7); const s=trauma*trauma, tt=clock*31; const sx=s*0.35*(Math.sin(tt*1.3)+Math.sin(tt*2.9)*0.5), sz=s*0.35*(Math.sin(tt*1.7+1)+Math.sin(tt*3.3)*0.5), sy=s*0.2*Math.sin(tt*2.3);
   const cp=Math.cos(cam.pitch), sp=Math.sin(cam.pitch); const tx=cam.tx+sx, tz=cam.tz+sz;
   camera.position.set(tx+Math.sin(cam.yaw)*cp*cam.dist, 0.8+sp*cam.dist+sy, tz+Math.cos(cam.yaw)*cp*cam.dist); camera.lookAt(tx,0.8,tz);

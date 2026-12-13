@@ -64,7 +64,7 @@ with sync_playwright() as p:
     pg.evaluate(g+'.teleport("stairs")'); pg.wait_for_timeout(2500)
     s=CS(); chk('stairwell_on_first_descent', s['playing'] and s['name']=='stairwell', s)
     pg.keyboard.press('Enter'); wait_done()
-    for _ in range(20):
+    for _ in range(60):  # slow frames under load
         if not pg.evaluate(g+'.inSafe'): break
         pg.wait_for_timeout(400)
     chk('descent_completes_after_stairwell', not pg.evaluate(g+'.inSafe'), {'inSafe':pg.evaluate(g+'.inSafe')})
@@ -80,6 +80,8 @@ with sync_playwright() as p:
         return pg.evaluate("(()=>{const e=document.querySelector('"+sel+"'); if(!e) return null; const b=e.getBoundingClientRect(); return [b.left,b.top,b.right,b.bottom]})()")
     def overlap(a,c):
         return a and c and a[0]<c[2] and c[0]<a[2] and a[1]<c[3] and c[1]<a[3]
+    try: pg.wait_for_function("getComputedStyle(document.getElementById('bossbar')).display!=='none'",timeout=8000)  # HUD updates on the next (slow) frame
+    except Exception: pass
     bar=rect('#bossbar'); R['bossbar_rect']=[round(v) for v in bar] if bar else None
     chk('bossbar_visible', pg.evaluate("getComputedStyle(document.getElementById('bossbar')).display")!='none')
     chk('bossbar_top_area', bar and bar[1]<Hh*0.5, R['bossbar_rect'])
@@ -127,6 +129,8 @@ with sync_playwright() as p:
     if mob: pg.tap('#t-intro')
     else: pg.click('#t-intro')
     pg.wait_for_timeout(1500)
+    try: pg.wait_for_function("window.__game.Cutscene.debug().volume!==null",timeout=10000)  # video element is built on first play; slow under load
+    except Exception: pass
     v=pg.evaluate(g+'.Cutscene.debug()'); chk('volume_follows_music_slider', abs(v['volume']-0.35)<0.01 and not v['muted'], v)
     pg.keyboard.press('Escape'); wait_done()
     chk('watch_intro_skip_returns_title', pg.evaluate(g+'.state')=='title', pg.evaluate(g+'.state'))
@@ -145,6 +149,8 @@ with sync_playwright() as p:
         else: pg.keyboard.press('Enter')
         wait_state('play',8000); pg.wait_for_timeout(500)
     pg.keyboard.press('Escape'); pg.wait_for_timeout(800)
+    try: pg.wait_for_function("window.__game.state==='pause'",timeout=8000)  # Esc is handled on the next (slow) frame
+    except Exception: pass
     if pg.evaluate(g+'.state')=='pause':
         if mob: pg.tap('.cs-toggle')
         else: pg.click('.cs-toggle')

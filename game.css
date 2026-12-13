@@ -241,3 +241,11 @@ body.cutscene #hud,body.cutscene #labels,body.cutscene #tc,body.cutscene #mats,b
 /* Watch Intro: small corner button so the title's centre stays tap-to-start */
 #t-intro{position:absolute;top:calc(env(safe-area-inset-top) + 12px);right:calc(env(safe-area-inset-right) + 14px);z-index:2;font-size:12px;letter-spacing:2px;padding:8px 14px;min-height:40px;opacity:.9}
 body.touch #t-intro{font-size:11px;padding:7px 10px;min-height:38px}
+
+/* menus: no gameplay HUD behind the title / pause screens */
+body:has(#title.show) #hud, body:has(#title.show) #mats, body:has(#title.show) #prompt, body:has(#title.show) #labels{visibility:hidden}
+body:has(#pause.show) #floor, body:has(#pause.show) #mats, body:has(#pause.show) #bossbar, body:has(#pause.show) #achv, body:has(#pause.show) #toast-msg, body:has(#pause.show) #prompt{visibility:hidden}
+/* touch: the keyboard / mouse column is no use on a phone; keep the gamepad column (Steam Deck, controllers) */
+body.touch #pause .ctl th:nth-child(2), body.touch #pause .ctl td:nth-child(2){display:none}
+body:has(#title.show) #tc{visibility:hidden}
+body:has(#pause.show) #labels, body:has(#pause.show) #tc, body:has(#pause.show) #hud{visibility:hidden}
