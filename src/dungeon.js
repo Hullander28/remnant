@@ -1,8 +1,9 @@
 // Procedural floor: rooms + 3-wide corridors on a 1-unit grid, built with the lookdev room kit.
 import * as THREE from 'three';
-import { TEX, rng } from '../lib/textures.js?v=20261213b';
-import * as M from '../lib/models.js?v=20261213b';
-import { decorate, mergeStatics } from './themes.js?v=20261213b';
+import { TEX, rng } from '../lib/textures.js?v=20261213c';
+import * as M from '../lib/models.js?v=20261213c';
+import { decorate, mergeStatics } from './themes.js?v=20261213c';
+import { decorate2 } from './themes2.js?v=20261213c';
 const PI=Math.PI;
 export const RARITY={common:0xe8e4da, rare:0x3f86ff, epic:0xb050ff, legendary:0xff8a1e};
 export const N=84;
@@ -99,7 +100,7 @@ export function buildFloor(scene,L,TH){
     if(!isStart&&!isStair){ const nc=R()<0.55?1:R()<0.5?2:0; for(let k=0;k<nc;k++){ const x=(r.x+1+R()*(r.w-2)|0)+0.5, z=(r.z+1+R()*(r.h-2)|0)+0.5; if(grid[(z|0)*N+(x|0)]!==1) continue; const q=R(); W.crates.push({x,z,rarity:q<0.55?'common':q<0.85?'rare':q<0.97?'epic':'legendary'}); }
       W.spawns.push(r); }
   }
-  if(TH) decorate(scene,L,W,TH,R,block);
+  if(TH) (TH.more?decorate2:decorate)(scene,L,W,TH,R,block);
   // stairwell (pit with descending steps, runes, beam)
   const P=L.pit, sw=P.x1-P.x0, sd=P.z1-P.z0;
   for(let k=0;k<8;k++){ const top=-0.3*(k+1); const g=M.uvBox(M.B(sw,4,0.5),sw,4,0.5); M.add(scene,g,stone,[P.cx,top-2,P.z1-0.25-0.5*k]); }

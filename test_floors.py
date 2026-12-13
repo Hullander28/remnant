@@ -1,6 +1,6 @@
-# Floors 3-5: load each floor, boss uses its own attack patterns, kill boss via dev hook, descend (safe house -> next floor; floor 5 -> win), save/continue, draw calls.
+# Floors 3-5 (season runs to floor 8; see test_floors_more.py): load each floor, boss uses its own attack patterns, kill boss via dev hook, descend (safe house -> next floor; floor 5 -> safe house -> 6), save/continue, draw calls.
 # usage: python3 test_floors.py [desktop|844]
-import sys, threading, http.server, functools, json
+import sys, time, threading, http.server, functools, json
 from playwright.sync_api import sync_playwright
 SIZE=sys.argv[1] if len(sys.argv)>1 else 'desktop'
 W,H,MOB={'desktop':(1600,900,False),'844':(844,390,True)}[SIZE]
@@ -44,10 +44,11 @@ with sync_playwright() as p:
         # phone: at the pit edge the label sits above the short viewport and is not drawn (same as floors 1-2), so the sealed text is checked on desktop
         if not MOB: chk(f'f{n}_stair_label_sealed', ('SEALED BY '+NAME[n]) in lbl, lbl)
         # fight: boss must run its own patterns
-        pg.evaluate("(()=>{ const g=window.__game, b=g.bossPos; g.teleport({x:Math.floor(b.x-b.dir*4)+0.5,z:Math.floor(b.z)+0.5}); })()")
-        pg.wait_for_function(g+'.bossSt.active',timeout=60000); play(pg)
+        pg.evaluate("(()=>{ const g=window.__game, b=g.bossPos, r=g.L.stairs; const cl=(v,lo,hi)=>Math.min(hi,Math.max(lo,v)); g.teleport({x:cl(Math.floor(b.x-b.dir*4)+0.5,r.x+1.5,r.x+r.w-1.5),z:cl(Math.floor(b.z)+0.5,r.z+1.5,r.z+r.h-1.5)}); })()")  # stand inside the boss room (narrow rooms put 4 cells out at the wall)
+        pg.wait_for_function(g+'.bossSt.active',timeout=150000); play(pg)
         seen=set(); calls=[]
-        for i in range(360):  # sim runs slowly under SwiftShader; stop as soon as two attack patterns are seen
+        t0=time.time()
+        while time.time()-t0<240:  # sim runs slowly under SwiftShader (worse with parallel suites); stop as soon as two attack patterns are seen
             play(pg); st=pg.evaluate(g+'.bossSt'); seen.add(st['st']); calls.append(pg.evaluate(g+'.drawCalls'))
             if len(seen & ATTACKS[KIND[n]])>=2: break
             pg.wait_for_timeout(250)
@@ -57,15 +58,12 @@ with sync_playwright() as p:
         pg.evaluate("(()=>{ const b=window.__game.boss; b.hp=b.max*0.45; })()"); pg.wait_for_function(g+'.bossSt.phase2',timeout=30000)
         chk(f'f{n}_phase2', pg.evaluate(g+'.bossSt.phase2'))
         play(pg); pg.evaluate(g+'.killBoss()'); pg.wait_for_function(g+'.bossSt.dead',timeout=30000); pg.wait_for_timeout(1500)
-        play(pg); pg.evaluate(g+".teleport('stairs')"); lbl=stair_label(pg,True,('END OF SEASON' if n==5 else 'SAFE HOUSE')); chk(f'f{n}_stair_label_open', ('END OF SEASON' if n==5 else 'SAFE HOUSE') in lbl, lbl)
+        play(pg); pg.evaluate(g+".teleport('stairs')"); lbl=stair_label(pg,True,'SAFE HOUSE'); chk(f'f{n}_stair_label_open', 'SAFE HOUSE' in lbl, lbl)
         play(pg); pg.evaluate(g+'.descend()')
-        if n<5:
+        if True:  # the season now runs to floor 8: every floor 3-5 leads to the safe house
             pg.wait_for_function(f'{g}.inSafe&&{g}.depth==={n+1}',timeout=60000); pg.wait_for_timeout(800)
             sv=pg.evaluate("JSON.parse(localStorage.getItem(Object.keys(localStorage).find(k=>{ try{ const v=JSON.parse(localStorage.getItem(k)); return v&&v.depth&&v.H; }catch(e){ return false; } }))||'null')")
             chk(f'f{n}_descend_to_safehouse_saved', pg.evaluate(g+'.inSafe') and sv and sv['depth']==n+1, sv and sv['depth'])
-        else:
-            pg.wait_for_function(g+".state==='won'",timeout=60000)
-            chk('f5_win_screen', pg.evaluate(g+".state")=='won' and pg.is_visible('#win') and 'HOLLOW KING' in pg.inner_text('#win').upper(), pg.evaluate(g+'.state'))
     # continue restores mid-season progress (safe house before floor 5)
     pg.evaluate('localStorage.clear()'); pg.reload(timeout=120000); pg.wait_for_function('window.__ready===true',timeout=240000); pg.wait_for_timeout(500)
     pg.evaluate(g+'.start()'); pg.wait_for_function(g+".state==='play'",timeout=60000); pg.evaluate(g+'.buildSafe(4)'); pg.wait_for_timeout(800); pg.evaluate(g+'.save()')
