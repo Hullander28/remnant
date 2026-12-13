@@ -1,9 +1,9 @@
 // Procedural floor: rooms + 3-wide corridors on a 1-unit grid, built with the lookdev room kit.
 import * as THREE from 'three';
-import { TEX, rng } from '../lib/textures.js?v=20261213c';
-import * as M from '../lib/models.js?v=20261213c';
-import { decorate, mergeStatics } from './themes.js?v=20261213c';
-import { decorate2 } from './themes2.js?v=20261213c';
+import { TEX, rng } from '../lib/textures.js?v=20261213e';
+import * as M from '../lib/models.js?v=20261213e';
+import { decorate, mergeStatics } from './themes.js?v=20261213e';
+import { decorate2 } from './themes2.js?v=20261213e';
 const PI=Math.PI;
 export const RARITY={common:0xe8e4da, rare:0x3f86ff, epic:0xb050ff, legendary:0xff8a1e};
 export const N=84;

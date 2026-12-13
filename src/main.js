@@ -1,22 +1,22 @@
 // REMNANT — playable slice. Fixed 120 Hz simulation + render interpolation.
 import * as THREE from 'three';
-import { buildTextures, TEX, rng } from '../lib/textures.js?v=20261213c';
-import { buildPBR } from '../lib/pbr.js?v=20261213c';
-import * as M from '../lib/models.js?v=20261213c';
-import * as C from '../lib/chars.js?v=20261213c';
-import { genLayout, buildFloor, bfs, N, RARITY } from './dungeon.js?v=20261213c';
-import { Audio } from './audio.js?v=20261213c';
-import { FLOORHOST, HOST, ACH, itemName, floorRow, MATS, MAT_IDS, BUILDS, BUILD_IDS, WEAPON, BUFFS, MERCHANT } from './content.js?v=20261213c';
-import { safeLayout, buildSafehouse, applySafeUpgrades } from './safehouse.js?v=20261213c';
-import { setupTouch } from './touch.js?v=20261213c';
-import { Cel } from './cel.js?v=20261213c';
-import { Cutscene } from './cutscene.js?v=20261213c';
-import * as B from '../lib/bosses.js?v=20261213c';
+import { buildTextures, TEX, rng } from '../lib/textures.js?v=20261213e';
+import { buildPBR } from '../lib/pbr.js?v=20261213e';
+import * as M from '../lib/models.js?v=20261213e';
+import * as C from '../lib/chars.js?v=20261213e';
+import { genLayout, buildFloor, bfs, N, RARITY } from './dungeon.js?v=20261213e';
+import { Audio } from './audio.js?v=20261213e';
+import { FLOORHOST, HOST, ACH, itemName, floorRow, MATS, MAT_IDS, BUILDS, BUILD_IDS, WEAPON, BUFFS, MERCHANT } from './content.js?v=20261213e';
+import { safeLayout, buildSafehouse, applySafeUpgrades } from './safehouse.js?v=20261213e';
+import { setupTouch } from './touch.js?v=20261213e';
+import { Cel } from './cel.js?v=20261213e';
+import { Cutscene } from './cutscene.js?v=20261213e';
+import * as B from '../lib/bosses.js?v=20261213e';
 import { mergeGeometries } from '../vendor/addons/utils/BufferGeometryUtils.js';
-import { THEMES, buildStatues } from './themes.js?v=20261213c';
-import { THEMES2 } from './themes2.js?v=20261213c';
-import * as B2 from '../lib/bosses2.js?v=20261213c';
-import { CUT } from './dungeon.js?v=20261213c';
+import { THEMES, buildStatues } from './themes.js?v=20261213e';
+import { THEMES2 } from './themes2.js?v=20261213e';
+import * as B2 from '../lib/bosses2.js?v=20261213e';
+import { CUT } from './dungeon.js?v=20261213e';
 globalThis.__CUTCLEAN=true; // C3 clean cutaway (no dither dissolve)
 buildTextures(); buildPBR();
 const Q=new URLSearchParams(location.search); const TEST=Q.has('test'); const DEBUG=Q.has('debug')||TEST;
