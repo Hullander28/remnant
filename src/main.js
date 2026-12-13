@@ -1,17 +1,17 @@
 // REMNANT — playable slice. Fixed 120 Hz simulation + render interpolation.
 import * as THREE from 'three';
-import { buildTextures, TEX, rng } from '../lib/textures.js?v=20261212c';
-import { buildPBR } from '../lib/pbr.js?v=20261212c';
-import * as M from '../lib/models.js?v=20261212c';
-import * as C from '../lib/chars.js?v=20261212c';
-import { genLayout, buildFloor, bfs, N, RARITY } from './dungeon.js?v=20261212c';
-import { Audio } from './audio.js?v=20261212c';
-import { HOST, ACH, itemName, floorRow, MATS, MAT_IDS, BUILDS, BUILD_IDS, WEAPON, BUFFS, MERCHANT } from './content.js?v=20261212c';
-import { safeLayout, buildSafehouse, applySafeUpgrades } from './safehouse.js?v=20261212c';
-import { setupTouch } from './touch.js?v=20261212c';
-import { Cel } from './cel.js?v=20261212c';
-import { Cutscene } from './cutscene.js?v=20261212c';
-import { CUT } from './dungeon.js?v=20261212c';
+import { buildTextures, TEX, rng } from '../lib/textures.js?v=20261212d';
+import { buildPBR } from '../lib/pbr.js?v=20261212d';
+import * as M from '../lib/models.js?v=20261212d';
+import * as C from '../lib/chars.js?v=20261212d';
+import { genLayout, buildFloor, bfs, N, RARITY } from './dungeon.js?v=20261212d';
+import { Audio } from './audio.js?v=20261212d';
+import { HOST, ACH, itemName, floorRow, MATS, MAT_IDS, BUILDS, BUILD_IDS, WEAPON, BUFFS, MERCHANT } from './content.js?v=20261212d';
+import { safeLayout, buildSafehouse, applySafeUpgrades } from './safehouse.js?v=20261212d';
+import { setupTouch } from './touch.js?v=20261212d';
+import { Cel } from './cel.js?v=20261212d';
+import { Cutscene } from './cutscene.js?v=20261212d';
+import { CUT } from './dungeon.js?v=20261212d';
 globalThis.__CUTCLEAN=true; // C3 clean cutaway (no dither dissolve)
 buildTextures(); buildPBR();
 const Q=new URLSearchParams(location.search); const TEST=Q.has('test'); const DEBUG=Q.has('debug')||TEST;
@@ -151,7 +151,7 @@ function updateLabels(dt){ const w=innerWidth,h=innerHeight;
   for(const n of NUMS){ if(n.t>=1.0){ if(n.el.style.display!=='none') n.el.style.display='none'; continue; } n.t+=dt; const y=n.y+n.t*1.6-n.t*n.t*0.9; if(project(n.x+n.vx*n.t,y,n.z)){ n.el.style.transform='translate3d('+((tmpV.x*0.5+0.5)*w|0)+'px,'+((-tmpV.y*0.5+0.5)*h|0)+'px,0) translate(-50%,-50%) scale('+(n.t<0.08?1.6-n.t*7:1)+')'; n.el.style.opacity=n.t>0.7?(1-n.t)/0.3:1; } else n.el.style.display='none'; }
   let k=0; for(const it of loot){ if(k>=LBL.length) break; if(it.dead) continue; const dx=it.x-H.x, dz=it.z-H.z; if(dx*dx+dz*dz>110) continue; if(!project(it.x,0.85,it.z)) continue; const d=LBL[k++]; if(d._t!==it.name){ d._t=it.name; d.textContent=it.name; d.className='lbl '+it.rarity; } d.style.display='block'; d.style.transform='translate3d('+((tmpV.x*0.5+0.5)*w|0)+'px,'+((-tmpV.y*0.5+0.5)*h|0)+'px,0) translate(-50%,-100%)'; }
   for(;k<LBL.length;k++) if(LBL[k].style.display!=='none') LBL[k].style.display='none';
-  if(W&&project(W.stairLabel.pos.x,W.stairLabel.pos.y,W.stairLabel.pos.z)){ const txt=inSafe?'DESCEND ▼ FLOOR '+depth:stairsOpen?(floorN>=2?'STAIRWELL ▼ END OF SEASON':'STAIRWELL ▼ SAFE HOUSE'):'STAIRWELL · SEALED BY THE WARDEN'; if(stairLbl._t!==txt){ stairLbl._t=txt; stairLbl.textContent=txt; } stairLbl.style.display='block'; { let lx=(tmpV.x*0.5+0.5)*w, ly=(-tmpV.y*0.5+0.5)*h; const hw=stairLbl.offsetWidth/2+6; let rx=w-hw; if(inSafe&&TOUCH){ const bb=document.getElementById('tb-bomb'); if(bb){ const q=bb.getBoundingClientRect(); if(q.width&&ly>q.top-4&&ly-stairLbl.offsetHeight<q.bottom+4) rx=Math.min(rx,q.left-8-hw); } } lx=clamp(lx,hw,Math.max(hw,rx)); ly=Math.max(ly,stairLbl.offsetHeight+6); stairLbl.style.transform='translate3d('+(lx|0)+'px,'+(ly|0)+'px,0) translate(-50%,-100%)'; } } else stairLbl.style.display='none'; }
+  if(W&&!(TOUCH&&boss&&boss.active&&!stairsOpen)&&project(W.stairLabel.pos.x,W.stairLabel.pos.y,W.stairLabel.pos.z)){ const txt=inSafe?'DESCEND ▼ FLOOR '+depth:stairsOpen?(floorN>=2?'STAIRWELL ▼ END OF SEASON':'STAIRWELL ▼ SAFE HOUSE'):'STAIRWELL · SEALED BY THE WARDEN'; if(stairLbl._t!==txt){ stairLbl._t=txt; stairLbl.textContent=txt; } stairLbl.style.display='block'; { let lx=(tmpV.x*0.5+0.5)*w, ly=(-tmpV.y*0.5+0.5)*h; const hw=stairLbl.offsetWidth/2+6; let rx=w-hw; if(TOUCH&&(inSafe||(boss&&boss.active&&!stairsOpen))){ const bb=document.getElementById('tb-bomb'); if(bb){ const q=bb.getBoundingClientRect(); if(q.width&&ly>q.top-4&&ly-stairLbl.offsetHeight<q.bottom+4) rx=Math.min(rx,q.left-8-hw); } } lx=clamp(lx,hw,Math.max(hw,rx)); ly=Math.max(ly,stairLbl.offsetHeight+6); stairLbl.style.transform='translate3d('+(lx|0)+'px,'+(ly|0)+'px,0) translate(-50%,-100%)'; } } else stairLbl.style.display='none'; }
 // audience
 let audV=3, audIdle=0, sponsorReady=false; // audience value still drives gameplay logic silently (no on-screen meter)
 function aud(k){ audV=Math.min(10,audV+k); audIdle=0; if(audV>=10&&!sponsorReady){ sponsorReady=true; } }
@@ -501,7 +501,7 @@ function updateCamera(dt,hx,hz){ // runs at render rate on interpolated position
   // boss fight framing: ease the view toward the boss and pull back a little so the whole Warden fits (more on short phone screens)
   const bf=(boss&&boss.active&&!boss.dead&&state==='play')?1:0; cam.bf=(cam.bf||0)+(bf-(cam.bf||0))*Math.min(1,dt*2.5);
   let bx=0,bz=0; if(cam.bf>0.001){ bx=boss.x-hx; bz=boss.z-hz; const bd=Math.hypot(bx,bz); const k=Math.min(1,4.5/Math.max(0.001,bd))*0.42*cam.bf; bx*=k; bz*=k; }
-  const wide=innerWidth/innerHeight>1.9, bzoom=(wide?3.4:2.0)*cam.bf;
+  const wide=innerWidth/innerHeight>1.9, phoneCam=TOUCH&&Math.min(innerWidth,innerHeight)<520, bzoom=(phoneCam?(innerHeight>innerWidth?9.0:6.0):wide?3.4:2.0)*cam.bf;
   cam.tx=smoothDamp(cam.tx,hx+cam.lx+bx,camVel,T.camSmooth,dt,'x'); cam.tz=smoothDamp(cam.tz,hz+cam.lz+bz,camVel,T.camSmooth,dt,'z');
   if(pad.btn[4]) cam.zoomT=Math.min(26,cam.zoomT+dt*10); if(pad.btn[5]) cam.zoomT=Math.max(9,cam.zoomT-dt*10);
   cam.dist=smoothDamp(cam.dist,cam.zoomT+bzoom,camVel,T.zoomSmooth,dt,'d');
