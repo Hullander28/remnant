@@ -108,7 +108,7 @@ with sync_playwright() as p:
     pg.reload(); pg.wait_for_function('window.__ready===true',timeout=180000); pg.wait_for_timeout(800)
     pg.evaluate("localStorage.setItem('remnant.intro.seen','1')")
     pg.evaluate(g+'.start()'); pg.wait_for_timeout(1200); pg.evaluate(g+'.god(true)')
-    pg.evaluate(g+'.buildLevel(2)'); pg.wait_for_timeout(1200)
+    pg.evaluate(g+'.buildLevel(5)'); pg.wait_for_timeout(1200)  # floor 5 is the season finale now
     pg.evaluate(g+'.descend()'); pg.wait_for_timeout(2500)
     s=CS(); chk('victory_cutscene_on_final_win', s['playing'] and s['name']=='victory' and pg.evaluate(g+'.state')=='cutscene' and not pg.is_visible('#win'), s)
     if name in ('desktop','844'): pg.screenshot(path=os.path.join(ROOT,'shots',f'cutscene_{name}_victory.png'))

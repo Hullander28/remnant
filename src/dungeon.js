@@ -1,7 +1,8 @@
 // Procedural floor: rooms + 3-wide corridors on a 1-unit grid, built with the lookdev room kit.
 import * as THREE from 'three';
-import { TEX, rng } from '../lib/textures.js?v=20261213a';
-import * as M from '../lib/models.js?v=20261213a';
+import { TEX, rng } from '../lib/textures.js?v=20261213b';
+import * as M from '../lib/models.js?v=20261213b';
+import { decorate, mergeStatics } from './themes.js?v=20261213b';
 const PI=Math.PI;
 export const RARITY={common:0xe8e4da, rare:0x3f86ff, epic:0xb050ff, legendary:0xff8a1e};
 export const N=84;
@@ -48,16 +49,16 @@ const BQ=new Int32Array(N*N), OFF=[-1,1,-N,N];
 export function bfs(grid,sx,sz,out){ const d=out||new Float32Array(N*N); d.fill(1e9); const q=BQ; let h=0,t=0; const s=sz*N+sx; if(grid[s]!==1) return d; d[s]=0; q[t++]=s;
   while(h<t){ const c=q[h++], dc=d[c]+1; for(let k=0;k<4;k++){ const n=c+OFF[k]; if(grid[n]===1&&d[n]>dc){ d[n]=dc; q[t++]=n; } } } return d; }
 
-export function buildFloor(scene,L){
+export function buildFloor(scene,L,TH){
   const R=rng(L.seed*7+3); const {grid}=L; const W={updaters:[],torches:[],labels:[],crates:[],spawns:[],decor:[]};
   const isF=(i,j)=>i>=0&&j>=0&&i<N&&j<N&&grid[j*N+i]!==0;
-  const brick=cutaway(M.std(0xffffff,{map:TEX.brick})), brickDark=cutaway(M.std(0x6a6a72,{map:TEX.brick})), stone=cutaway(M.std(0xcfc8c0,{map:TEX.stone})), stoneDark=M.std(0x55504c,{map:TEX.stone});
+  const brick=cutaway(M.std(TH?TH.brick:0xffffff,{map:TEX.brick})), brickDark=cutaway(M.std(TH?new THREE.Color(TH.brick).multiplyScalar(0.45).getHex():0x6a6a72,{map:TEX.brick})), stone=cutaway(M.std(TH?TH.stone:0xcfc8c0,{map:TEX.stone})), stoneDark=M.std(0x55504c,{map:TEX.stone});
   const bone=M.std(0xd8ccae), boneD=M.std(0x1c1512);
   // floor tiles (instanced)
   const cells=[]; for(let j=0;j<N;j++)for(let i=0;i<N;i++) if(grid[j*N+i]===1||grid[j*N+i]===3) cells.push([i+0.5,j+0.5]);
   const fl=new THREE.InstancedMesh(new THREE.BoxGeometry(0.96,0.3,0.96),M.std(0xffffff,{map:TEX.floor}),cells.length); fl.receiveShadow=true;
   const dm=new THREE.Object3D(), col=new THREE.Color(), tint=new THREE.Color(0.75,0.95,0.7);
-  cells.forEach(([x,z],k)=>{ dm.position.set(x,-0.15+(R()-0.5)*0.04,z); dm.rotation.set((R()-0.5)*0.03,R()<0.5?0:PI/2,(R()-0.5)*0.03); dm.updateMatrix(); fl.setMatrixAt(k,dm.matrix); const v=0.5+R()*0.38; col.setRGB(v,v*0.97,v*0.93); if(R()<0.1) col.multiply(tint); fl.setColorAt(k,col); });
+  cells.forEach(([x,z],k)=>{ dm.position.set(x,-0.15+(R()-0.5)*0.04,z); dm.rotation.set((R()-0.5)*0.03,R()<0.5?0:PI/2,(R()-0.5)*0.03); dm.updateMatrix(); fl.setMatrixAt(k,dm.matrix); const v=0.5+R()*0.38; col.setRGB(v,v*0.97,v*0.93); if(R()<0.1) col.multiply(tint); if(TH) col.multiply(new THREE.Color(TH.floor[0],TH.floor[1],TH.floor[2])); fl.setColorAt(k,col); });
   scene.add(fl);
   M.add(scene,M.B(N,0.2,N),M.std(0x050506),[N/2,-0.45,N/2]).receiveShadow=false;
   // walls: tall at the back (floor on the camera side), low and ruined at the front so the hero never hides
@@ -74,7 +75,7 @@ export function buildFloor(scene,L){
   const cg=M.B(1.06,0.3,1.06); const cm=new THREE.InstancedMesh(cg,brickDark,tall.length); tall.forEach(([x,z],k)=>{ dm.position.set(x,tallH+0.15+(R()<0.3?0.25:0),z); dm.updateMatrix(); cm.setMatrixAt(k,dm.matrix); }); scene.add(cm);
   // decor per room
   const fires=[];
-  function addFire(obj,x,y,z,ry){ obj.group.position.set(x,y,z); obj.group.rotation.y=ry; scene.add(obj.group); obj.group.updateMatrixWorld(true); const fp=obj.firePos.clone().applyMatrix4(obj.group.matrixWorld); W.torches.push({pos:fp,flame:obj.flame,seed:R()*100}); }
+  function addFire(obj,x,y,z,ry){ if(TH) obj.flame.traverse(o=>{ if(o.isMesh&&o.material&&o.material.color){ o.material=o.material.clone(); o.material.color.set(TH.flame).multiplyScalar(2.2); } }); obj.group.position.set(x,y,z); obj.group.rotation.y=ry; scene.add(obj.group); obj.group.updateMatrixWorld(true); const fp=obj.firePos.clone().applyMatrix4(obj.group.matrixWorld); W.torches.push({pos:fp,flame:obj.flame,seed:R()*100}); }
   const block=(x,z)=>{ grid[(z|0)*N+(x|0)]=3; };
   for(const r of L.rooms){ const isStair=r===L.stairs, isStart=r===L.start;
     // torches on north (tall) wall, facing +z, and west wall facing +x
@@ -98,6 +99,7 @@ export function buildFloor(scene,L){
     if(!isStart&&!isStair){ const nc=R()<0.55?1:R()<0.5?2:0; for(let k=0;k<nc;k++){ const x=(r.x+1+R()*(r.w-2)|0)+0.5, z=(r.z+1+R()*(r.h-2)|0)+0.5; if(grid[(z|0)*N+(x|0)]!==1) continue; const q=R(); W.crates.push({x,z,rarity:q<0.55?'common':q<0.85?'rare':q<0.97?'epic':'legendary'}); }
       W.spawns.push(r); }
   }
+  if(TH) decorate(scene,L,W,TH,R,block);
   // stairwell (pit with descending steps, runes, beam)
   const P=L.pit, sw=P.x1-P.x0, sd=P.z1-P.z0;
   for(let k=0;k<8;k++){ const top=-0.3*(k+1); const g=M.uvBox(M.B(sw,4,0.5),sw,4,0.5); M.add(scene,g,stone,[P.cx,top-2,P.z1-0.25-0.5*k]); }
@@ -121,5 +123,6 @@ export function buildFloor(scene,L){
   function sp(p){ p.age=0; if(R()<0.7&&W.torches.length){ const f=W.torches[(R()*W.torches.length)|0]; p.x=f.pos.x+(R()-0.5)*0.3; p.y=f.pos.y; p.z=f.pos.z+(R()-0.5)*0.3; p.vy=0.6+R(); p.max=1+R()*1.8; p.c=cF; } else { p.x=P.x0+R()*sw; p.y=-0.8+R(); p.z=P.z0+R()*sd; p.vy=0.4+R()*0.6; p.max=2.5+R()*2.5; p.c=cS; } }
   for(let i=0;i<NP;i++){ const p={}; sp(p); p.age=R()*p.max; PT.push(p); }
   W.updaters.push((t,dt)=>{ for(let i=0;i<NP;i++){ const p=PT[i]; p.age+=dt; if(p.age>p.max) sp(p); p.x+=Math.sin(t*2+i)*0.15*dt; p.y+=p.vy*dt; const u=p.age/p.max, f=Math.sin(PI*u); pos[i*3]=p.x; pos[i*3+1]=p.y; pos[i*3+2]=p.z; cols[i*3]=p.c.r*f; cols[i*3+1]=p.c.g*f; cols[i*3+2]=p.c.b*f; } geo.attributes.position.needsUpdate=true; geo.attributes.color.needsUpdate=true; });
+  if(TH) W.merged=mergeStatics(scene,W);
   return W;
 }

@@ -1,8 +1,8 @@
 // C3 in-game cel look, ported from artlab/lab.js (look=C3). Clean render (look A) + cel shading, thick outlines, geometry upgrades.
 import * as THREE from 'three';
 import { mergeGeometries } from '../vendor/addons/utils/BufferGeometryUtils.js';
-import { TEX } from '../lib/textures.js?v=20261213a';
-import * as C from '../lib/chars.js?v=20261213a';
+import { TEX } from '../lib/textures.js?v=20261213b';
+import * as C from '../lib/chars.js?v=20261213b';
 const PI=Math.PI; const C3=true, C2=true, CEL=true; const RAW={};
 const Q=new URLSearchParams(location.search);
 let SCARF=[];
@@ -106,7 +106,8 @@ function gradTex(levels){ const d=new Uint8Array(levels.length*4); levels.forEac
 const G3=gradTex([30,95,200]), G4=gradTex([70,120,185,255]), G2=gradTex([62,218]);
 function markChar(m){ const prev=m.onBeforeCompile; const pk=m.customProgramCacheKey?m.customProgramCacheKey():''; m.onBeforeCompile=(sh,r)=>{ if(prev) prev(sh,r); sh.fragmentShader=sh.fragmentShader.replace('#include <opaque_fragment>','#include <opaque_fragment>\ngl_FragColor.a=0.0;'); }; m.customProgramCacheKey=()=>pk+'|char'; }
 function toonRim(mat,rim,k){ const rc=new THREE.Color(rim); const f=v=>v.toFixed(4); mat.onBeforeCompile=sh=>{ sh.fragmentShader=sh.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n{ float fr=1.0-clamp(dot(normalize(normal),normalize(vViewPosition)),0.0,1.0); totalEmissiveRadiance+=vec3('+f(rc.r)+','+f(rc.g)+','+f(rc.b)+')*smoothstep(0.70,0.75,fr)*'+f(k)+'; }'); }; mat.customProgramCacheKey=()=>'toonrim'+rim+k; }
-const RIMC={hero:0x6fe8ff,wick:0x5ff0ff,ghoul:0x2affc8,skit:0xff3ad8,brute:0xff3ad8,warden:0xb050ff};
+const RIMC={hero:0x6fe8ff,wick:0x5ff0ff,ghoul:0x2affc8,skit:0xff3ad8,brute:0xff3ad8,warden:0xb050ff,cantor:0xffc060,smelter:0xff7a2a,king:0xff4a5a,acolyte:0xffc060,slagger:0xff7a2a,guard:0xff4a5a};
+const DARK=new Set(['warden','cantor','smelter','king','acolyte','slagger','guard']);
 const EYE={ghoul:0x2affd0,skit:0xff2fd0,brute:0xff2fd0};
 // saturated cutscene accents on the procedural materials
 const HERO_OV={0x7a4b30:0x2a2023,0x40291c:0x17110f,0x56593b:0x26282c,0x6b7249:0x33363b,0x92512c:0x3b2e2b,0x7b4a45:0x3a2a2e,0x2d211a:0x16100f,0xa5a398:0x6c6c72};
@@ -114,7 +115,7 @@ let HERO_HIT=0;
 const WICK_OV={0x363a4a:0x5a6488,0x5a6078:0x9099bc,0x454a5e:0x6a7499};
 function accent(name,c){ if(C3&&name==='wick'){ const ov=WICK_OV[c.getHex()]; if(ov!==undefined){ c.setHex(ov); return c; } } if(C3&&name==='hero'){ const ov=HERO_OV[c.getHex()]; if(ov!==undefined){ HERO_HIT++; c.setHex(ov); return c; } } const h={}; c.getHSL(h);
   if(name==='hero'){ if(C2&&h.h>0.03&&h.h<0.15&&!(h.h>0.1&&h.s>0.6)&&!(c.r>0.9&&c.g>0.9)){ c.setHSL(h.h,h.s*0.65,h.l*0.62); return c; } if((h.h<0.03||h.h>0.95)&&h.s>0.5&&h.l>0.3) c.setHex(0xd8102a); else if(h.h>0.1&&h.h<0.17&&h.s>0.5) c.setHex(0xffc81a); else SAT(c,1.15); }
-  else if(name==='warden'){ SAT(c,0.7); c.offsetHSL(0.0,0,0.04); }
+  else if(name==='warden'||name==='king'||name==='guard'){ SAT(c,name==='warden'?0.7:0.55); c.offsetHSL(0.0,0,0.04); }
   else SAT(c,1.2); return c; }
 function toonify(root,name,matCache){ root.traverse(o=>{ if(!o.isMesh) return; const m=o.material; if(!m||Array.isArray(m)) return;
   if(m.isMeshBasicMaterial){ if(m.map===TEX.glow) return; // blob
@@ -124,7 +125,7 @@ function toonify(root,name,matCache){ root.traverse(o=>{ if(!o.isMesh) return; c
       if(C2&&!nm.transparent) markChar(nm); matCache.set(m,nm); } o.material=nm; return; }
   if(!(m.isMeshStandardMaterial)) return;
   let nm=matCache.get(m); if(!nm){ nm=new THREE.MeshToonMaterial({color:accent(name,m.color.clone()),map:(C3&&name==='hero'&&m.map!==TEX.hazard&&m.map!==TEX.glow&&HERO_OV[m.color.getHex()]!==undefined)?null:m.map,gradientMap:C2?G2:G3,vertexColors:C2?false:m.vertexColors,emissive:m.emissive,emissiveIntensity:m.emissiveIntensity,emissiveMap:m.emissiveMap,transparent:m.transparent,opacity:m.opacity,alphaTest:m.alphaTest,side:m.side});
-    if(m.map&&!(C3&&name==='hero'&&HERO_OV[m.color.getHex()]!==undefined&&m.map!==TEX.hazard)){ nm.map=m.map; } if(name==='skit'&&nm.emissive&&nm.emissive.getHex()!==0) nm.emissive.setHex(0x1ad8c0); if(name==='warden'&&nm.emissive&&nm.emissive.getHex()===0&&!nm.transparent){ nm.emissive.copy(nm.color).multiplyScalar(0.16); nm.emissiveIntensity=1; } toonRim(nm,RIMC[name]||0x6fe8ff,name==='warden'?0.2:(name==='wick'?(C3?0.18:0.4):0.22)); if(C2&&!nm.transparent&&!(nm.alphaTest>0)) markChar(nm); matCache.set(m,nm); }
+    if(m.map&&!(C3&&name==='hero'&&HERO_OV[m.color.getHex()]!==undefined&&m.map!==TEX.hazard)){ nm.map=m.map; } if(name==='skit'&&nm.emissive&&nm.emissive.getHex()!==0) nm.emissive.setHex(0x1ad8c0); if(DARK.has(name)&&nm.emissive&&nm.emissive.getHex()===0&&!nm.transparent){ nm.emissive.copy(nm.color).multiplyScalar(0.16); nm.emissiveIntensity=1; } toonRim(nm,RIMC[name]||0x6fe8ff,DARK.has(name)?0.2:(name==='wick'?(C3?0.18:0.4):0.22)); if(C2&&!nm.transparent&&!(nm.alphaTest>0)) markChar(nm); matCache.set(m,nm); }
   o.material=nm; }); }
 // hide sub-pixel parts (rivets, tiny chain links, stitch dots): they cause the sparkle and cost draw calls
 function cullTiny(root,minR){ const v=new THREE.Vector3(); root.updateMatrixWorld(true); root.traverse(o=>{ if(!o.isMesh||o.children.length) return; if(o.material&&o.material.isMeshBasicMaterial) return; o.geometry.computeBoundingSphere(); o.getWorldScale(v); if(o.geometry.boundingSphere.radius*v.x<minR) o.visible=false; }); }

@@ -17,6 +17,7 @@ export const HOST={
   death:["And they're down! Don't worry, folks, we have plenty more where that came from. Like, a warehouse.","That was a lot of effort for a very short episode. Thanks for playing, I guess.","We'll be naming a hallway after you. A small one. With a puddle.","The audience would like a refund. The audience is not getting a refund."],
   sealed:["The stairwell sealed. You're décor now. Tasteful, though.","Time's up! Floor's closed. Please remain where you are forever."],
   stairsSealed:["The stairwell is sealed while the Warden breathes. Well, 'breathes.' Do something about that."],
+  seasonDone:["Floor Five is clear and the Hollow King is off the air! That's the season, folks. Same dungeon, next season. Probably."],
   floor2Done:["You made it to the bottom of Floor Two! That's where our budget ran out. Stay tuned for Floor Three."],
   dodge:["Rolled right through it! The insurance adjuster is weeping with joy."],
 };
@@ -44,12 +45,19 @@ export function itemName(kind,rar,R){ const p=a=>a[(R()*a.length)|0]; return p(P
 //  hp/dmg = enemy health/damage multipliers · atk = enemy wind-up and cooldown multiplier (higher = slower, easier)
 //  pack = enemies per room multiplier · elite = chance an enemy is an elite · timer = seconds before the stairwell seals
 //  odds = item rarity weights [common, rare, epic, legendary] · mats = material drop weights · drop = material drop chance per kill
+// Dec 13 difficulty bump (+15-20%): hp/dmg up, denser packs, more elites, slightly faster enemies (lower atk), boss = boss HP+damage multiplier, bossCd = boss gap between attacks (lower = shorter gaps; telegraph wind-ups unchanged)
 export const FLOORS=[
-  {floor:1, hp:0.70, dmg:0.65, atk:1.30, pack:0.65, elite:0.00, timer:1200, xp:1.0, gold:1.0, drop:0.55, odds:[72,23,4.4,0.6], mats:{scrap:40,bone:34,cloth:22,gear:4,core:0.6}},
-  {floor:2, hp:1.05, dmg:0.95, atk:1.12, pack:0.90, elite:0.05, timer:1110, xp:1.4, gold:1.3, drop:0.6,  odds:[58,30,9.5,2.5], mats:{scrap:34,bone:30,cloth:20,gear:13,core:2.5}},
-  {floor:3, hp:1.45, dmg:1.25, atk:1.00, pack:1.05, elite:0.10, timer:1050, xp:1.8, gold:1.7, drop:0.65, odds:[45,34,15,6],    mats:{scrap:28,bone:26,cloth:19,gear:20,core:5}},
-  {floor:4, hp:1.90, dmg:1.55, atk:0.92, pack:1.20, elite:0.15, timer:990,  xp:2.3, gold:2.2, drop:0.7,  odds:[34,36,21,9],    mats:{scrap:24,bone:22,cloth:18,gear:24,core:8}},
-  {floor:5, hp:2.40, dmg:1.85, atk:0.85, pack:1.35, elite:0.20, timer:930,  xp:2.9, gold:2.8, drop:0.75, odds:[25,36,26,13],   mats:{scrap:20,bone:20,cloth:16,gear:28,core:12}}];
+  {floor:1, hp:0.78, dmg:0.72, atk:1.24, pack:0.70, elite:0.02, boss:1.15, bossCd:0.88, timer:1200, xp:1.0, gold:1.0, drop:0.55, odds:[72,23,4.4,0.6], mats:{scrap:40,bone:34,cloth:22,gear:4,core:0.6}},
+  {floor:2, hp:1.21, dmg:1.10, atk:1.05, pack:0.98, elite:0.07, boss:1.15, bossCd:0.88, timer:1110, xp:1.4, gold:1.3, drop:0.6,  odds:[58,30,9.5,2.5], mats:{scrap:34,bone:30,cloth:20,gear:13,core:2.5}},
+  {floor:3, hp:1.68, dmg:1.45, atk:0.94, pack:1.15, elite:0.13, boss:1.15, bossCd:0.88, timer:1050, xp:1.8, gold:1.7, drop:0.65, odds:[45,34,15,6],    mats:{scrap:28,bone:26,cloth:19,gear:20,core:5}},
+  {floor:4, hp:2.20, dmg:1.80, atk:0.87, pack:1.30, elite:0.18, boss:1.15, bossCd:0.88, timer:990,  xp:2.3, gold:2.2, drop:0.7,  odds:[34,36,21,9],    mats:{scrap:24,bone:22,cloth:18,gear:24,core:8}},
+  {floor:5, hp:2.78, dmg:2.15, atk:0.80, pack:1.45, elite:0.23, boss:1.15, bossCd:0.88, timer:930,  xp:2.9, gold:2.8, drop:0.75, odds:[25,36,26,13],   mats:{scrap:20,bone:20,cloth:16,gear:28,core:12}}];
+// floors 6-8: PREVIEW rows (only reachable with ?morefloors). Gentle ramp continuing the floor 3-5 curve.
+export const FLOORS_MORE=[
+  {floor:6, hp:3.35, dmg:2.50, atk:0.76, pack:1.55, elite:0.27, boss:1.15, bossCd:0.88, timer:880, xp:3.5, gold:3.4, drop:0.78, odds:[18,34,30,18], mats:{scrap:17,bone:18,cloth:14,gear:30,core:16}},
+  {floor:7, hp:3.95, dmg:2.85, atk:0.73, pack:1.65, elite:0.30, boss:1.15, bossCd:0.88, timer:840, xp:4.1, gold:4.0, drop:0.80, odds:[12,32,34,22], mats:{scrap:15,bone:16,cloth:12,gear:32,core:20}},
+  {floor:8, hp:4.60, dmg:3.20, atk:0.70, pack:1.70, elite:0.33, boss:1.15, bossCd:0.88, timer:800, xp:4.8, gold:4.6, drop:0.82, odds:[8,28,36,28],  mats:{scrap:13,bone:14,cloth:10,gear:34,core:25}}];
+export function enableMoreFloors(){ if(FLOORS.length<8) for(const r of FLOORS_MORE) FLOORS.push(r); }
 export function floorRow(n){ const i=Math.max(1,n|0); if(i<=FLOORS.length) return FLOORS[i-1]; const L=FLOORS[FLOORS.length-1], k=i-FLOORS.length;
   return {...L,floor:i,hp:L.hp*Math.pow(1.22,k),dmg:L.dmg*Math.pow(1.15,k),pack:Math.min(1.7,L.pack+0.05*k),elite:Math.min(0.35,L.elite+0.03*k),timer:Math.max(780,L.timer-30*k),xp:L.xp*Math.pow(1.2,k),gold:L.gold*Math.pow(1.2,k)}; }
 export const MATS={scrap:{name:'Scrap',css:'#b4bcc6',color:0x9aa3ad},bone:{name:'Bone',css:'#e8dcc0',color:0xe0d4b0},cloth:{name:'Cloth',css:'#c9876a',color:0xa8634a},gear:{name:'Gears',css:'#e0b04a',color:0xd9a93a},core:{name:'Glowing Core',css:'#6ff5e4',color:0x5ff0e0}};
@@ -79,3 +87,19 @@ export const MERCHANT={name:'OSSIAN FELL',title:'Purveyor of Pre-Owned Goods',
   broke:['Your pockets are lying to you, friend.','Credit? Down here? You\'ll be dead by the time the interest compounds.'],
   reroll:['New stock! Freshly un-buried.','Let me check the back. The back is a hole.'] };
 HOST.safeEnter=['Commercial break! Our contestant may now shop, nap, and hammer things. Viewers, please enjoy this footage of a man counting bones.','Back in the safe house. Remember, folks: nothing down here is safe. The name is a marketing decision.','Safe house! Rest up, Lucky. The audience is getting snacks. So is the floor below.'];
+
+// Host lines for floors 3-5, shown as small toasts (the Host box stays out of gameplay)
+export const FLOORHOST={
+  3:{start:["Floor Three: the Reliquary Halls. Mind the bell plates, they ring for you.","Candles, choir, crushing silence. Our art department outdid itself."],
+     boss:["Please rise for THE CANTOR. Find the gaps in the hymn, or join the choir.","THE CANTOR takes the stage! Hum along. Or dodge. Dodging is better."],
+     phase:["The Cantor hits the high notes now. Faster rings, smaller gaps!"],
+     dead:["The Cantor's last note! Standing ovation. Stairwell's open.","That's a wrap on the hymn. Take a bow and take the stairs."]},
+  4:{start:["Floor Four: the Slag Foundry. Watch the vents. They hiss before they bite.","Welcome to the Foundry! It's a dry heat. A molten, dry heat."],
+     boss:["Here comes THE SMELTER! Stay out of the glowing puddles, champ.","THE SMELTER is hungry for scrap, and you look like scrap."],
+     phase:["The Smelter's running hot! More slag, faster charges!"],
+     dead:["The Smelter's gone cold! Ratings: red hot. Stairwell's open.","Furnace out! Somebody sweep up the slag. Stairwell's open."]},
+  5:{start:["Floor Five: the Hollow Court. The season finale. Watch the chandeliers.","The throne room! Please don't touch the drapes, they're rented."],
+     boss:["All hail THE HOLLOW KING! Watch the red sweep. It means exactly what you think.","THE HOLLOW KING rises! Our finale, live and very sharp."],
+     phase:["The King's crown blazes! Phase two, viewers. Hold onto something."],
+     dead:["THE HOLLOW KING FALLS! What a finale! The stairwell to glory is open!","Long live... nobody! The King is down. Take the stairs, champ."]}
+};

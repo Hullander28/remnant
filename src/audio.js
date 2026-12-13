@@ -62,7 +62,7 @@ if(typeof document!=='undefined'){
 // ---- mode -> ambient drone + music track ------------------------------------------------------------------------
 function applyMode(){ if(!ctx||sleeping) return;
   if(mode==='none'){ killMusic(false); killDrone(false); return; }
-  startDrone(); playTrack(mode==='safe'?'safe':mode==='boss'?'boss':mode==='floor2'?'floor2':'floor1'); }
+  startDrone(); playTrack(TR[mode]?mode:'floor1'); }
 function duckMusic(level,secs){ if(!ctx||!duck) return; const t=ctx.currentTime; duck.gain.cancelScheduledValues(t); duck.gain.setTargetAtTime(level,t,0.015); duck.gain.setTargetAtTime(1,t+Math.min(secs,0.6)*0.5+0.05,secs*0.45); }
 function startDrone(){ if(drone) { drone.g.gain.cancelScheduledValues(ctx.currentTime); drone.g.gain.setTargetAtTime(0.5,ctx.currentTime,1.5); return; }
   const g=ctx.createGain(); g.gain.value=0; g.connect(amb); amb.gain.value=1; const nodes=[];
@@ -122,6 +122,11 @@ const TR={
   boss:{ bpm:124,bars:8,root:62,sc:PHR,lead:'harp',oct:12,perc:'boss',padPeak:0.09,cut:1100,wet:0.28,trem:5.5,osti:true,
     chords:[[50,57,65],[51,58,67],[50,57,65],[51,58,67],[50,57,65],[48,55,63],[51,58,67],[45,52,61]], bassR:[38,39,38,39,38,36,39,33],
     mel:[[4,-1,-1,4,5,-1,4,-1],[5,-1,-1,5,6,-1,5,-1],[4,-1,-1,4,5,-1,7,-1],[8,-1,6,-1,5,-1,4,-1],[4,-1,-1,4,5,-1,4,-1],[6,-1,-1,6,5,-1,3,-1],[8,-1,7,-1,6,5,4,-1],[4,3,4,3,1,-1,0,-1]] } };
+// Floors 3-5: variations on the dungeon themes (transposed harmony, new tempo, lead and percussion)
+{ const sh=(arr,k)=>arr.map(c=>Array.isArray(c)?c.map(n=>n+k):c+k); const rot=(m,k)=>m.map((_,i)=>m[(i+k)%m.length]);
+  TR.floor3={ ...TR.floor1, bpm:66, root:64, sc:AEO, lead:'box', oct:12, perc:'none', padPeak:0.08, cut:1000, wet:0.5, arp:true, chords:sh(TR.floor1.chords,2), bassR:sh(TR.floor1.bassR,2), mel:rot(TR.floor1.mel,4) };
+  TR.floor4={ ...TR.floor2, bpm:94, root:57, sc:PHR, lead:'harp', oct:0, perc:'soft', padPeak:0.08, cut:720, wet:0.3, answer:false, chords:sh(TR.floor2.chords,-3), bassR:sh(TR.floor2.bassR,-3), mel:rot(TR.floor2.mel,2) };
+  TR.floor5={ ...TR.floor2, bpm:70, root:59, sc:PHR, lead:'harp', oct:12, perc:'sparse', padPeak:0.095, cut:900, wet:0.44, answer:true, trem:4.0, chords:sh(TR.floor2.chords,-1), bassR:sh(TR.floor2.bassR,-1), mel:rot(TR.floor1.mel,6) }; }
 function mkTrack(name){ const d=TR[name]; const tk=Object.assign({name,beat:60/d.bpm},d);
   const bus=ctx.createGain(); bus.gain.value=1; const dry=ctx.createGain(); dry.gain.value=1; bus.connect(dry); dry.connect(musBus);
   const dl=ctx.createDelay(1.2); dl.delayTime.value=60/d.bpm*0.75; const fbg=ctx.createGain(); fbg.gain.value=0.36; const fl=ctx.createBiquadFilter(); fl.type='lowpass'; fl.frequency.value=2200; const wet=ctx.createGain(); wet.gain.value=d.wet;
