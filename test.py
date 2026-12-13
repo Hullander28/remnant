@@ -13,7 +13,7 @@ with sync_playwright() as p:
     pg=b.new_page(viewport={'width':1280,'height':800})
     pg.on('console',lambda m: errors.append(m.text) if m.type=='error' else None)
     pg.on('pageerror',lambda e: errors.append('PAGEERROR '+str(e)))
-    pg.goto(f'http://127.0.0.1:{PORT}/index.html?test=1&seed=7'); pg.wait_for_function('window.__ready===true',timeout=180000); pg.wait_for_timeout(2500)
+    pg.goto(f'http://127.0.0.1:{PORT}/index.html?test=1&skipsafe=1&seed=7',timeout=120000); pg.wait_for_function('window.__ready===true',timeout=180000); pg.wait_for_timeout(2500)
     pg.screenshot(path=f'{SH}/title.png')
     pg.keyboard.press('Enter'); pg.wait_for_timeout(800)
     report['state_after_enter']=pg.evaluate('window.__game.state')
@@ -96,7 +96,7 @@ with sync_playwright() as p:
     report['state_end']=pg.evaluate('window.__game.state')
     if report['state_end']=='dead': pg.screenshot(path=f'{SH}/death.png')
     # frame-pacing pass at a small viewport (less SwiftShader fill cost) to check loop/sim stability
-    pg2=b.new_page(viewport={'width':480,'height':300}); pg2.goto(f'http://127.0.0.1:{PORT}/index.html?test=1&seed=7'); pg2.wait_for_function('window.__ready===true',timeout=180000); pg2.wait_for_timeout(1500)
+    pg2=b.new_page(viewport={'width':480,'height':300}); pg2.goto(f'http://127.0.0.1:{PORT}/index.html?test=1&skipsafe=1&seed=7',timeout=120000); pg2.wait_for_function('window.__ready===true',timeout=180000); pg2.wait_for_timeout(1500)
     pg2.keyboard.press('Enter'); pg2.evaluate('window.__game.god(true)'); pg2.wait_for_timeout(500); pg2.evaluate('window.__game.resetPerf()')
     pg2.evaluate("""()=>{ const g=window.__game; let a=0; window.__circ=setInterval(()=>{ a+=0.06; g.setMove(Math.cos(a),Math.sin(a)); },16); }"""); pg2.wait_for_timeout(5000)
     report['perf_small_viewport']=pg2.evaluate('window.__game.perfStats()'); report['cpu_small']=pg2.evaluate('window.__game.cpu()')

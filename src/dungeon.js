@@ -1,7 +1,7 @@
 // Procedural floor: rooms + 3-wide corridors on a 1-unit grid, built with the lookdev room kit.
 import * as THREE from 'three';
-import { TEX, rng } from '../lib/textures.js';
-import * as M from '../lib/models.js';
+import { TEX, rng } from '../lib/textures.js?v=20261212b';
+import * as M from '../lib/models.js?v=20261212b';
 const PI=Math.PI;
 export const RARITY={common:0xe8e4da, rare:0x3f86ff, epic:0xb050ff, legendary:0xff8a1e};
 export const N=84;
@@ -9,7 +9,7 @@ export const N=84;
 export const CUT={uHero:{value:new THREE.Vector3(0,1,0)}};
 function cutaway(m){ m.onBeforeCompile=sh=>{ sh.uniforms.uHero=CUT.uHero;
   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vCutW;').replace('#include <project_vertex>','#include <project_vertex>\n{ vec4 cw=vec4(transformed,1.0);\n#ifdef USE_INSTANCING\ncw=instanceMatrix*cw;\n#endif\nvCutW=(modelMatrix*cw).xyz; }');
-  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vCutW; uniform vec3 uHero;').replace('void main() {','void main() {\n{ vec3 th=uHero-cameraPosition; float L=length(th); vec3 dr=th/L; vec3 rl=vCutW-cameraPosition; float t=dot(rl,dr); float d=length(rl-dr*t); float f=(1.0-smoothstep(1.3,2.4,d))*step(t,L-0.7)*smoothstep(0.5,1.1,vCutW.y); if(f>0.0){ float n=fract(sin(dot(floor(gl_FragCoord.xy),vec2(12.9898,78.233)))*43758.5453); if(n<f*0.88) discard; } }'); };
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vCutW; uniform vec3 uHero;').replace('void main() {','void main() {\n{ vec3 th=uHero-cameraPosition; float L=length(th); vec3 dr=th/L; vec3 rl=vCutW-cameraPosition; float t=dot(rl,dr); float d=length(rl-dr*t); float f=(1.0-smoothstep(1.3,2.4,d))*step(t,L-0.7)*smoothstep(0.5,1.1,vCutW.y); '+(globalThis.__CUTCLEAN?'if(f>0.42) discard; cutE=step(0.37,f);':'if(f>0.0){ float n=fract(sin(dot(floor(gl_FragCoord.xy),vec2(12.9898,78.233)))*43758.5453); if(n<f*0.88) discard; }')+' }').replace('void main() {','void main() {\nfloat cutE=0.0;').replace('#include <dithering_fragment>','#include <dithering_fragment>\nif(cutE>0.5) gl_FragColor.rgb=vec3(0.035,0.01,0.06);'); };
   m.customProgramCacheKey=()=>'cutaway'; return m; }
 // grid values: 0 solid wall/void, 1 floor, 2 pit (stairwell), 3 blocked prop (pillar etc.)
 export function genLayout(seed,floor){

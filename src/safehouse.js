@@ -1,9 +1,9 @@
 // Safe house: a hand-built room between floors (hearth, merchant stall, workbench, stash, bed, kennel, descend stairwell).
 import * as THREE from 'three';
-import { TEX, rng } from '../lib/textures.js';
-import * as M from '../lib/models.js';
-import { cmat, E, T, Te, Cn, Tor, RB, limb } from '../lib/chars.js';
-import { N, CUT } from './dungeon.js';
+import { TEX, rng } from '../lib/textures.js?v=20261212b';
+import * as M from '../lib/models.js?v=20261212b';
+import { cmat, E, T, Te, Cn, Tor, RB, limb } from '../lib/chars.js?v=20261212b';
+import { N, CUT } from './dungeon.js?v=20261212b';
 const PI=Math.PI;
 const RX=30, RZ=34, RW=18, RH=12; // room rect on the shared 84x84 grid
 export function safeLayout(){ const grid=new Uint8Array(N*N); for(let i=RX;i<RX+RW;i++) for(let j=RZ;j<RZ+RH;j++) grid[j*N+i]=1;
@@ -58,14 +58,14 @@ export function buildSafehouse(scene,L){ const R=rng(4242); const {grid}=L; cons
   for(let i=RX+2;i<RX+RW;i+=4) M.add(scene,M.B(0.3,4.2,0.3),woodD,[i,2.1,RZ+0.1]);
   M.add(scene,M.B(RW,0.3,0.35),woodD,[RX+RW/2,3.6,RZ+0.12]);
   const block=(x,z)=>{ grid[(z|0)*N+(x|0)]=3; };
-  const fire=(obj,x,y,z,ry)=>{ obj.group.position.set(x,y,z); obj.group.rotation.y=ry; scene.add(obj.group); obj.group.updateMatrixWorld(true); const fp=obj.firePos.clone().applyMatrix4(obj.group.matrixWorld); W.torches.push({pos:fp,flame:obj.flame,seed:R()*100}); };
+  const fire=(obj,x,y,z,ry)=>{ obj.group.position.set(x,y,z); obj.group.rotation.y=ry; scene.add(obj.group); obj.group.updateMatrixWorld(true); const fp=obj.firePos.clone().applyMatrix4(obj.group.matrixWorld); obj.flame.traverse(o=>{ if(o.isMesh&&o.material&&o.material.color){ const h=o.material.color.getHex(); o.material=o.material.clone(); o.material.color.set(h>0x200000&&((h>>16)&255)>((h>>8)&255)*1.6?0xffd08a:0xfff4e0).multiplyScalar(h>0x200000&&((h>>16)&255)>((h>>8)&255)*1.6?2.2:3.2); } }); W.torches.push({pos:fp,flame:obj.flame,seed:R()*100}); };
   const station=(id,name,x,z,r=1.9)=>{ W.stations.push({id,name,x,z,r}); };
   // ---- hearth (north wall, centre) ----
   { const hx=RX+9, hz=RZ+0.6; const g=new THREE.Group(); g.position.set(hx,0,hz); scene.add(g);
     M.add(g,M.B(3.2,0.35,1.2),stone,[0,0.17,0.15]); for(const s of[-1,1]) M.add(g,M.B(0.7,2.2,1.0),stone,[1.25*s,1.1,0.05]); M.add(g,M.B(3.4,0.35,1.25),stoneDark,[0,2.35,0.1]); M.add(g,M.B(2.2,1.9,0.5),stone,[0,3.4,-0.1]);
     M.add(g,M.B(1.8,1.6,0.3),M.std(0x120c0a),[0,1.0,-0.3]); for(let i=0;i<3;i++) M.add(g,T(0.08,0.09,1.1,7),woodD,[0,0.45+i*0.04,0.1-i*0.12],[0,0,PI/2+((i%2)-0.5)*0.3]);
-    const flame=M.piv(g,[0,0.55,0.05]); for(let i=0;i<6;i++){ const a=i/6*PI*2; nos(M.add(flame,Cn(0.16,0.75,6),M.glow(0xffb070,2.4),[Math.sin(a)*0.35,0.32,Math.cos(a)*0.12])); } nos(M.add(flame,Cn(0.26,1.0,6),M.glow(0xffe6b8,3.6),[0,0.42,0]));
-    nos(M.add(g,M.B(1.6,0.06,0.6),M.glow(0xff9050,2.2),[0,0.37,0.05]));
+    const flame=M.piv(g,[0,0.55,0.05]); for(let i=0;i<6;i++){ const a=i/6*PI*2; nos(M.add(flame,Cn(0.16,0.75,6),M.glow(0xffdca0,2.0),[Math.sin(a)*0.35,0.32,Math.cos(a)*0.12])); } nos(M.add(flame,Cn(0.26,1.0,6),M.glow(0xfff3dc,3.2),[0,0.42,0]));
+    nos(M.add(g,M.B(1.6,0.06,0.6),M.glow(0xffc878,1.8),[0,0.37,0.05]));
     // mantel clutter: candles, a skull, a framed "EMPLOYEE OF THE MONTH" portrait (blank)
     for(const x of[-1.3,-1.0,1.1]){ M.add(g,T(0.04,0.04,0.18,6),M.std(0xf0e6c8),[x,2.62,0.25]); nos(M.add(g,Cn(0.025,0.07,5),M.glow(0xffd890,4),[x,2.75,0.25])); }
     const sk=M.skull(bone,M.std(0x1c1512)); sk.position.set(0.5,2.53,0.3); sk.rotation.y=-0.3; g.add(sk); M.add(g,M.B(0.6,0.75,0.05),brass,[0,3.1,0.18]); M.add(g,M.B(0.5,0.65,0.06),M.std(0x2a2026),[0,3.1,0.19]);
@@ -124,12 +124,12 @@ export function buildSafehouse(scene,L){ const R=rng(4242); const {grid}=L; cons
   { const P=L.pit, sw=P.x1-P.x0, sd=P.z1-P.z0;
     for(let k=0;k<8;k++){ const top=-0.3*(k+1); M.add(scene,M.uvBox(M.B(sw,4,0.5),sw,4,0.5),stone,[P.cx,top-2,P.z1-0.25-0.5*k]); }
     M.add(scene,M.B(0.3,4,sd),brickDark,[P.x0+0.15,-2,P.cz]); M.add(scene,M.B(0.3,4,sd),brickDark,[P.x1-0.15,-2,P.cz]); M.add(scene,M.B(sw,4,0.3),brickDark,[P.cx,-2,P.z0+0.15]);
-    const rune=M.glow(0x6ff5dc,2); for(const x of [P.x0-0.25,P.x1+0.25]){ M.add(scene,M.B(0.5,2.2,0.5),stoneDark,[x,1.1,P.z1]); M.add(scene,M.Co(0.35,0.6,4),stoneDark,[x,2.5,P.z1],[0,PI/4,0]); nos(M.add(scene,M.B(0.1,1.2,0.52),rune,[x,1.2,P.z1])); }
+    const rune=M.glow(0x6ff5dc,1.0); for(const x of [P.x0-0.25,P.x1+0.25]){ M.add(scene,M.B(0.5,2.2,0.5),stoneDark,[x,1.1,P.z1]); M.add(scene,M.Co(0.35,0.6,4),stoneDark,[x,2.5,P.z1],[0,PI/4,0]); nos(M.add(scene,M.B(0.1,1.2,0.52),rune,[x,1.2,P.z1])); }
     for(let k=0;k<4;k++) for(const x of [P.x0-0.15]) M.add(scene,M.B(0.2,0.7,0.2),stone,[x,0.35,P.z0+0.5+k*1.0]);
-    const beamMat=new THREE.MeshBasicMaterial({color:new THREE.Color(0x4fe0c8).multiplyScalar(0.22),map:TEX.beam,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide});
-    for(const ry of [0,PI/2]){ const m=new THREE.Mesh(new THREE.PlaneGeometry(3,5),beamMat); m.position.set(P.cx,2,P.cz); m.rotation.y=ry; scene.add(m); }
-    const sig=new THREE.Group(); sig.position.set(P.cx,3.3,P.cz); scene.add(sig); const ring=new THREE.Mesh(new THREE.TorusGeometry(1.1,0.05,3,20),rune); ring.rotation.x=PI/2; sig.add(ring); const arrow=new THREE.Mesh(M.Co(0.3,0.5,4),rune); arrow.rotation.x=PI; sig.add(arrow);
-    W.stairFx={beamMat,sig,rune}; W.updaters.push(t=>{ sig.rotation.y=t*0.5; arrow.position.y=Math.sin(t*2.5)*0.15; }); W.stairLabel={pos:new THREE.Vector3(P.cx,4.2,P.cz)}; }
+    const beamMat=new THREE.MeshBasicMaterial({color:new THREE.Color(0x4fe0c8).multiplyScalar(0.06),map:TEX.beam,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide});
+    for(const ry of [0,PI/2]){ const m=new THREE.Mesh(new THREE.PlaneGeometry(1.4,2.0),beamMat); m.position.set(P.cx,0.9,P.cz); m.rotation.y=ry; scene.add(m); }
+    const sig=new THREE.Group(); sig.position.set(P.cx,1.3,P.cz); scene.add(sig); const ring=new THREE.Mesh(new THREE.TorusGeometry(0.7,0.035,3,20),rune); ring.rotation.x=PI/2; sig.add(ring); const arrow=new THREE.Mesh(M.Co(0.3,0.5,4),rune); arrow.rotation.x=PI; sig.add(arrow);
+    W.stairFx={beamMat,sig,rune}; W.updaters.push(t=>{ sig.rotation.y=t*0.5; arrow.position.y=Math.sin(t*2.5)*0.15; }); W.stairLabel={pos:new THREE.Vector3(P.cx,3.0,P.cz)}; }
   W.updaters.push(t=>{ for(const f of W.torches){ const n=Math.sin(t*13+f.seed)*0.5+Math.sin(t*7.3+f.seed*2)*0.3; f.flame.scale.set(1+n*0.08,1+n*0.2,1+n*0.08); } });
   // dust motes drifting in the hearth light
   const NP=90, pos=new Float32Array(NP*3), PT=[]; const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.BufferAttribute(pos,3));

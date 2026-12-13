@@ -33,7 +33,7 @@ def covered(pg):  # controls whose centre lies under the visible panel
 def check(name,cond,msg):
     if not cond: fails.append(f'{name}: {msg}')
 def open_cust(pg):
-    pg.goto(f'http://127.0.0.1:{PORT}/index.html?test=1&seed=7'); pg.evaluate("localStorage.clear()"); pg.reload(); pg.wait_for_function('window.__ready===true',timeout=180000); pg.wait_for_timeout(1800)
+    pg.goto(f'http://127.0.0.1:{PORT}/index.html?test=1&skipsafe=1&seed=7',timeout=120000); pg.evaluate("localStorage.clear()"); pg.reload(); pg.wait_for_function('window.__ready===true',timeout=180000); pg.wait_for_timeout(1800)
     pg.locator('#title [data-key=Customize]').tap(); pg.wait_for_timeout(700)
 def panel_over(pg,cdp,k):
     # move the panel (by its title) so that its centre sits on control k

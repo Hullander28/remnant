@@ -14,6 +14,11 @@ def drag(cdp,pg,a,b,steps=8):
     for k in range(1,steps+1): T(cdp,'touchMove',[(a[0]+(b[0]-a[0])*k/steps,a[1]+(b[1]-a[1])*k/steps)]); pg.wait_for_timeout(25)
     T(cdp,'touchEnd',[]); pg.wait_for_timeout(120)
 def slider_set(cdp,pg,idx,f):
+    last=None
+    for _ in range(20):  # wait for the panel to finish re-docking (it can lag on a busy CPU) before aiming at a slider
+        cur=pg.locator('#cc-panel').bounding_box()
+        if cur==last: break
+        last=cur; pg.wait_for_timeout(150)
     tr=pg.locator('#cc-panel .trk').nth(idx).bounding_box(); tap(cdp,tr['x']+tr['width']*f,tr['y']+tr['height']/2); pg.wait_for_timeout(120)
 with sync_playwright() as p:
     b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'])
@@ -22,7 +27,7 @@ with sync_playwright() as p:
         ctx.add_init_script("window.__vib=[]; navigator.vibrate=(p)=>{window.__vib.push(p); return true;};")
         pg=ctx.new_page(); pg.on('console',lambda m: errors.append(name+': '+m.text) if m.type=='error' else None); pg.on('pageerror',lambda e: errors.append(name+' PAGEERROR '+str(e)))
         cdp=ctx.new_cdp_session(pg); r={}
-        pg.goto(f'http://127.0.0.1:{PORT}/index.html?test=1&seed=7'); pg.wait_for_function('window.__ready===true',timeout=180000); pg.wait_for_timeout(1800)
+        pg.goto(f'http://127.0.0.1:{PORT}/index.html?test=1&skipsafe=1&seed=7',timeout=120000); pg.wait_for_function('window.__ready===true',timeout=180000); pg.wait_for_timeout(1800)
         # open customize from title
         pg.locator('#title [data-key=Customize]').tap(); pg.wait_for_timeout(500); r['state_custom']=pg.evaluate('window.__game.state')
         c0=ctr(pg,'#tb-attack')
@@ -63,11 +68,9 @@ with sync_playwright() as p:
         # touch outside fixed zone does nothing
         # haptics
         pg.evaluate('window.__game.god(false); window.__vib.length=0; window.__game.hurt(5)'); pg.wait_for_timeout(200); r['vibrate_calls_on_hurt']=pg.evaluate('window.__vib.length'); pg.evaluate('window.__game.god(true)')
-        # compact HUD: fade
-        pg.wait_for_timeout(9000); r['host_faded']=pg.evaluate("document.getElementById('host').classList.contains('fade')")
-        pg.evaluate("window.__game.aud(1)"); 
-        crowd=pg.evaluate("(()=>{const c=document.getElementById('crowd').getBoundingClientRect(); const h=document.querySelector('#crowd .crowd-head'); return {w:Math.round(c.width),head_scroll:h.scrollWidth,head_client:h.clientWidth,right:Math.round(c.right)}})()"); r['crowd']=crowd
-        pg.evaluate("document.getElementById('host').classList.remove('fade')"); pg.wait_for_timeout(100)
+        # Host box + audience meter were removed from the HUD: make sure they are gone and nothing threw
+        r['host_removed']=pg.evaluate("!document.getElementById('host')&&!document.getElementById('crowd')&&!document.getElementById('meter')")
+        pg.evaluate('window.__game.aud(1)'); pg.wait_for_timeout(300)
         if name=='844x390': pg.screenshot(path=f'{SH}/custom_compact_hud.png')
         r['px']=pg.evaluate('window.__game.pxScale'); rep[name]=r; ctx.close()
     b.close()

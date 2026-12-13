@@ -16,7 +16,7 @@ with sync_playwright() as p:
         ctx=b.new_context(viewport={'width':W,'height':H},has_touch=True,is_mobile=True,device_scale_factor=2,user_agent=UA)
         pg=ctx.new_page(); pg.on('console',lambda m: errors.append(name+': '+m.text) if m.type=='error' else None); pg.on('pageerror',lambda e: errors.append(name+' PAGEERROR '+str(e)))
         cdp=ctx.new_cdp_session(pg)
-        pg.goto(f'http://127.0.0.1:{PORT}/index.html?test=1&seed=7'); pg.wait_for_function('window.__ready===true',timeout=180000); pg.wait_for_timeout(2000)
+        pg.goto(f'http://127.0.0.1:{PORT}/index.html?test=1&skipsafe=1&seed=7',timeout=120000); pg.wait_for_function('window.__ready===true',timeout=180000); pg.wait_for_timeout(2000)
         r={'touch':pg.evaluate('window.__game.touch')}
         if name=='844x390': pg.screenshot(path=f'{SH}/mobile_title.png')
         tap(cdp,W/2,H/2); pg.wait_for_timeout(700); r['state_after_tap']=pg.evaluate('window.__game.state')
@@ -47,7 +47,7 @@ with sync_playwright() as p:
             st0=pg.evaluate('window.__game.H.str'); pg.locator('#lvlup .row').first.tap(); pg.wait_for_timeout(300); r['lvl_tap_str']=pg.evaluate('window.__game.H.str')-st0
             pg.locator('#lvlup .ub').tap(); pg.wait_for_timeout(300)
             for k in range(3):
-                if pg.evaluate('window.__game.state')=='levelup': pg.locator('#lvlup .ub').tap(); pg.wait_for_timeout(300)
+                if pg.evaluate('window.__game.state')=='levelup' and pg.is_visible('#lvlup .ub'): pg.locator('#lvlup .ub').tap(force=True,timeout=5000); pg.wait_for_timeout(300)  # panel may already be closing on a slow frame
             px,py=center(pg,'#tb-inv'); tap(cdp,px,py); pg.wait_for_timeout(300); r['inv']=pg.evaluate('window.__game.state'); pg.locator('#inv .ub').tap(); pg.wait_for_timeout(200)
             # boss with touch
             pg.evaluate("window.__game.teleport('boss')"); pg.wait_for_timeout(3000)

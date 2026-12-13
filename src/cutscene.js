@@ -1,0 +1,48 @@
+// Cutscene playback: lazy-loaded MP4s, skip button, timeout fallback, volume follows music volume.
+const NAMES=['intro','warden','drowned_warden','stairwell','death','victory'];
+const KEY='remnant.cutscenes.v1';
+let enabled=(()=>{ try{ return localStorage.getItem(KEY)!=='off'; }catch(e){ return true; } })();
+let cur=null;
+// 720p for phones / small screens (short side under 600px); 1080p for desktop and Steam Deck (1280x800).
+const small=()=>Math.min(innerWidth,innerHeight)<600;
+const url=(n)=>'./media/cutscenes/'+(small()?'720p':'1080p')+'/'+n+'.mp4';
+
+let root=null, vid=null, skipBtn=null;
+function build(){ if(root) return;
+  root=document.createElement('div'); root.id='cutscene';
+  vid=document.createElement('video'); vid.id='cs-video'; vid.setAttribute('playsinline',''); vid.setAttribute('webkit-playsinline',''); vid.preload='auto'; vid.controls=false; vid.disablePictureInPicture=true;
+  skipBtn=document.createElement('button'); skipBtn.id='cs-skip'; skipBtn.type='button'; skipBtn.textContent='SKIP ▸';
+  root.append(vid,skipBtn); document.body.appendChild(root);
+  skipBtn.addEventListener('click',e=>{ e.stopPropagation(); e.preventDefault(); finish('skip'); });
+  skipBtn.addEventListener('pointerdown',e=>e.stopPropagation());
+  vid.addEventListener('ended',()=>finish('ended'));
+  vid.addEventListener('error',()=>finish('error'));
+  // if playback stalls / never starts, don't soft-lock
+  vid.addEventListener('playing',()=>{ if(cur) cur.started=true; });
+}
+export const Cutscene={
+  get enabled(){ return enabled; },
+  setEnabled(v){ enabled=!!v; try{ localStorage.setItem(KEY,enabled?'on':'off'); }catch(e){} },
+  get playing(){ return !!cur; },
+  get current(){ return cur?cur.name:null; },
+  skip(){ finish('skip'); },
+  // preload hint (lazy: only when about to be needed)
+  preload(n){ if(!enabled||!NAMES.includes(n)) return; try{ const l=document.createElement('link'); l.rel='preload'; l.as='video'; l.href=url(n); document.head.appendChild(l); }catch(e){} },
+  play(name,done,opts={}){
+    if(!enabled||!NAMES.includes(name)||cur){ done&&done('skipped'); return false; }
+    build();
+    cur={name,done,started:false,t0:performance.now()};
+    root.classList.add('show'); document.body.classList.add('cutscene');
+    vid.volume=Math.max(0,Math.min(1,opts.volume==null?1:opts.volume)); vid.muted=!!opts.muted;
+    vid.src=url(name); vid.load();
+    const p=vid.play(); if(p&&p.catch) p.catch(()=>{ // autoplay with sound refused: try muted so the scene still shows, else bail out
+      if(!cur) return; vid.muted=true; const q=vid.play(); if(q&&q.catch) q.catch(()=>finish('blocked')); });
+    cur.startTimer=setTimeout(()=>{ if(cur&&!cur.started&&vid.readyState<3) finish('timeout'); },opts.startTimeout||7000);
+    cur.hardTimer=setTimeout(()=>finish('timeout'),opts.maxMs||180000);
+    return true; },
+  debug(){ return {enabled,playing:!!cur,name:cur?cur.name:null,src:vid?vid.getAttribute('src'):null,t:vid?vid.currentTime:0,muted:vid?vid.muted:null,volume:vid?vid.volume:null}; },
+};
+function finish(why){ if(!cur) return; window.__csEndedAt=performance.now(); const c=cur; cur=null; clearTimeout(c.startTimer); clearTimeout(c.hardTimer);
+  try{ vid.pause(); }catch(e){} vid.removeAttribute('src'); try{ vid.load(); }catch(e){}
+  root.classList.remove('show'); document.body.classList.remove('cutscene');
+  try{ c.done&&c.done(why); }catch(e){ console.error(e); } }
