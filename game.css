@@ -302,3 +302,21 @@ body:has(#achv.show) #streak{top:calc(122px + env(safe-area-inset-top))}
 #streak{transition:opacity .25s,top .2s}
 
 #t-mode{font-size:.8em;opacity:.85}#t-mode.hc{color:#ff5a4a;border-color:#ff5a4a;opacity:1;text-shadow:0 0 8px rgba(255,60,40,.6)}#t-ng{color:#ffd36a;border-color:#ffd36a}
+
+/* bestiary (opens from the pause menu, which also works in the safe house) */
+#best{display:none;position:fixed;z-index:7;left:50%;top:50%;transform:translate(-50%,-50%);width:min(560px,94vw);max-height:88vh;flex-direction:column;background:rgba(14,9,7,.97);border:1px solid #6b4a2a;box-shadow:0 10px 40px rgba(0,0,0,.7);padding:12px 14px;color:#e8dcc4;font-family:Georgia,serif}
+#best.show{display:flex}
+#best .best-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#best .best-head b{letter-spacing:6px;font-size:20px;color:#f1d9a6}
+#best .best-x{min-height:44px;min-width:88px}
+#best .best-sum{font:bold 11px 'Courier New',monospace;color:#ffd27a;margin:6px 0 8px}
+#best .best-list{overflow-y:auto;-webkit-overflow-scrolling:touch;display:grid;grid-template-columns:1fr 1fr;gap:6px;padding-right:4px}
+#best .brow{background:rgba(255,255,255,.04);border-left:3px solid #9a7a4a;padding:6px 8px;display:flex;flex-direction:column;gap:2px;min-height:44px}
+#best .brow.boss{border-left-color:#d9543a}
+#best .brow.unk{opacity:.5}
+#best .brow b{font-size:14px}
+#best .brow span{font:11px 'Courier New',monospace;color:#cbb88f}
+#best .brow i{font-size:11px;color:#a99}
+@media (max-height:430px){ #best{max-height:94vh;padding:8px 10px} #best .best-head b{font-size:16px} #best .best-list{grid-template-columns:1fr 1fr 1fr} #best .brow i{display:none} }
+#best{background:#0e0907}
+body:has(#best.show) #pause .tbox{visibility:hidden}
