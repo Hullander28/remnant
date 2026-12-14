@@ -1,9 +1,9 @@
 // Floors 6-8 themes: The Bramble Crypt, The Frostbound Nave, The Starless Observatory.
 // Static decor shares materials so mergeStatics() collapses it (phone draw-call budget). Traps reuse the existing trap kinds: 6 = spore bloom ('vent'), 7 = falling icicle ('chandelier'), 8 = star-sigil plate ('bell').
 import * as THREE from 'three';
-import { TEX } from '../lib/textures.js?v=20261213p';
-import * as M from '../lib/models.js?v=20261213p';
-import { N } from './grid.js?v=20261213p';
+import { TEX } from '../lib/textures.js?v=20261213q';
+import * as M from '../lib/models.js?v=20261213q';
+import { N } from './grid.js?v=20261213q';
 const PI=Math.PI;
 export const THEMES2={
  6:{id:'bramble',more:true,title:'The Bramble Crypt',sub:'Roots through the bones. Something is still growing down here',bg:0x040a05,fog:[0x0a160c,15,40],hemi:[0x5a8a5a,0x0c140a,0.62],moon:[0xb8ffc8,0.55],torch:0xcfff7a,torchLight:0xb8ff70,bossFill:0xb8ff6a,brick:0x7a9a68,floor:[0.58,0.74,0.52],stone:0x869674,flame:0xc8ff70,boss:'The Briar Matron',elite:'wretch'},
@@ -18,7 +18,8 @@ function textures(){ if(TX) return TX; TX={};
   TX.chart=tex(256,256,(x,w,h)=>{ x.clearRect(0,0,w,h); x.strokeStyle='rgba(255,208,112,0.8)'; x.lineWidth=3; for(const r of [118,92,62]){ x.beginPath(); x.arc(w/2,h/2,r,0,PI*2); x.stroke(); } for(let i=0;i<12;i++){ const a=i/12*PI*2; x.beginPath(); x.moveTo(w/2+Math.cos(a)*62,h/2+Math.sin(a)*62); x.lineTo(w/2+Math.cos(a)*118,h/2+Math.sin(a)*118); x.stroke(); } x.fillStyle='rgba(255,240,184,0.95)'; for(let i=0;i<14;i++){ x.beginPath(); x.arc(w/2+Math.cos(i*1.9)*(30+((i*17)%80)),h/2+Math.sin(i*1.9)*(30+((i*17)%80)),4,0,PI*2); x.fill(); } });
   TX.puff=tex(64,64,(x)=>{ const g=x.createRadialGradient(32,32,2,32,32,30); g.addColorStop(0,'rgba(255,255,255,0.9)'); g.addColorStop(1,'rgba(255,255,255,0)'); x.fillStyle=g; x.fillRect(0,0,64,64); });
   return TX; }
-const free=(L,x,z)=>L.grid[(z|0)*N+(x|0)]===1;
+const free=(L,x,z)=>L.grid[(z|0)*N+(x|0)]===1&&!nearPit(L,x,z);
+const nearPit=(L,x,z)=>{ const P=L.pit; if(!P) return false; const i=x|0, j=z|0, m=2; return i>=P.x0-m&&i<P.x1+m&&j>=P.z0-m&&j<P.z1+m; };  /* keep a 2-cell ring around the stairwell clear of props */
 export function decorate2(scene,L,W,TH,R,block){
   const T=textures(); W.traps=[]; const id=TH.id, G=L.grid, upd=W.updaters;
   const stone=M.std(TH.stone,{map:TEX.stone}), dark=M.std(0x141a24,{metalness:0.5,roughness:0.5}), brass=M.std(0xc9a24a,{metalness:0.8,roughness:0.3}), flame=M.glow(TH.flame,2.4);

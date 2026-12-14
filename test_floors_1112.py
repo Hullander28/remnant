@@ -1,4 +1,4 @@
-# Floors 11-12 (season finale on 12): traps (grasping roots, crushers), boss patterns, trophies+forge uniques, bestiary, win on 12. Was: floors 9-10: traps (water slow, falling rafters), every boss attack incl. the Prelate's phase-2 wing dash; load each floor, boss uses its own attack patterns, kill boss via dev hook, descend (safe house -> next floor; floor 8 -> safe house -> 9), save/continue, draw calls.
+# Floors 11-12 (12 now leads to the safe house and floor 13; season ends on 15, see test_floors_1315.py): traps (grasping roots, crushers), boss patterns, trophies+forge uniques, bestiary, win on 12. Was: floors 9-10: traps (water slow, falling rafters), every boss attack incl. the Prelate's phase-2 wing dash; load each floor, boss uses its own attack patterns, kill boss via dev hook, descend (safe house -> next floor; floor 8 -> safe house -> 9), save/continue, draw calls.
 # usage: python3 test_floors.py [desktop|844]
 import sys, time, threading, http.server, functools, json
 from playwright.sync_api import sync_playwright
@@ -83,9 +83,9 @@ with sync_playwright() as p:
         tr=pg.evaluate(g+'.trophies'); chk(f'f{n}_trophy_awarded', tr.get(KIND[n],0)>=1, tr)
         fu=pg.evaluate(f"{g}.forgeUnique('{KIND[n]}')"); chk(f'f{n}_forge_unique', fu and fu['rarity']=='legendary' and fu['unique']==KIND[n], fu)
         bl=pg.evaluate("(window.__game.META.best||{})['b:%s']||0"%KIND[n]); chk(f'f{n}_bestiary_boss_logged', bl>=1, bl)
-        play(pg); pg.evaluate(g+".teleport('stairs')"); lbl=stair_label(pg,True,('END OF SEASON' if n==12 else 'SAFE HOUSE')); chk(f'f{n}_stair_label_open', ('END OF SEASON' if n==12 else 'SAFE HOUSE') in lbl, lbl)
+        play(pg); pg.evaluate(g+".teleport('stairs')"); lbl=stair_label(pg,True,'SAFE HOUSE'); chk(f'f{n}_stair_label_open', 'SAFE HOUSE' in lbl, lbl)
         play(pg); pg.evaluate(g+'.descend()')
-        if n<12:
+        if True:
             pg.wait_for_function(f'{g}.inSafe&&{g}.depth==={n+1}',timeout=60000); pg.wait_for_timeout(800)
             sv=pg.evaluate("JSON.parse(localStorage.getItem(Object.keys(localStorage).find(k=>{ try{ const v=JSON.parse(localStorage.getItem(k)); return v&&v.depth&&v.H; }catch(e){ return false; } }))||'null')")
             chk(f'f{n}_descend_to_safehouse_saved', pg.evaluate(g+'.inSafe') and sv and sv['depth']==n+1, sv and sv['depth'])

@@ -1,8 +1,8 @@
 // Floors 11-12 themes (PREVIEW, gameD only): The Bone Orchard, The Clockwork Ossuary.
 import * as THREE from 'three';
-import { TEX } from '../lib/textures.js?v=20261213p';
-import { N } from './grid.js?v=20261213p';
-import * as M from '../lib/models.js?v=20261213p';
+import { TEX } from '../lib/textures.js?v=20261213q';
+import { N } from './grid.js?v=20261213q';
+import * as M from '../lib/models.js?v=20261213q';
 const PI=Math.PI;
 export const THEMES4={
  11:{id:'orchard',f4:true,title:'The Bone Orchard',sub:'Pale trees, shallow graves. Nothing here stays down',bg:0x080606,fog:[0x1a1414,15,40],hemi:[0xb8a8a0,0x140c0c,0.62],moon:[0xffd8d0,0.65],torch:0xff6a5a,torchLight:0xff7a6a,bossFill:0xff5a6a,brick:0x8a7a72,floor:[0.78,0.7,0.66],stone:0x9a8a80,flame:0xff4a3a,boss:'The Pale Gardener'},
@@ -14,7 +14,8 @@ function textures(){ if(TX) return TX; TX={};
   TX.roots=tex(128,128,(x,w,h)=>{ x.clearRect(0,0,w,h); x.strokeStyle='rgba(120,70,60,0.95)'; x.lineCap='round'; for(let i=0;i<9;i++){ const a=i/9*PI*2; x.lineWidth=7-i%3*2; x.beginPath(); x.moveTo(64,64); x.quadraticCurveTo(64+Math.cos(a+0.6)*40,64+Math.sin(a+0.6)*40,64+Math.cos(a)*60,64+Math.sin(a)*60); x.stroke(); } x.strokeStyle='rgba(255,90,106,0.9)'; x.lineWidth=4; x.beginPath(); x.arc(64,64,58,0,PI*2); x.stroke(); });
   TX.hazard=tex(128,128,(x,w,h)=>{ x.fillStyle='#1a1208'; x.fillRect(0,0,w,h); x.fillStyle='#e0a030'; for(let i=-4;i<8;i++){ x.beginPath(); x.moveTo(i*24,0); x.lineTo(i*24+12,0); x.lineTo(i*24+12-128,128); x.lineTo(i*24-128,128); x.fill(); } x.strokeStyle='#2a1c0c'; x.lineWidth=10; x.strokeRect(5,5,w-10,h-10); });
   return TX; }
-const free=(L,x,z)=>L.grid[(z|0)*N+(x|0)]===1;
+const free=(L,x,z)=>L.grid[(z|0)*N+(x|0)]===1&&!nearPit(L,x,z);
+const nearPit=(L,x,z)=>{ const P=L.pit; if(!P) return false; const i=x|0, j=z|0, m=2; return i>=P.x0-m&&i<P.x1+m&&j>=P.z0-m&&j<P.z1+m; };  /* keep a 2-cell ring around the stairwell clear of props */
 export function decorate4(scene,L,W,TH,R,block){
   const T=textures(); W.traps=[]; const id=TH.id, G=L.grid, upd=W.updaters;
   const bark=M.std(0xe4dccc,{roughness:0.7}), barkDk=M.std(0xb8ac98,{roughness:0.75}), leafR=M.std(0x8a2030,{side:THREE.DoubleSide,roughness:0.8}), soil=M.std(0x3a2a22,{roughness:1}), stone=M.std(TH.stone,{map:TEX.stone}), lampM=M.glow(0xff5a4a,2.2), boneM=M.std(0xe0d6bc);

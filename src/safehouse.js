@@ -1,9 +1,9 @@
 // Safe house: a hand-built room between floors (hearth, merchant stall, workbench, stash, bed, kennel, descend stairwell).
 import * as THREE from 'three';
-import { TEX, rng } from '../lib/textures.js?v=20261213p';
-import * as M from '../lib/models.js?v=20261213p';
-import { cmat, E, T, Te, Cn, Tor, RB, limb } from '../lib/chars.js?v=20261213p';
-import { N, CUT } from './dungeon.js?v=20261213p';
+import { TEX, rng } from '../lib/textures.js?v=20261213q';
+import * as M from '../lib/models.js?v=20261213q';
+import { cmat, E, T, Te, Cn, Tor, RB, limb } from '../lib/chars.js?v=20261213q';
+import { N, CUT } from './dungeon.js?v=20261213q';
 const PI=Math.PI;
 const RX=30, RZ=34, RW=18, RH=12; // room rect on the shared dungeon grid
 export function safeLayout(){ const grid=new Uint8Array(N*N); for(let i=RX;i<RX+RW;i++) for(let j=RZ;j<RZ+RH;j++) grid[j*N+i]=1;

@@ -17,7 +17,7 @@ export const HOST={
   death:["And they're down! Don't worry, folks, we have plenty more where that came from. Like, a warehouse.","That was a lot of effort for a very short episode. Thanks for playing, I guess.","We'll be naming a hallway after you. A small one. With a puddle.","The audience would like a refund. The audience is not getting a refund."],
   sealed:["The stairwell sealed. You're décor now. Tasteful, though.","Time's up! Floor's closed. Please remain where you are forever."],
   stairsSealed:["The stairwell is sealed while the Warden breathes. Well, 'breathes.' Do something about that."],
-  seasonDone:["The Horologist's spring is sprung and the last clock stops! Twelve floors, one champion. That's the season, folks. Same dungeon, next season. Probably."],
+  seasonDone:["The Sovereign Remnant falls and the throne is empty at last! Fifteen floors, one champion. That's the season, folks. Same dungeon, next season. Probably."],
   floor2Done:["You made it to the bottom of Floor Two! That's where our budget ran out. Stay tuned for Floor Three."],
   dodge:["Rolled right through it! The insurance adjuster is weeping with joy."],
 };
@@ -127,7 +127,19 @@ export const FLOORHOST={
      phase:["The Gardener's in full harvest! Faster roots, thicker spores!"],
      dead:["The Gardener is mulch! Stairwell's open. One floor to go.","Harvest's over! Take the stairs, champ. The clock is ticking."]},
   12:{start:["Floor Twelve: the Clockwork Ossuary. Brass and bone, wound tight. Mind the rhythm.","The season finale! Every crusher is on a beat. Learn it or wear it."],
-     boss:["THE HOROLOGIST winds the final hour! Watch the hands sweep and the gears fall.","Our finale! THE HOROLOGIST is counting down. Yours, specifically."],
+     boss:["THE HOROLOGIST winds the final hour! Watch the hands sweep and the gears fall.","THE HOROLOGIST is counting down. Yours, specifically."],
      phase:["The Horologist skips time! Faster hands, double chimes!"],
-     dead:["THE HOROLOGIST STOPS! Time's up for him! The stairwell to glory is open!","The last clock stops! Take the stairs, champ, you've earned it."]}
+     dead:["THE HOROLOGIST STOPS! Time's up for him! Stairwell's open. Three floors to go.","The last clock stops! Take the stairs, champ. It goes deeper."]},
+  13:{start:["Floor Thirteen: the Mirror Gallery. Every frame holds someone. Not always you.","Welcome to the Gallery! If your reflection waves first, run."],
+     boss:["THE VANITY steps out of the glass! Hit the real one, champ.","All eyes on THE VANITY. She's already admiring herself."],
+     phase:["The Vanity splits! Find the one that isn't glass!"],
+     dead:["The Vanity shatters! Seven years' bad luck... for her. Stairwell's open.","Mirror, mirror, on the floor! Stairwell's open."]},
+  14:{start:["Floor Fourteen: the Storm Spire. Keep moving. The sky is aiming.","Welcome to the Spire! Standing still is a choice. A shocking one."],
+     boss:["THE CONDUCTOR raises his baton! The storm plays on his count.","Take your seats! THE CONDUCTOR is about to bring the house down."],
+     phase:["Fortissimo! The Conductor's storm is at full volume!"],
+     dead:["The Conductor takes his final bow! Stairwell's open. One floor left.","Curtain! The storm is over. Take the stairs, champ."]},
+  15:{start:["Floor Fifteen: the Remnant Throne. Everything that fell down here ends up in one place.","Our grand finale! Mind the sigils, champ. They've been waiting for you."],
+     boss:["Kneel for THE SOVEREIGN REMNANT! Our finale, three acts, no intermission.","THE SOVEREIGN REMNANT rises from the throne. Everything ends here."],
+     phase:["The Sovereign's armour cracks! Something worse is underneath!"],
+     dead:["THE SOVEREIGN REMNANT FALLS! What a finale! The stairwell to glory is open!","The throne is empty! Take the stairs, champ, you've earned it."]}
 };

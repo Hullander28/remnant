@@ -2,7 +2,7 @@
 const KEY='remnant.controls.v1';
 const IDS=['stick','attack','dodge','bomb','potion','pause','stats','inv'];
 const NAMES={stick:'JOYSTICK',attack:'ATTACK',dodge:'ROLL',bomb:'BOMB',potion:'POTION',pause:'PAUSE',stats:'STAT POINTS',inv:'INVENTORY'};
-const BASE={stick:112,attack:92,dodge:62,bomb:62,potion:56,pause:40,stats:40,inv:40};
+const BASE={stick:112,attack:92,dodge:62,bomb:62,potion:56,pause:44,stats:44,inv:44};  /* >=44px touch targets */
 const SMALL=new Set(['pause','stats','inv']);
 // default centres as fractions of the screen (right-handed)
 const DEF={stick:{x:.13,y:.72},attack:{x:.915,y:.815},dodge:{x:.807,y:.874},bomb:{x:.823,y:.674},potion:{x:.919,y:.59},inv:{x:.44,y:.065},pause:{x:.5,y:.065},stats:{x:.56,y:.065}};

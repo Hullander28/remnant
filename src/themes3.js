@@ -1,8 +1,8 @@
 // Floors 9-10 themes: The Drowned Archive, The Ember Tithe.
 import * as THREE from 'three';
-import { TEX } from '../lib/textures.js?v=20261213p';
-import * as M from '../lib/models.js?v=20261213p';
-import { N } from './grid.js?v=20261213p';
+import { TEX } from '../lib/textures.js?v=20261213q';
+import * as M from '../lib/models.js?v=20261213q';
+import { N } from './grid.js?v=20261213q';
 const PI=Math.PI;
 export const THEMES3={
  9:{id:'archive',f3:true,title:'The Drowned Archive',sub:'Every book is soaked. The water is still rising',bg:0x030a0c,fog:[0x08181c,15,40],hemi:[0x4a9a9a,0x081214,0.62],moon:[0x9af0e0,0.6],torch:0x9af0d8,torchLight:0x8ae8d0,bossFill:0x6af0d8,brick:0x5a7a7a,floor:[0.5,0.7,0.72],stone:0x6a8a88,flame:0x8af0d8,boss:'The Drowned Archivist'},
@@ -16,7 +16,8 @@ function textures(){ if(TX) return TX; TX={};
   TX.rose=tex(256,256,(x,w,h)=>{ x.fillStyle='#120604'; x.fillRect(0,0,w,h); const c=['#ff7a1c','#ffc050','#c8301a','#ff9a3a']; for(let i=0;i<12;i++){ x.fillStyle=c[i%4]; x.beginPath(); x.moveTo(128,128); x.arc(128,128,118,i/12*PI*2,(i+1)/12*PI*2-0.04); x.fill(); } x.fillStyle='#120604'; x.beginPath(); x.arc(128,128,40,0,PI*2); x.fill(); x.fillStyle='#ffe08a'; x.beginPath(); x.arc(128,128,28,0,PI*2); x.fill(); x.strokeStyle='#120604'; x.lineWidth=6; for(const r of [118,80]){ x.beginPath(); x.arc(128,128,r,0,PI*2); x.stroke(); } });
   TX.ember=tex(64,64,(x)=>{ const g=x.createRadialGradient(32,32,2,32,32,30); g.addColorStop(0,'rgba(255,240,180,1)'); g.addColorStop(0.4,'rgba(255,140,40,0.7)'); g.addColorStop(1,'rgba(255,60,0,0)'); x.fillStyle=g; x.fillRect(0,0,64,64); });
   return TX; }
-const free=(L,x,z)=>L.grid[(z|0)*N+(x|0)]===1;
+const free=(L,x,z)=>L.grid[(z|0)*N+(x|0)]===1&&!nearPit(L,x,z);
+const nearPit=(L,x,z)=>{ const P=L.pit; if(!P) return false; const i=x|0, j=z|0, m=2; return i>=P.x0-m&&i<P.x1+m&&j>=P.z0-m&&j<P.z1+m; };  /* keep a 2-cell ring around the stairwell clear of props */
 export function decorate3(scene,L,W,TH,R,block){
   const T=textures(); W.traps=[]; const id=TH.id, G=L.grid, upd=W.updaters;
   const wood=M.std(0x4a3222,{map:TEX.wood}), spA=M.std(0x2a5a5a), spB=M.std(0x6a4a2a), spC=M.std(0xa89a6a), pageM=M.std(0xe0d4b0,{side:THREE.DoubleSide}), brass=M.std(0xb08a3a,{metalness:0.75,roughness:0.35}), seaGlow=M.glow(0x6af0d8,2.4);

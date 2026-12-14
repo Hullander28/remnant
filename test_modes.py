@@ -79,7 +79,7 @@ with sync_playwright() as p:
         except Exception: pass
         pg.wait_for_timeout(800)
         bv=pg.evaluate("(()=>{ const p=document.getElementById('best'); const r=p.getBoundingClientRect(); const x=p.querySelector('.best-x').getBoundingClientRect(); return {show:p.classList.contains('show'),rows:p.querySelectorAll('.brow').length,known:p.querySelectorAll('.brow:not(.unk)').length,top:r.top,bottom:r.bottom,btnH:x.height,btnBottom:x.bottom,sum:document.getElementById('best-sum').textContent}; })()")
-        chk('bestiary_opens_from_pause_in_safe_house', bv['show'] and bv['rows']==22 and 'BOSSES 1/12' in bv['sum'] and bv['known']>=2 and bv['top']>=0 and bv['bottom']<=H+1 and bv['btnH']>=40, bv)
+        chk('bestiary_opens_from_pause_in_safe_house', bv['show'] and bv['rows']==29 and 'BOSSES 1/15' in bv['sum'] and bv['known']>=2 and bv['top']>=0 and bv['bottom']<=H+1 and bv['btnH']>=40, bv)
         pg.screenshot(path=f'{ROOT}/shots/features/bestiary_{SIZE}.png')
         pg.evaluate(g+".press('Escape')")
         try: pg.wait_for_function("!document.getElementById('best').classList.contains('show')",timeout=20000)

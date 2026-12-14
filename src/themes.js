@@ -1,8 +1,8 @@
 // Floor 3-5 themes: palettes, lighting, room decor and traps.
 import * as THREE from 'three';
-import { TEX } from '../lib/textures.js?v=20261213p';
-import * as M from '../lib/models.js?v=20261213p';
-import { N } from './grid.js?v=20261213p';
+import { TEX } from '../lib/textures.js?v=20261213q';
+import * as M from '../lib/models.js?v=20261213q';
+import { N } from './grid.js?v=20261213q';
 import { mergeGeometries } from '../vendor/addons/utils/BufferGeometryUtils.js';
 const PI=Math.PI;
 export const THEMES={
@@ -22,7 +22,8 @@ function textures(){ if(TX) return TX; TX={};
   TX.grate=tex(128,128,(x,w,h)=>{ x.fillStyle='#ffa030'; x.fillRect(0,0,w,h); x.fillStyle='#17110e'; for(let i=0;i<6;i++) x.fillRect(8,10+i*20,w-16,11); x.strokeStyle='#2a2623'; x.lineWidth=8; x.strokeRect(4,4,w-8,h-8); });
   TX.steam=tex(64,64,(x,w,h)=>{ const g=x.createRadialGradient(32,32,2,32,32,30); g.addColorStop(0,'rgba(255,255,255,0.9)'); g.addColorStop(1,'rgba(255,255,255,0)'); x.fillStyle=g; x.fillRect(0,0,64,64); });
   return TX; }
-const free=(L,x,z)=>L.grid[(z|0)*N+(x|0)]===1;
+const free=(L,x,z)=>L.grid[(z|0)*N+(x|0)]===1&&!nearPit(L,x,z);
+const nearPit=(L,x,z)=>{ const P=L.pit; if(!P) return false; const i=x|0, j=z|0, m=2; return i>=P.x0-m&&i<P.x1+m&&j>=P.z0-m&&j<P.z1+m; };  /* keep a 2-cell ring around the stairwell clear of props */
 const cyl=(scene,rt,rb,h,seg,mat,p,r)=>M.add(scene,M.Cy(rt,rb,h,seg),mat,p,r);
 // trap kinds: tolling plate (F3), vent grate (F4), falling chandelier (F5). Logic lives in main.js (updateTraps); this builds the visuals.
 export function decorate(scene,L,W,TH,R,block){
