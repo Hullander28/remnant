@@ -18,6 +18,17 @@ export function rigidMerge(root,o){ const keep=refs(o); let saved=0; const nodes
       const m=new THREE.Mesh(mg,l[0].material); m.castShadow=l[0].castShadow; m.receiveShadow=l[0].receiveShadow; m.renderOrder=l[0].renderOrder; m.userData={...l[0].userData,merged:l.length};
       for(const c of l) p.remove(c); p.add(m); saved+=l.length-1; } }
   return saved; }
+// Phone: lift meshes out of static sub-groups into their nearest animated ancestor, so rigidMerge can fuse them.
+// A node counts as animated if update(t) changes its transform/visibility at sample times, or the model object references it.
+export function flattenStatic(root,o,update){ const nodes=[]; root.traverse(n=>nodes.push(n)); const keep=refs(o);
+  const snap=()=>nodes.map(n=>{ n.updateMatrix(); return n.matrix.elements.map(v=>v.toFixed(5)).join(',')+n.visible; });
+  const a=snap(); update(0.37); const b=snap(); update(1.91); const c=snap(); update(3.3); const d=snap(); update(0);
+  const anim=new Set(); nodes.forEach((n,i)=>{ if(a[i]!==b[i]||b[i]!==c[i]||c[i]!==d[i]||keep.has(n)) anim.add(n); });
+  let moved=0;
+  for(let i=nodes.length-1;i>=0;i--){ const n=nodes[i]; if(n===root||n.isMesh||anim.has(n)||!n.parent||!n.visible) continue;
+    const sc=n.scale; if(Math.abs(sc.x-sc.y)>1e-6||Math.abs(sc.y-sc.z)>1e-6) continue;
+    for(const ch of [...n.children]){ if(!ch.isMesh||ch.children.length||anim.has(ch)) continue; ch.updateMatrix(); ch.matrix.premultiply(n.matrix); ch.matrix.decompose(ch.position,ch.quaternion,ch.scale); n.remove(ch); n.parent.add(ch); moved++; } }
+  return moved; }
 // Phone LOD for crowds: hide the tiniest detail meshes (spines, claws, rivets) that are a few pixels on a phone but cost a draw call each.
 const _s=new THREE.Vector3();
 export function phoneLOD(root,minR){ let hid=0; root.updateMatrixWorld(true); root.traverse(c=>{ if(!c.isMesh||!c.visible||c.userData.keepLOD) return; const g=c.geometry; if(!g.boundingSphere) g.computeBoundingSphere(); c.getWorldScale(_s); const r=g.boundingSphere.radius*Math.max(_s.x,_s.y,_s.z); if(r<minR){ c.visible=false; hid++; } }); return hid; }

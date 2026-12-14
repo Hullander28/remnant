@@ -1,29 +1,29 @@
 // REMNANT — playable slice. Fixed 120 Hz simulation + render interpolation.
 import * as THREE from 'three';
-import { buildTextures, TEX, rng } from '../lib/textures.js?v=20261213o';
-import { buildPBR } from '../lib/pbr.js?v=20261213o';
-import * as M from '../lib/models.js?v=20261213o';
-import * as C from '../lib/chars.js?v=20261213o';
-import { genLayout, buildFloor, bfs, N, RARITY } from './dungeon.js?v=20261213o';
-import { Audio } from './audio.js?v=20261213o';
-import { FLOORHOST, HOST, ACH, itemName, floorRow, MATS, MAT_IDS, BUILDS, BUILD_IDS, WEAPON, BUFFS, MERCHANT } from './content.js?v=20261213o';
-import { safeLayout, buildSafehouse, applySafeUpgrades } from './safehouse.js?v=20261213o';
-import { setupTouch } from './touch.js?v=20261213o';
-import { Cel } from './cel.js?v=20261213o';
-import { Cutscene } from './cutscene.js?v=20261213o';
-import * as B from '../lib/bosses.js?v=20261213o';
+import { buildTextures, TEX, rng } from '../lib/textures.js?v=20261213p';
+import { buildPBR } from '../lib/pbr.js?v=20261213p';
+import * as M from '../lib/models.js?v=20261213p';
+import * as C from '../lib/chars.js?v=20261213p';
+import { genLayout, buildFloor, bfs, N, RARITY } from './dungeon.js?v=20261213p';
+import { Audio } from './audio.js?v=20261213p';
+import { FLOORHOST, HOST, ACH, itemName, floorRow, MATS, MAT_IDS, BUILDS, BUILD_IDS, WEAPON, BUFFS, MERCHANT } from './content.js?v=20261213p';
+import { safeLayout, buildSafehouse, applySafeUpgrades } from './safehouse.js?v=20261213p';
+import { setupTouch } from './touch.js?v=20261213p';
+import { Cel } from './cel.js?v=20261213p';
+import { Cutscene } from './cutscene.js?v=20261213p';
+import * as B from '../lib/bosses.js?v=20261213p';
 import { mergeGeometries } from '../vendor/addons/utils/BufferGeometryUtils.js';
-import { THEMES, buildStatues } from './themes.js?v=20261213o';
-import { THEMES2 } from './themes2.js?v=20261213o';
-import { THEMES3 } from './themes3.js?v=20261213o';
-import * as B3 from '../lib/bosses3.js?v=20261213o';
-import * as MN from '../lib/minions5.js?v=20261213o';
-import { THEMES4 } from './themes4.js?v=20261213o';
-import * as B4 from '../lib/bosses4.js?v=20261213o';
-import * as B2 from '../lib/bosses2.js?v=20261213o';
-import { CUT } from './dungeon.js?v=20261213o';
-import { Minimap } from './minimap.js?v=20261213o';
-import { rigidMerge, phoneLOD, phoneLODScene } from './rigidmerge.js?v=20261213o';
+import { THEMES, buildStatues } from './themes.js?v=20261213p';
+import { THEMES2 } from './themes2.js?v=20261213p';
+import { THEMES3 } from './themes3.js?v=20261213p';
+import * as B3 from '../lib/bosses3.js?v=20261213p';
+import * as MN from '../lib/minions5.js?v=20261213p';
+import { THEMES4 } from './themes4.js?v=20261213p';
+import * as B4 from '../lib/bosses4.js?v=20261213p';
+import * as B2 from '../lib/bosses2.js?v=20261213p';
+import { CUT } from './dungeon.js?v=20261213p';
+import { Minimap } from './minimap.js?v=20261213p';
+import { rigidMerge, phoneLOD, phoneLODScene, flattenStatic } from './rigidmerge.js?v=20261213p';
 const LODD=+(new URLSearchParams(location.search).get('lodd')||0.16); // phone: hide floor decor smaller than this radius (traps/labels/crates exempt)
 const LODR=+(new URLSearchParams(location.search).get('lodr')||0.2); // phone: hide enemy detail meshes smaller than this radius
 globalThis.__CUTCLEAN=true; // C3 clean cutaway (no dither dissolve)
@@ -227,7 +227,7 @@ const SPEC={ ghoul:{make:C.makeGhoul,hp:38,dmg:11,spd:3.1,r:0.45,xp:20,reach:3.4
 function MINION_PLAN(n){ return n<=2?['ossuarytick']:n<=5?['gloammoth','thurible']:n<=8?['shacklehound','gloammoth']:n<=10?['thurible','shacklehound']:['ossuarytick','gloammoth','thurible','shacklehound']; }
 const NEWMIN=new Set(['gloammoth','thurible','ossuarytick','mite','shacklehound']);
 let smokes=[];
-function spawnEnemy(type,x,z,f){ const S=SPEC[type]; const o=S.make(); if(TOUCH&&type==='gloammoth'){ const ls=[]; o.group.traverse(c=>{ if(c.isLight) ls.push(c); }); ls.forEach(l=>l.parent.remove(l)); } /* phone: no per-moth light (avoids shader recompiles) */ Cel.upgrade(type==='skitter'?'skit':type,o); const root=new THREE.Group(); root.add(o.group); o.group.scale.multiplyScalar(1.1); Cel.finish(type==='skitter'?'skit':type,o.group,(t)=>o.update(t,1/60)); o._rm=rigidMerge(o.group,o); if(TOUCH) o._lod=phoneLOD(o.group,LODR); scene.add(root);
+function spawnEnemy(type,x,z,f){ const S=SPEC[type]; const o=S.make(); if(TOUCH&&type==='gloammoth'){ const ls=[]; o.group.traverse(c=>{ if(c.isLight) ls.push(c); }); ls.forEach(l=>l.parent.remove(l)); } /* phone: no per-moth light (avoids shader recompiles) */ Cel.upgrade(type==='skitter'?'skit':type,o); const root=new THREE.Group(); root.add(o.group); o.group.scale.multiplyScalar(1.1); Cel.finish(type==='skitter'?'skit':type,o.group,(t)=>o.update(t,1/60)); if(TOUCH&&type==='skitter'){ o._fl=flattenStatic(o.group,o,(t)=>o.update(t,1/60)); o._lod=phoneLOD(o.group,LODR); o._rm=rigidMerge(o.group,o); } else { o._rm=rigidMerge(o.group,o); if(TOUCH) o._lod=phoneLOD(o.group,LODR); }  /* phone skitters: flatten static leg joints, drop specks, then fuse (draw-call headroom) */ scene.add(root);
   const e={type:S.as||type,variant:type,o,root,x,z,px:x,pz:z,vx:0,vz:0,rot:Math.random()*TAU,prot:0,r:S.r,hp:S.hp*f.hp,max:S.hp*f.hp,dmg:S.dmg*f.dmg,spd:S.spd,xp:Math.round(S.xp*f.xp),S,st:'idle',t:Math.random()*2,cd:1+Math.random(),hx:x,hz:z,
     flank:(Math.random()<0.5?-1:1)*(0.9+Math.random()*0.6),atk:f.atk||1,wind:S.wind*(f.atk||1),ph:Math.random()*6,lean:0,flash:0,dieT:0,dead:false,hitOnce:false,ldx:0,ldz:1,tele:makeTele(),awake:false,animSpd:0};
   e.prot=e.rot; root.position.set(x,0,z); if(f.elite){ e.elite=true; e.hp*=2.2; e.max*=2.2; e.dmg*=1.35; e.xp*=2; o.group.scale.multiplyScalar(1.18); const au=new THREE.Mesh(ringGeo,new THREE.MeshBasicMaterial({color:new THREE.Color(0xffb030).multiplyScalar(2),transparent:true,opacity:0.8,depthWrite:false,blending:THREE.AdditiveBlending,fog:false})); au.rotation.x=-PI/2; au.position.y=0.06; au.scale.setScalar(e.r*1.9); root.add(au); e.aura=au; }

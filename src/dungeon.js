@@ -1,14 +1,14 @@
 // Procedural floor: rooms + 3-wide corridors on a 1-unit grid, built with the lookdev room kit.
 import * as THREE from 'three';
-import { TEX, rng } from '../lib/textures.js?v=20261213o';
-import * as M from '../lib/models.js?v=20261213o';
-import { decorate, mergeStatics } from './themes.js?v=20261213o';
-import { decorate2 } from './themes2.js?v=20261213o';
-import { decorate4 } from './themes4.js?v=20261213o';
-import { decorate3 } from './themes3.js?v=20261213o';
+import { TEX, rng } from '../lib/textures.js?v=20261213p';
+import * as M from '../lib/models.js?v=20261213p';
+import { decorate, mergeStatics } from './themes.js?v=20261213p';
+import { decorate2 } from './themes2.js?v=20261213p';
+import { decorate4 } from './themes4.js?v=20261213p';
+import { decorate3 } from './themes3.js?v=20261213p';
 const PI=Math.PI;
 export const RARITY={common:0xe8e4da, rare:0x3f86ff, epic:0xb050ff, legendary:0xff8a1e};
-import { N } from './grid.js?v=20261213o';
+import { N } from './grid.js?v=20261213p';
 export { N };
 // Cutaway: walls/pillars between the camera and the hero dissolve (dithered) so the hero is never hidden.
 export const CUT={uHero:{value:new THREE.Vector3(0,1,0)}};
