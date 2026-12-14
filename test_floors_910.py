@@ -44,8 +44,11 @@ with sync_playwright() as p:
         if n==9:
             k=pg.evaluate("window.__game.traps.findIndex(t=>t.kind==='flood')"); chk('f9_flood_trap_present', k>=0, k)
             pg.evaluate("(k=>{ const g=window.__game, t=g.traps[k]; g.teleport({x:t.x,z:t.z}); })(%d)"%k)
-            try: pg.wait_for_function("window.__game.slowT>0",timeout=240000)  # flood cycles every 6 s of game time; SwiftShader desktop runs ~1-2 fps
-            except Exception: pass
+            t_end=time.time()+240  # flood cycles every 6 s of game time; close any level-up menu (it pauses the sim) while waiting
+            while time.time()<t_end:
+                play(pg)
+                if pg.evaluate("window.__game.slowT>0"): break
+                pg.evaluate("(k=>{ const g=window.__game, t=g.traps[k]; g.teleport({x:t.x,z:t.z}); })(%d)"%k); pg.wait_for_timeout(100)
             sl=pg.evaluate("[window.__game.slowT,window.__game.speedScale]"); chk('f9_water_slows_to_55pct', sl[0]>0 and abs(sl[1]-0.55)<1e-6, sl)
         if n==10:
             k=pg.evaluate("window.__game.traps.findIndex(t=>t.kind==='rafter')"); chk('f10_rafter_trap_present', k>=0, k)
@@ -56,6 +59,7 @@ with sync_playwright() as p:
                 st=pg.evaluate("(k=>{ const t=window.__game.traps[k]; return [t.hits||0,t.strip.material.opacity,window.__game.H.hp]; })(%d)"%k)
                 if st[1]>0.2: seen_tele=True
                 if st[0]>0: break
+                play(pg)
                 pg.evaluate("(k=>{ const g=window.__game, t=g.traps[k]; g.teleport({x:t.x,z:t.z}); g.H.hp=Math.max(g.H.hp,g.H.maxHp*3); })(%d)"%k); pg.wait_for_timeout(250)
             chk('f10_rafter_telegraph_shown', seen_tele, st); chk('f10_rafter_hits_hero', st[0]>0, st)
             pg.evaluate(g+'.god(true)'); pg.evaluate("(()=>{ const H=window.__game.H; H.hp=H.maxHp; })()")

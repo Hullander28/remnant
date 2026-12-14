@@ -281,3 +281,19 @@ body #achv,body #toast-msg{box-sizing:border-box}
 body.touch #minimap{right:calc(10px + env(safe-area-inset-right));width:84px;height:84px;opacity:.4}
 @media (max-height:420px){body.touch #minimap{width:72px;height:72px}}
 body.cutscene #minimap, body:has(#pause.show) #minimap{visibility:hidden}
+/* mini map hero dot: its own element so it stays fully opaque (and pulses) while the map stays faint */
+#mmdot{position:absolute;display:none;left:0;top:0;width:11px;height:11px;margin:-5.5px 0 0 -5.5px;border-radius:50%;background:#6ff5e4;border:2px solid #fff;box-shadow:0 0 6px 2px rgba(111,245,228,.85);pointer-events:none;z-index:3;transition:transform .2s linear;will-change:transform}
+#mmdot::after{content:'';position:absolute;inset:-5px;border-radius:50%;border:2px solid rgba(111,245,228,.8);animation:mmpulse 1.4s ease-out infinite}
+@keyframes mmpulse{0%{transform:scale(.5);opacity:.9}100%{transform:scale(1.6);opacity:0}}
+body.touch #mmdot{width:9px;height:9px;margin:-4.5px 0 0 -4.5px}
+body.cutscene #mmdot, body:has(#pause.show) #mmdot{visibility:hidden}
+/* perfect dodge: brief cold vignette during the slow-mo */
+body.slowmo #game, body.slowmo canvas#c{filter:saturate(.6) brightness(1.08) hue-rotate(-12deg)}
+/* kill streak: small, top left under the notification slot (never in the HUD centre) */
+#streak{position:absolute;left:calc(10px + env(safe-area-inset-left));top:calc(40px + env(safe-area-inset-top));font:bold 11px 'Courier New',monospace;letter-spacing:1px;color:#ffd27a;background:rgba(0,0,0,.45);padding:3px 8px;border-left:2px solid #ffb02a;opacity:0;transition:opacity .25s;pointer-events:none;z-index:4}
+#streak b{color:#fff}
+#streak.show{opacity:1}
+#streak.bump{animation:stbump .25s ease-out}
+@keyframes stbump{0%{transform:scale(1.18)}100%{transform:scale(1)}}
+body.touch #streak{font-size:10px;top:calc(34px + env(safe-area-inset-top))}
+body #achv.show ~ #streak, body.cutscene #streak, body:has(#pause.show) #streak{visibility:hidden}
