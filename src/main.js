@@ -1,26 +1,26 @@
 // REMNANT — playable slice. Fixed 120 Hz simulation + render interpolation.
 import * as THREE from 'three';
-import { buildTextures, TEX, rng } from '../lib/textures.js?v=20261213i';
-import { buildPBR } from '../lib/pbr.js?v=20261213i';
-import * as M from '../lib/models.js?v=20261213i';
-import * as C from '../lib/chars.js?v=20261213i';
-import { genLayout, buildFloor, bfs, N, RARITY } from './dungeon.js?v=20261213i';
-import { Audio } from './audio.js?v=20261213i';
-import { FLOORHOST, HOST, ACH, itemName, floorRow, MATS, MAT_IDS, BUILDS, BUILD_IDS, WEAPON, BUFFS, MERCHANT } from './content.js?v=20261213i';
-import { safeLayout, buildSafehouse, applySafeUpgrades } from './safehouse.js?v=20261213i';
-import { setupTouch } from './touch.js?v=20261213i';
-import { Cel } from './cel.js?v=20261213i';
-import { Cutscene } from './cutscene.js?v=20261213i';
-import * as B from '../lib/bosses.js?v=20261213i';
+import { buildTextures, TEX, rng } from '../lib/textures.js?v=20261213j';
+import { buildPBR } from '../lib/pbr.js?v=20261213j';
+import * as M from '../lib/models.js?v=20261213j';
+import * as C from '../lib/chars.js?v=20261213j';
+import { genLayout, buildFloor, bfs, N, RARITY } from './dungeon.js?v=20261213j';
+import { Audio } from './audio.js?v=20261213j';
+import { FLOORHOST, HOST, ACH, itemName, floorRow, MATS, MAT_IDS, BUILDS, BUILD_IDS, WEAPON, BUFFS, MERCHANT } from './content.js?v=20261213j';
+import { safeLayout, buildSafehouse, applySafeUpgrades } from './safehouse.js?v=20261213j';
+import { setupTouch } from './touch.js?v=20261213j';
+import { Cel } from './cel.js?v=20261213j';
+import { Cutscene } from './cutscene.js?v=20261213j';
+import * as B from '../lib/bosses.js?v=20261213j';
 import { mergeGeometries } from '../vendor/addons/utils/BufferGeometryUtils.js';
-import { THEMES, buildStatues } from './themes.js?v=20261213i';
-import { THEMES2 } from './themes2.js?v=20261213i';
-import { THEMES3 } from './themes3.js?v=20261213i';
-import * as B3 from '../lib/bosses3.js?v=20261213i';
-import * as B2 from '../lib/bosses2.js?v=20261213i';
-import { CUT } from './dungeon.js?v=20261213i';
-import { Minimap } from './minimap.js?v=20261213i';
-import { rigidMerge, phoneLOD, phoneLODScene } from './rigidmerge.js?v=20261213i';
+import { THEMES, buildStatues } from './themes.js?v=20261213j';
+import { THEMES2 } from './themes2.js?v=20261213j';
+import { THEMES3 } from './themes3.js?v=20261213j';
+import * as B3 from '../lib/bosses3.js?v=20261213j';
+import * as B2 from '../lib/bosses2.js?v=20261213j';
+import { CUT } from './dungeon.js?v=20261213j';
+import { Minimap } from './minimap.js?v=20261213j';
+import { rigidMerge, phoneLOD, phoneLODScene } from './rigidmerge.js?v=20261213j';
 const LODD=+(new URLSearchParams(location.search).get('lodd')||0.16); // phone: hide floor decor smaller than this radius (traps/labels/crates exempt)
 const LODR=+(new URLSearchParams(location.search).get('lodr')||0.2); // phone: hide enemy detail meshes smaller than this radius
 globalThis.__CUTCLEAN=true; // C3 clean cutaway (no dither dissolve)
@@ -118,7 +118,7 @@ function moveInput(out){ let x=0,y=0; if(keys.has('KeyA')||keys.has('ArrowLeft')
 let testMove=null;
 // ---------------- state ----------------
 let clock=0, simTime=0, state='title', acc=0, hitstop=0, trauma=0, floorN=1, runSeed=+(Q.get('seed')||((Math.random()*1e6)|0));
-let inSafe=false, depth=1, FR=floorRow(1), matDrops=[], props=[], caches=[], turretsOn=[], zaps=[], nearStation=null, shopStock=null, shopRerolls=0;
+let inSafe=false, depth=1, FR={...floorRow(1)}, matDrops=[], props=[], caches=[], turretsOn=[], zaps=[], nearStation=null, shopStock=null, shopRerolls=0;
 let hazards=[];
 let scene=null, L=null, W=null, flow=new Float32Array(N*N), flowT=0, enemies=[], loot=[], projs=[], bombs=[], rings=[], crates=[], fxList=[], torchLights=[], floorTimer=900, stairsOpen=false, boss=null;
 const stats={kills:0,dmg:0,time:0,crates:0,floorsCleared:0,bleedTicks:0,fireHits:0,chainHits:0,matsGot:0,propsBroken:0,cachesFound:0};
@@ -225,7 +225,7 @@ function buildLevel(n){
   scene.add(heroRoot,pet.group,drone.group);
   const sr=L.start; H.x=H.px=Math.floor(sr.cx)+0.5; H.z=H.pz=Math.floor(sr.cz)+0.5; H.vx=H.vz=0; H.rot=H.prot=PI*0.75; H.st='free';
   P.x=P.px=H.x-1; P.z=P.pz=H.z+1; P.vx=P.vz=0; trail.length=0;
-  inSafe=false; nearStation=null; FR=floorRow(n); depth=n; H.buffsActive=H.buffs||{}; H.buffs={}; const f={hp:FR.hp,dmg:FR.dmg,xp:FR.xp,atk:FR.atk}; const R=rng(seed+5); matDrops=[]; props=[]; caches=[]; turretsOn=[]; zaps=[];
+  inSafe=false; nearStation=null; FR=frow(n); depth=n; H.buffsActive=H.buffs||{}; H.buffs={}; const f={hp:FR.hp,dmg:FR.dmg,xp:FR.xp,atk:FR.atk}; const R=rng(seed+5); matDrops=[]; props=[]; caches=[]; turretsOn=[]; zaps=[];
   for(const r of W.spawns){ const pick=R(); const list=pick<0.35?['ghoul','ghoul',R()<0.5?'ghoul':null]:pick<0.6?['skitter','skitter','skitter',R()<0.6?'skitter':null]:pick<0.85?['brute','ghoul',R()<0.5?'ghoul':null]:['ghoul','skitter','skitter'];
     let lst=list.filter(Boolean); if(TH){ const v=TH.id==='reliquary'?'acolyte':TH.id==='foundry'?'slagger':TH.id==='bramble'?'wretch':TH.id==='frost'?'sentinel':TH.id==='observatory'?'wisp':TH.id==='archive'?'scribe':TH.id==='tithe'?'penitent':'guard'; lst=lst.map(t=>t==='brute'?v:(t==='ghoul'&&R()<0.35)?v:(t==='skitter'&&TH.id==='foundry')?v:t); }  // foundry: slag crawlers replace the 107-part centipedes (phone draw-call budget) if(FR.pack<1){ lst=lst.filter((t,i)=>i===0||R()<FR.pack); } else if(R()<FR.pack-1) lst.push(R()<0.5?'skitter':'ghoul');
     for(const t of lst){ f.elite=R()<FR.elite; for(let k=0;k<20;k++){ const x=r.x+1.5+R()*(r.w-3), z=r.z+1.5+R()*(r.h-3); if(cellFree(x,z)&&cellFree(x+0.6,z)&&cellFree(x-0.6,z)&&cellFree(x,z+0.6)&&cellFree(x,z-0.6)){ spawnEnemy(t,x,z,f); break; } } }
@@ -234,7 +234,7 @@ function buildLevel(n){
   for(const c of W.crates) spawnCrate(c.x,c.z,c.rarity);
   spawnBoss(n);
   floorTimer=FR.timer+(H.buffsActive.oil?120:0); flowT=0; computeFlow();
-  setT(el.floorN,'fn','FLOOR '+n); setT(el.floorSub,'fs',(n===1?'The Ossuary Antechamber':n===2?'The Drowned Cellars':TH?TH.title:'The Lower Dark')+' · stairwell seals at zero');
+  setT(el.floorN,'fn','FLOOR '+n+modeTag()); setT(el.floorSub,'fs',(n===1?'The Ossuary Antechamber':n===2?'The Drowned Cellars':TH?TH.title:'The Lower Dark')+' · stairwell seals at zero');
   
   if(FLOORHOST[n]) setTimeout(()=>{ if(floorN===n&&!inSafe&&state==='play') hostToast('start'); },1600);
   window.__sceneTris=undefined; }
@@ -592,23 +592,27 @@ function simPet(dt){ P.cd-=dt; P.t-=dt; let tx,tz;
 // ---------------- states: death, descend, level panel ----------------
 function die(reason){ if(state==='dead'||state==='cutscene') return; if(CUT_OK&&Cutscene.enabled&&!reason.cs){ playCut('death',()=>die({cs:1,r:reason})); return; } if(reason&&reason.cs) reason=reason.r; state='dead'; Audio.play('death'); Audio.sting('death'); achieve('death');
   const pool=HOST[reason==='sealed'?'sealed':'death']; el.deadTxt.textContent='“'+pool[(Math.random()*pool.length)|0]+'”';
-  el.deadStats.textContent='Floor '+floorN+' · Level '+H.lvl+' · '+stats.kills+' kills · '+Math.round(stats.dmg)+' damage · '+H.gold+' gold'; el.dead.classList.add('show'); }
+  if(hardcore){ try{ localStorage.removeItem(SAVE_KEY); }catch(e){} }
+  el.deadStats.textContent=(hardcore?'☠ HARDCORE RUN OVER — the save is gone. ':'')+'Floor '+floorN+' · Level '+H.lvl+' · '+stats.kills+' kills · '+Math.round(stats.dmg)+' damage · '+H.gold+' gold'; el.dead.classList.add('show'); refreshTitle(); }
 ACH.death={name:'Participation Trophy',desc:'Died on live television. The replay is already trending.',rew:'Respect (none)'};
 let fadeT=0, fadeCb=null;
 function fadeTo(cb){ fadeT=0.0001; fadeCb=cb; el.fade.style.opacity=1; }
 let wonSceneDone=false;
-function finishWin(){ if(CUT_OK&&Cutscene.enabled&&!wonSceneDone){ wonSceneDone=true; playCut('victory',()=>finishWin()); return; } state='won'; Audio.sting('clear'); el.winTxt.textContent='“'+HOST.seasonDone[0]+'”'; el.win.classList.add('show'); }
+function finishWin(){ if(CUT_OK&&Cutscene.enabled&&!wonSceneDone){ wonSceneDone=true; playCut('victory',()=>finishWin()); return; } state='won'; Audio.sting('clear'); el.winTxt.textContent='“'+HOST.seasonDone[0]+'”';
+  { const m=loadMeta(); m.wins++; if(hardcore) m.hcWins++; m.ng=Math.min(9,Math.max(m.ng,ngLvl+1)); m.carry={weapon:cleanItem(H.weapon),armor:cleanItem(H.armor),trinket:cleanItem(H.trinket),lvl:H.lvl,str:H.str,dex:H.dex,con:H.con,pts:H.pts}; saveMeta(m); el.winTxt.textContent+='  NEW GAME+'+m.ng+' UNLOCKED — your gear and level carry over.'+(hardcore?' Hardcore clear!':''); } el.win.classList.add('show'); }
 function descend(){ if(fadeCb) return; Audio.play('stairs');
   if(inSafe){ if(stairScenePending) return; if(!stairSceneShown&&CUT_OK&&Cutscene.enabled){ stairSceneShown=true; stairScenePending=true; playCut('stairwell',()=>{ stairScenePending=false; descend(); }); return; } const d=depth; fadeTo(()=>{ buildLevel(d); nearStairsSaid=false; }); return; }
   stats.floorsCleared++;
   if(floorN<LAST_FLOOR){ const nx=floorN+1; fadeTo(()=>{ if(nx===2) achieve('floor2'); if(SKIPSAFE) buildLevel(nx); else buildSafe(nx,true); nearStairsSaid=false; }); }
   else finishWin(); }
 const LAST_FLOOR=10; // season: floors 1-10, victory after the Ember Prelate
-function newRun(){ runSeed=TEST&&Q.get('seed')?+Q.get('seed'):(Math.random()*1e6)|0; Object.assign(H,{hp:100,trophies:{},maxHp:100,en:100,lvl:1,xp:0,pts:0,str:0,dex:0,con:0,potions:3,gold:0,bag:[],trinket:null,weapon:{name:'Trusty Saw-Pipe',kind:'weapon',rarity:'common',val:12,lvl:1},armor:{name:'Hazard Vest',kind:'armor',rarity:'common',val:6},heal:0,iframe:0,hurtT:0,
+function newRun(opt){ opt=opt||{}; hardcore=opt.hc!==undefined?!!opt.hc:pendingHC; ngLvl=Math.max(0,opt.ng|0); runSeed=TEST&&Q.get('seed')?+Q.get('seed'):(Math.random()*1e6)|0; Object.assign(H,{hp:100,trophies:{},maxHp:100,en:100,lvl:1,xp:0,pts:0,str:0,dex:0,con:0,potions:3,gold:0,bag:[],trinket:null,weapon:{name:'Trusty Saw-Pipe',kind:'weapon',rarity:'common',val:12,lvl:1},armor:{name:'Hazard Vest',kind:'armor',rarity:'common',val:6},heal:0,iframe:0,hurtT:0,
     mats:{scrap:0,bone:0,cloth:0,gear:0,core:0},bombs:3,bombMax:3,potMax:3,turrets:0,upg:{},stash:[],buffs:{},buffsActive:{},st:'free'});
-  Object.assign(stats,{kills:0,dmg:0,time:0,crates:0,floorsCleared:0}); got.clear(); audV=3; nearStairsSaid=false; applyUpgrades(); recalc(); H.hp=H.maxHp;
+  Object.assign(stats,{kills:0,dmg:0,time:0,crates:0,floorsCleared:0}); got.clear(); audV=3; nearStairsSaid=false; if(ngLvl){ const c=loadMeta().carry, item=it=>it&&it.kind&&it.name?{kind:it.kind,rarity:RMUL[it.rarity]?it.rarity:'common',name:String(it.name),val:isFinite(it.val)?+it.val:1,lvl:1,aff:Array.isArray(it.aff)?it.aff.filter(a=>a&&AFFIX[a.k]&&isFinite(a.v)).map(a=>({k:a.k,v:+a.v})):[],...(it.unique?{unique:String(it.unique)}:{})}:null;
+    if(c){ for(const k of ['weapon','armor','trinket']){ const it=item(c[k]); if(it) H[k]=it; } for(const k of ['lvl','str','dex','con','pts']) if(isFinite(c[k])) H[k]=Math.max(k==='lvl'?1:0,c[k]|0); } H.gold=150*ngLvl; }
+  applyUpgrades(); recalc(); H.hp=H.maxHp;
   stairSceneShown=false; bossSceneShown={}; wonSceneDone=false;
-  Minimap.init(); if(SKIPSAFE) buildLevel(1); else buildSafe(1,true); goPlay(); host(SKIPSAFE?'floorStart':'safeEnter',true); if(!TEST||Q.has('cutscenes')) maybeIntro(()=>{}); }
+  Minimap.init(); if(SKIPSAFE) buildLevel(1); else buildSafe(1,true); goPlay(); if(hardcore||ngLvl) setTimeout(()=>toast((hardcore?'☠ HARDCORE — ONE LIFE. DEATH ERASES THE RUN. ':'')+(ngLvl?'NEW GAME+'+ngLvl+' — THE DARK REMEMBERS YOU':''),3),900); host(SKIPSAFE?'floorStart':'safeEnter',true); if(!TEST||Q.has('cutscenes')) maybeIntro(()=>{}); }
 function goPlay(){ state='play'; for(const s of [el.dead,el.win,el.title]) s.classList.remove('show'); Audio.start(); lastInput=clock; }
 function continueRun(){ const s=loadSave(); if(!s){ newRun(); return; } applySave(s); buildSafe(depth,false); goPlay(); host('safeEnter',true); toast('WELCOME BACK · FLOOR '+depth+' AHEAD',2); }
 let lvlSel=0;
@@ -631,7 +635,7 @@ function handleEdges(){ for(const c of edge){
   if(state==='custom') continue;
   if(c==='KeyM'){ toast(Audio.toggleMute()?'SOUND OFF':'SOUND ON',1.2); continue; }
   if(c==='Backquote'||c==='F1'){ el.dbg.classList.toggle('show'); continue; }
-  if(state==='title'){ if(c==='Enter'||c==='Space'||c==='Mouse0'||c==='Pad0'||c==='Pad9'){ if(loadSave()) continueRun(); else newRun(); } else if(c==='Continue') continueRun(); else if(c==='NewRun'||c==='KeyN'||c==='Pad2'){ if(loadSave()&&clock-newConfirmT>3){ newConfirmT=clock; refreshTitle(); } else newRun(); } continue; }
+  if(state==='title'){ if(c==='Enter'||c==='Space'||c==='Mouse0'||c==='Pad0'||c==='Pad9'){ if(loadSave()) continueRun(); else newRun(); } else if(c==='Continue') continueRun(); else if(c==='Mode'||c==='KeyH'){ pendingHC=!pendingHC; refreshTitle(); } else if(c==='NGPlus'||c==='KeyG'){ const m=loadMeta(); if(m.ng>0) newRun({ng:m.ng}); } else if(c==='NewRun'||c==='KeyN'||c==='Pad2'){ if(loadSave()&&clock-newConfirmT>3){ newConfirmT=clock; refreshTitle(); } else newRun(); } continue; }
   if(state==='dead'||state==='won'){ if(c==='Retry'||((c==='Enter'||c==='Pad0'||c==='Pad9'||c==='KeyR')&&loadSave())) continueRun(); else if(c==='NewRun'||c==='KeyN'||c==='Pad2'||c==='Enter'||c==='Pad0'||c==='Pad9'||c==='KeyR') newRun(); continue; }
   if(state==='station'){ stationKey(c); continue; }
   if(state==='pause'){ if(c==='Escape'||c==='Pad9'||c==='Pad1'||c==='Enter'){ state='play'; el.pause.classList.remove('show'); } continue; }
@@ -803,6 +807,13 @@ function rollAffixes(rar,R=Math.random){ const keys=Object.keys(AFFIX), out=[]; 
 const affTxt=it=>(it&&it.aff&&it.aff.length)?' · '+it.aff.map(a=>AFFIX[a.k]?AFFIX[a.k].fmt(a.v):'').join(' · '):'';
 function affSum(k){ let s=0; for(const it of [H.weapon,H.armor,H.trinket]) if(it&&it.aff) for(const a of it.aff) if(a.k===k) s+=a.v; return s; }
 let wpnRerolls=0;
+// Run modes: Hardcore (one life, save wiped on death, +25% gold/xp) and New Game+ (carry gear/level, tougher dungeon)
+const META_KEY='remnant.meta.v1';
+function loadMeta(){ try{ const m=JSON.parse(localStorage.getItem(META_KEY)||'null')||{}; return {ng:Math.max(0,Math.min(9,m.ng|0)),carry:m.carry&&typeof m.carry==='object'?m.carry:null,hcWins:m.hcWins|0,wins:m.wins|0,best:m.best||{}}; }catch(e){ return {ng:0,carry:null,hcWins:0,wins:0,best:{}}; } }
+function saveMeta(m){ try{ localStorage.setItem(META_KEY,JSON.stringify(m)); }catch(e){} }
+let hardcore=false, ngLvl=0, pendingHC=false;
+function frow(d){ const r={...floorRow(d)}; const g=1+(hardcore?0.25:0)+ngLvl*0.25; if(ngLvl){ r.hp*=1+0.5*ngLvl; r.dmg*=1+0.3*ngLvl; r.boss*=1+0.5*ngLvl; } r.gold*=g; r.xp*=g; return r; }
+function modeTag(){ return (hardcore?' · ☠ HARDCORE':'')+(ngLvl?' · NG+'+ngLvl:''); }
 // Boss trophies: every boss drops one; Ossian Fell forges each into a unique Relic with signature affixes.
 const TROPHY={
   warden:{name:"Warden's Keyring",forge:{kind:'weapon',name:"Jailer's Keyring Flail",mul:1.15,aff:[{k:'fury',v:12},{k:'crit',v:5}]}},
@@ -820,7 +831,7 @@ function temperWeapon(w,nx){ w.val=Math.round(w.val*RMUL[nx]/RMUL[w.rarity]); w.
 function makeGear(kind,rar){ const base=kind==='weapon'?(10+depth*4):kind==='armor'?(6+depth*4):4; return {kind,rarity:rar,name:itemName(kind,rar,Math.random),val:Math.round(base*RMUL[rar]*(0.9+Math.random()*0.25)),lvl:1,aff:rollAffixes(rar)}; }
 function applyUpgrades(){ const U=H.upg; H.potMax=[3,5,7][U.pouch||0]; H.bombMax=[3,5,7][U.bombs||0]; H.potions=Math.min(H.potions,H.potMax); lamp.distance=LAMP0.d*(1+0.25*(U.lantern||0)); lamp.intensity=LAMP0.i*(1+0.18*(U.lantern||0)); }
 // ---- safe house scene ----
-function buildSafe(d,doSave){ if(scene) disposeScene(scene); inSafe=true; depth=d; floorN=d; FR=floorRow(d); L=safeLayout(); scene=new THREE.Scene(); scene.background=new THREE.Color(0x050405); scene.fog=new THREE.Fog(0x0a0807,18,46);
+function buildSafe(d,doSave){ if(scene) disposeScene(scene); inSafe=true; depth=d; floorN=d; FR=frow(d); L=safeLayout(); scene=new THREE.Scene(); scene.background=new THREE.Color(0x050405); scene.fog=new THREE.Fog(0x0a0807,18,46);
   W=buildSafehouse(scene,L); hazards=[]; enemies=[]; loot=[]; projs=[]; bombs=[]; rings=[]; crates=[]; fxList=[]; matDrops=[]; props=[]; caches=[]; turretsOn=[]; zaps=[]; boss=null; stairsOpen=true; nearStation=null;
   scene.add(new THREE.HemisphereLight(0x6a5a52,0x1a100c,0.9));
   moon=new THREE.DirectionalLight(0xd8c8b8,0.45); moon.castShadow=true; moon.shadow.mapSize.set(TOUCH?512:1024,TOUCH?512:1024); const sc=moon.shadow.camera; sc.left=-13; sc.right=13; sc.top=13; sc.bottom=-13; sc.near=1; sc.far=60; moon.shadow.bias=-0.00025; moon.shadow.normalBias=0.045; moon.shadow.radius=3; moon.shadow.mapSize.set(TOUCH?1024:2048,TOUCH?1024:2048); scene.add(moon,moon.target);
@@ -948,16 +959,16 @@ function stationKey(c){ if(c==='Escape'||c==='Pad1'||c==='KeyE'||c==='Interact'|
 $('station').addEventListener('click',e=>{ const t=e.target.closest&&e.target.closest('[data-tab],[data-act],[data-act2],.srow'); if(!t||state!=='station') return; if(t.dataset.tab!==undefined){ stTab=+t.dataset.tab; stSel=0; renderStation(); Audio.play('ui'); return; }
   if(t.dataset.act!==undefined){ stSel=+t.dataset.act; stationAct(stSel); return; } if(t.dataset.act2!==undefined){ stSel=+t.dataset.act2; stationAct(stSel,true); return; } if(t.dataset.i!==undefined){ stSel=+t.dataset.i; renderStation(); } });
 // ---- save / load ----
-function saveGame(){ try{ const s={v:1,depth,runSeed,t:Date.now(),H:{maxHp:H.maxHp,lvl:H.lvl,xp:H.xp,pts:H.pts,str:H.str,dex:H.dex,con:H.con,potions:H.potions,bombs:H.bombs,gold:H.gold,mats:{...H.mats},weapon:cleanItem(H.weapon),armor:cleanItem(H.armor),trinket:cleanItem(H.trinket),bag:H.bag.map(cleanItem),stash:H.stash.map(cleanItem),upg:{...H.upg},turrets:H.turrets,buffs:{...H.buffs},trophies:{...(H.trophies||{})}},stats:{...stats},got:[...got]};
+function saveGame(){ try{ const s={v:1,depth,runSeed,t:Date.now(),mode:{hc:hardcore,ng:ngLvl},H:{maxHp:H.maxHp,lvl:H.lvl,xp:H.xp,pts:H.pts,str:H.str,dex:H.dex,con:H.con,potions:H.potions,bombs:H.bombs,gold:H.gold,mats:{...H.mats},weapon:cleanItem(H.weapon),armor:cleanItem(H.armor),trinket:cleanItem(H.trinket),bag:H.bag.map(cleanItem),stash:H.stash.map(cleanItem),upg:{...H.upg},turrets:H.turrets,buffs:{...H.buffs},trophies:{...(H.trophies||{})}},stats:{...stats},got:[...got]};
   localStorage.setItem(SAVE_KEY,JSON.stringify(s)); return true; }catch(e){ return false; } }
 function loadSave(){ try{ const s=JSON.parse(localStorage.getItem(SAVE_KEY)||'null'); if(!s||s.v!==1||!s.H||!(s.depth>=1)) return null; return s; }catch(e){ return null; } }
 function applySave(s){ const h=s.H, num=(v,d)=>isFinite(v)?+v:d, item=it=>it&&it.kind&&it.name?{kind:it.kind,rarity:RMUL[it.rarity]?it.rarity:'common',name:String(it.name),val:num(it.val,1),lvl:clamp(num(it.lvl,1)|0,1,10),aff:Array.isArray(it.aff)?it.aff.filter(a=>a&&AFFIX[a.k]&&isFinite(a.v)).slice(0,4).map(a=>({k:a.k,v:+a.v})):[],...(it.unique?{unique:String(it.unique)}:{})}:null;
-  depth=Math.max(1,s.depth|0); runSeed=num(s.runSeed,1);
+  depth=Math.max(1,s.depth|0); runSeed=num(s.runSeed,1); hardcore=!!(s.mode&&s.mode.hc); ngLvl=s.mode?Math.max(0,Math.min(9,s.mode.ng|0)):0;
   Object.assign(H,{lvl:num(h.lvl,1),xp:num(h.xp,0),pts:num(h.pts,0),str:num(h.str,0),dex:num(h.dex,0),con:num(h.con,0),potions:num(h.potions,3),bombs:num(h.bombs,3),gold:num(h.gold,0),mats:{scrap:0,bone:0,cloth:0,gear:0,core:0},weapon:item(h.weapon)||{name:'Trusty Saw-Pipe',kind:'weapon',rarity:'common',val:12,lvl:1},armor:item(h.armor),trinket:item(h.trinket),bag:(h.bag||[]).map(item).filter(Boolean).slice(0,BAG_MAX),stash:(h.stash||[]).map(item).filter(Boolean).slice(0,24),upg:{},turrets:clamp(num(h.turrets,0),0,3),buffs:{},buffsActive:{},heal:0,iframe:0,hurtT:0,st:'free'});
   for(const m of MAT_IDS) H.mats[m]=Math.max(0,num(h.mats&&h.mats[m],0)|0); for(const k of BUILD_IDS.concat(['turretBuilt'])) if(h.upg&&isFinite(h.upg[k])) H.upg[k]=h.upg[k]|0; for(const k in BUFFS) if(h.buffs&&h.buffs[k]) H.buffs[k]=true; H.trophies={}; for(const k in TROPHY) if(h.trophies&&h.trophies[k]>0) H.trophies[k]=Math.min(99,h.trophies[k]|0);
   Object.assign(stats,s.stats||{}); got.clear(); for(const g of (s.got||[])) got.add(g); applyUpgrades(); recalc(); H.hp=H.maxHp; H.en=H.maxEn; }
 let newConfirmT=-99;
-function refreshTitle(){ const s=loadSave(); const c=$('t-cont'), n=$('t-new'), i=$('t-save'); if(!c) return; c.style.display=s?'':'none'; i.textContent=s?'SAVED · FLOOR '+s.depth+' AHEAD · LV '+s.H.lvl+' · '+s.H.gold+' GOLD':''; n.textContent=s&&clock-newConfirmT<3?'ERASE SAVE? PRESS AGAIN':(s?'NEW RUN':'ENTER THE DUNGEON'); const r=$('d-retry'); if(r) r.style.display=s?'':'none'; }
+function refreshTitle(){ const s=loadSave(); const c=$('t-cont'), n=$('t-new'), i=$('t-save'); if(!c) return; c.style.display=s?'':'none'; i.textContent=s?'SAVED · FLOOR '+s.depth+' AHEAD · LV '+s.H.lvl+' · '+s.H.gold+' GOLD':''; n.textContent=s&&clock-newConfirmT<3?'ERASE SAVE? PRESS AGAIN':(s?'NEW RUN':'ENTER THE DUNGEON'); const r=$('d-retry'); if(r) r.style.display=s?'':'none'; const md=$('t-mode'), ng=$('t-ng'), m=loadMeta(); if(md){ md.textContent=pendingHC?'☠ HARDCORE: ON':'HARDCORE: OFF'; md.classList.toggle('hc',pendingHC); } if(ng){ ng.style.display=m.ng>0?'':'none'; ng.textContent='NEW GAME+'+m.ng; } }
 setInterval(()=>{ if(state==='title'||state==='dead') refreshTitle(); },500);
 // ---------------- boot ----------------
 const tcBomb=tc?tc.root.querySelector('#tcd-bomb'):null, tcPot=tc?tc.root.querySelector('#tb-potn'):null;
@@ -966,7 +977,7 @@ if(SKIPSAFE) buildLevel(1); else buildSafe(1,false); el.title.classList.add('sho
 // test / debug API (used by the headless test; harmless in normal play)
 // switch the music the moment a level is built (don't wait for the next frame)
 { const _bl=buildLevel, _bs=buildSafe; buildLevel=function(...a){ const r=_bl(...a); try{ Audio.setMode(audioMode()); }catch(e){} return r; }; buildSafe=function(...a){ const r=_bs(...a); try{ Audio.setMode(audioMode()); }catch(e){} return r; }; }
-window.__game={ get minimap(){ return Minimap.info(); }, get trophies(){ return H.trophies||{}; }, forgeUnique:(k)=>forgeUnique(k), get streak(){ return streak; }, get streakMul(){ return streakMul(); }, killEnemy:(e)=>killEnemy(e,'hit'), get empowered(){ return empowered; }, get slowMo(){ return slowMo; }, get perfectN(){ return perfectN; }, get lastHit(){ return lastHit; }, perfectDodge:()=>perfectDodge(), makeGear:(k,r)=>makeGear(k,r), affSum:(k)=>affSum(k), statTxt:(it)=>statTxt(it), cleanItem:(it)=>cleanItem(it), recalc:()=>recalc(), damageEnemy:(e,a)=>damageEnemy(e,a,0,0,0,false,'hero'), get camDbg(){ return [+cam.dist.toFixed(1),+(cam.bf||0).toFixed(2),cam.zoomT,boss&&boss.kind,boss&&boss.active,cam.tx,cam.tz]; }, get scene(){ return scene; }, get rdr(){ return renderer; }, get cam3(){ return camera; }, get slowT(){ return slowT; }, get speedScale(){ return slowT>0?0.55:1; }, get drawCalls(){ return perf.calls; }, get hazards(){ return hazards.filter(h=>!h.done).length; }, get bossSt(){ return boss?{kind:boss.kind,st:boss.st,phase2:boss.phase2,hp:boss.hp,max:boss.max,active:boss.active,dead:boss.dead}:null; }, get bossPos(){ return boss?{x:boss.x,z:boss.z,dir:L.pit.dir}:null; }, get traps(){ return W&&W.traps||[]; }, get Lrooms(){ return L.rooms; }, devFloor:(n)=>{ NEWF=true; buildLevel(n); }, toast:(s,t)=>toast(s,t), fireAch:(id)=>{ achQ.push(ACH[id]); }, Audio, audioMode, get scene(){return scene;}, toScreen:(x,y,z)=>{ const v=new THREE.Vector3(x,y,z).project(camera); return [(v.x+1)/2*innerWidth,(1-v.y)/2*innerHeight]; }, get stRows(){return stRows.map(r=>({name:r.name,btn:r.btn,ok:!!r.ok}));}, get stState(){return [stId,stTab];}, get H(){return H;}, get P(){return P;}, get state(){return state;}, get enemies(){return enemies;}, get boss(){return boss;}, get L(){return L;}, get floor(){return floorN;}, get perf(){return perf;}, perfStats, T, cam,
+window.__game={ get minimap(){ return Minimap.info(); }, get hardcore(){ return hardcore; }, get ngLvl(){ return ngLvl; }, get pendingHC(){ return pendingHC; }, meta:()=>loadMeta(), newRunOpt:(o)=>newRun(o), finishWin:()=>finishWin(), die:(r)=>die(r||'test'), get FR(){ return FR; }, floorRow:(d)=>floorRow(d), get trophies(){ return H.trophies||{}; }, forgeUnique:(k)=>forgeUnique(k), get streak(){ return streak; }, get streakMul(){ return streakMul(); }, killEnemy:(e)=>killEnemy(e,'hit'), get empowered(){ return empowered; }, get slowMo(){ return slowMo; }, get perfectN(){ return perfectN; }, get lastHit(){ return lastHit; }, perfectDodge:()=>perfectDodge(), makeGear:(k,r)=>makeGear(k,r), affSum:(k)=>affSum(k), statTxt:(it)=>statTxt(it), cleanItem:(it)=>cleanItem(it), recalc:()=>recalc(), damageEnemy:(e,a)=>damageEnemy(e,a,0,0,0,false,'hero'), get camDbg(){ return [+cam.dist.toFixed(1),+(cam.bf||0).toFixed(2),cam.zoomT,boss&&boss.kind,boss&&boss.active,cam.tx,cam.tz]; }, get scene(){ return scene; }, get rdr(){ return renderer; }, get cam3(){ return camera; }, get slowT(){ return slowT; }, get speedScale(){ return slowT>0?0.55:1; }, get drawCalls(){ return perf.calls; }, get hazards(){ return hazards.filter(h=>!h.done).length; }, get bossSt(){ return boss?{kind:boss.kind,st:boss.st,phase2:boss.phase2,hp:boss.hp,max:boss.max,active:boss.active,dead:boss.dead}:null; }, get bossPos(){ return boss?{x:boss.x,z:boss.z,dir:L.pit.dir}:null; }, get traps(){ return W&&W.traps||[]; }, get Lrooms(){ return L.rooms; }, devFloor:(n)=>{ NEWF=true; buildLevel(n); }, toast:(s,t)=>toast(s,t), fireAch:(id)=>{ achQ.push(ACH[id]); }, Audio, audioMode, get scene(){return scene;}, toScreen:(x,y,z)=>{ const v=new THREE.Vector3(x,y,z).project(camera); return [(v.x+1)/2*innerWidth,(1-v.y)/2*innerHeight]; }, get stRows(){return stRows.map(r=>({name:r.name,btn:r.btn,ok:!!r.ok}));}, get stState(){return [stId,stTab];}, get H(){return H;}, get P(){return P;}, get state(){return state;}, get enemies(){return enemies;}, get boss(){return boss;}, get L(){return L;}, get floor(){return floorN;}, get perf(){return perf;}, perfStats, T, cam,
   touch:TOUCH, get pxScale(){return pxScale;}, start:()=>{ if(loadSave()) continueRun(); else newRun(); }, get inSafe(){return inSafe;}, get depth(){return depth;}, get FR(){return FR;}, get nearStation(){return nearStation;}, get stats(){return stats;}, get matDrops(){return matDrops;}, get props(){return props;}, get caches(){return caches;}, get shop(){return shopStock;}, openStation:(id)=>openStation(id), stationAct:(i)=>stationAct(i), stationTab:(t)=>{ stTab=t; stSel=0; renderStation(); }, buildSafe:(d)=>buildSafe(d,true), buildLevel:(n)=>buildLevel(n), save:()=>saveGame(), loadSave:()=>loadSave(), newRun:()=>newRun(), continueRun:()=>continueRun(), dropMat:(id,n)=>dropMat(H.x+0.8,H.z+0.3,id,n), breakNearestProp:()=>{ let b=null,bd=1e9; for(const p of props){ if(p.dead) continue; const d=Math.hypot(p.x-H.x,p.z-H.z); if(d<bd){bd=d;b=p;} } return b?{x:b.x,z:b.z,kind:b.kind}:null; }, effDmg:()=>effDmg(H.weapon), deploy:()=>deployTurret(), setMove:(x,y)=>{ testMove=x===null?null:[x,y]; }, press:(c)=>edge.push(c), teleport:dbgTeleport, xp:(v)=>gainXP(v), god:(v)=>{H.god=v;}, spawn:(type,x,z)=>spawnEnemy(type,x,z,{hp:1,dmg:1,xp:1}),
   killBoss:()=>{ if(boss&&!boss.dead){ activateBoss(); damageEnemy(boss,boss.hp+1,0,1,0,false,'dbg'); } }, descend, aud:(k)=>aud(k), solid, closeLevel, openLevel, resetPerf:()=>{ perf.fn=0; perf.fi=0; perf.maxSteps=0; perf.simAcc=0; perf.stepAcc=0; perf.renderAcc=0; perf.rn=0; }, hurt:(v)=>{ H.iframe=0; hurtHero(v,H.x+1,H.z); }, cpu:()=>({simMsPerStep:perf.simAcc/Math.max(1,perf.stepAcc),renderCpuMsPerFrame:perf.renderAcc/Math.max(1,perf.rn),steps:perf.stepAcc,frames:perf.rn}) };
 window.__ready=true;

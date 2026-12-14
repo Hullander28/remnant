@@ -300,3 +300,5 @@ body.cutscene #streak, body:has(#pause.show) #streak{visibility:hidden}
 /* when a broadcast notification holds the top-left slot, the streak tucks underneath it instead of vanishing */
 body:has(#achv.show) #streak{top:calc(122px + env(safe-area-inset-top))}
 #streak{transition:opacity .25s,top .2s}
+
+#t-mode{font-size:.8em;opacity:.85}#t-mode.hc{color:#ff5a4a;border-color:#ff5a4a;opacity:1;text-shadow:0 0 8px rgba(255,60,40,.6)}#t-ng{color:#ffd36a;border-color:#ffd36a}
