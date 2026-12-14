@@ -1,26 +1,26 @@
 // REMNANT — playable slice. Fixed 120 Hz simulation + render interpolation.
 import * as THREE from 'three';
-import { buildTextures, TEX, rng } from '../lib/textures.js?v=20261213l';
-import { buildPBR } from '../lib/pbr.js?v=20261213l';
-import * as M from '../lib/models.js?v=20261213l';
-import * as C from '../lib/chars.js?v=20261213l';
-import { genLayout, buildFloor, bfs, N, RARITY } from './dungeon.js?v=20261213l';
-import { Audio } from './audio.js?v=20261213l';
-import { FLOORHOST, HOST, ACH, itemName, floorRow, MATS, MAT_IDS, BUILDS, BUILD_IDS, WEAPON, BUFFS, MERCHANT } from './content.js?v=20261213l';
-import { safeLayout, buildSafehouse, applySafeUpgrades } from './safehouse.js?v=20261213l';
-import { setupTouch } from './touch.js?v=20261213l';
-import { Cel } from './cel.js?v=20261213l';
-import { Cutscene } from './cutscene.js?v=20261213l';
-import * as B from '../lib/bosses.js?v=20261213l';
+import { buildTextures, TEX, rng } from '../lib/textures.js?v=20261213m';
+import { buildPBR } from '../lib/pbr.js?v=20261213m';
+import * as M from '../lib/models.js?v=20261213m';
+import * as C from '../lib/chars.js?v=20261213m';
+import { genLayout, buildFloor, bfs, N, RARITY } from './dungeon.js?v=20261213m';
+import { Audio } from './audio.js?v=20261213m';
+import { FLOORHOST, HOST, ACH, itemName, floorRow, MATS, MAT_IDS, BUILDS, BUILD_IDS, WEAPON, BUFFS, MERCHANT } from './content.js?v=20261213m';
+import { safeLayout, buildSafehouse, applySafeUpgrades } from './safehouse.js?v=20261213m';
+import { setupTouch } from './touch.js?v=20261213m';
+import { Cel } from './cel.js?v=20261213m';
+import { Cutscene } from './cutscene.js?v=20261213m';
+import * as B from '../lib/bosses.js?v=20261213m';
 import { mergeGeometries } from '../vendor/addons/utils/BufferGeometryUtils.js';
-import { THEMES, buildStatues } from './themes.js?v=20261213l';
-import { THEMES2 } from './themes2.js?v=20261213l';
-import { THEMES3 } from './themes3.js?v=20261213l';
-import * as B3 from '../lib/bosses3.js?v=20261213l';
-import * as B2 from '../lib/bosses2.js?v=20261213l';
-import { CUT } from './dungeon.js?v=20261213l';
-import { Minimap } from './minimap.js?v=20261213l';
-import { rigidMerge, phoneLOD, phoneLODScene } from './rigidmerge.js?v=20261213l';
+import { THEMES, buildStatues } from './themes.js?v=20261213m';
+import { THEMES2 } from './themes2.js?v=20261213m';
+import { THEMES3 } from './themes3.js?v=20261213m';
+import * as B3 from '../lib/bosses3.js?v=20261213m';
+import * as B2 from '../lib/bosses2.js?v=20261213m';
+import { CUT } from './dungeon.js?v=20261213m';
+import { Minimap } from './minimap.js?v=20261213m';
+import { rigidMerge, phoneLOD, phoneLODScene } from './rigidmerge.js?v=20261213m';
 const LODD=+(new URLSearchParams(location.search).get('lodd')||0.16); // phone: hide floor decor smaller than this radius (traps/labels/crates exempt)
 const LODR=+(new URLSearchParams(location.search).get('lodr')||0.2); // phone: hide enemy detail meshes smaller than this radius
 globalThis.__CUTCLEAN=true; // C3 clean cutaway (no dither dissolve)
@@ -151,7 +151,16 @@ function addShake(k){ trauma=Math.min(1,trauma+k); }
 function host(ev,force){}
 function hostToast(k){ const F=FLOORHOST[floorN]; if(!F||!F[k]) return; const a=F[k]; toast('HOST: '+a[(Math.random()*a.length)|0],4); }
 function updateHost(dt){}
-let toastT=0; function toast(s,t=2.2){ el.toast.textContent=s; el.toast.style.opacity=1; toastT=t; }
+// top-left stack: notification, then toast, then streak - each sits under whatever is showing above it (measured, so a tall notification never overlaps the toast)
+let _tlk='';
+function layoutTL(){ const ah=$('achv'), t=el.toast, st=el.streak; if(!t) return; const top0=ah?ah.getBoundingClientRect().top:10;
+  const ahOn=!!(ah&&ah.classList.contains('show')&&getComputedStyle(ah).visibility!=='hidden');
+  const tOn=parseFloat(t.style.opacity||'0')>0.05; const stOn=!!(st&&st.classList.contains('show'));
+  const key=[ahOn,tOn,stOn,Math.round(ah?ah.getBoundingClientRect().bottom:0),t.offsetHeight,ah?ah.getBoundingClientRect().left|0:0].join('|'); if(key===_tlk) return; _tlk=key;
+  let y=top0; if(ahOn){ y=ah.getBoundingClientRect().bottom+6; t.style.top=Math.round(y)+'px'; } else t.style.top='';
+  if(tOn) y=t.getBoundingClientRect().bottom+6;
+  if(st) st.style.top=(ahOn||tOn)?Math.round(y)+'px':''; }
+let toastT=0; function toast(s,t=2.2){ const ah=$('achv'); if(ah&&ah.offsetHeight) document.documentElement.style.setProperty('--achv-h',ah.offsetHeight+'px'); el.toast.textContent=s; el.toast.style.opacity=1; toastT=t; }
 const got=new Set(); let achT=0; const achQ=[];
 function achieve(id){ if(got.has(id)) return; got.add(id); achQ.push(ACH[id]); if(id==='combo'||id==='dodge') aud(2); if(id==='crate') aud(1); if(id==='floor2') aud(3); if(id==='clutch') H.potions++; if(id==='bomb2') spawnCrate(H.x+1.5,H.z+1.5,'rare'); if(id==='kills25') spawnCrate(H.x+1.5,H.z+1.5,'epic'); if(id==='firstKill') spawnCrate(H.x-1.4,H.z+1.2,'common'); }
 function updateAch(dt){ if(achT>0){ achT-=dt; if(achT<=0) el.achv.classList.remove('show'); } else if(achQ.length){ const a=achQ.shift(); el.aName.textContent=a.name; el.aDesc.textContent=a.desc; el.aRew.innerHTML='Reward: <b>'+a.rew+'</b>'; el.achv.classList.add('show'); achT=4.5; Audio.play('cheer'); } }
@@ -183,6 +192,7 @@ function updateHud(dt){
   setS(el.cdBomb,'cb','height',(H.bombCD>0?H.bombCD/1.2*100:H.bombs<=0?100:0).toFixed(0)+'%'); setT(el.bombN,'bn',H.bombs+''); setS(el.cdDodge,'cdd','height',(Math.max(0,H.dodgeCD)/T.dodgeCD*100).toFixed(0)+'%'); setS(el.cdPot,'cp','height',(H.potCD/1*100).toFixed(0)+'%'); setT(el.potN,'pn',H.potions+'');
   if(boss&&boss.active&&!boss.dead){ setS(el.boss,'bb','display','block'); setS(el.bossFill,'bf','width',(boss.hp/boss.max*100).toFixed(1)+'%'); } else setS(el.boss,'bb','display','none');
   if(toastT>0){ toastT-=dt; if(toastT<=0) el.toast.style.opacity=0; }
+  layoutTL();
   if(tc){ setS(tcBomb,'tcb','height',el.cdBomb.style.height); setT(tcPot,'tcp',H.potions+''); setT(tcBombN,'tcbn',H.bombs+''); tc.setStats(H.pts); }
   updateMetaHud();
   postMat.uniforms.hurt.value=Math.max(H.hurtT*2.2,H.hp<H.maxHp*0.3?0.35+0.15*Math.sin(clock*5):0); }

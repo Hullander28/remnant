@@ -265,13 +265,13 @@ body #achv{top:calc(10px + env(safe-area-inset-top));bottom:auto;left:calc(10px 
 body #achv.show{transform:none}
 body #achv .a-name{font-size:13px;letter-spacing:1px}body #achv .a-desc{font-size:10px;line-height:1.25}body #achv .a-head,body #achv .a-rew{font-size:8px;letter-spacing:2px}
 body #toast-msg{top:calc(10px + env(safe-area-inset-top));left:calc(10px + env(safe-area-inset-left));transform:none;font-size:11px;letter-spacing:1px;max-width:min(260px,34vw);padding:4px 9px;white-space:normal;text-align:left;line-height:1.25}
-body #achv.show + #toast-msg{top:calc(88px + env(safe-area-inset-top))}
-body.touch #achv.show + #toast-msg{top:calc(76px + env(safe-area-inset-top))}
+body #achv.show + #toast-msg{top:calc(10px + env(safe-area-inset-top) + var(--achv-h,78px) + 6px)}
+body.touch #achv.show + #toast-msg{top:calc(10px + var(--achv-h,76px) + 6px + env(safe-area-inset-top))}
 @media (max-width:720px){
 body.touch #achv{width:min(178px,28vw);padding:3px 8px 4px}
 body.touch #achv .a-desc{display:none}
 body.touch #achv .a-name{font-size:11px}
-body.touch #achv.show + #toast-msg{top:calc(54px + env(safe-area-inset-top))}
+body.touch #achv.show + #toast-msg{top:calc(10px + var(--achv-h,54px) + 6px + env(safe-area-inset-top))}
 body.touch #toast-msg{max-width:min(178px,28vw);font-size:10px}
 }
 body #achv,body #toast-msg{box-sizing:border-box}
