@@ -1,26 +1,26 @@
 // REMNANT — playable slice. Fixed 120 Hz simulation + render interpolation.
 import * as THREE from 'three';
-import { buildTextures, TEX, rng } from '../lib/textures.js?v=20261213k';
-import { buildPBR } from '../lib/pbr.js?v=20261213k';
-import * as M from '../lib/models.js?v=20261213k';
-import * as C from '../lib/chars.js?v=20261213k';
-import { genLayout, buildFloor, bfs, N, RARITY } from './dungeon.js?v=20261213k';
-import { Audio } from './audio.js?v=20261213k';
-import { FLOORHOST, HOST, ACH, itemName, floorRow, MATS, MAT_IDS, BUILDS, BUILD_IDS, WEAPON, BUFFS, MERCHANT } from './content.js?v=20261213k';
-import { safeLayout, buildSafehouse, applySafeUpgrades } from './safehouse.js?v=20261213k';
-import { setupTouch } from './touch.js?v=20261213k';
-import { Cel } from './cel.js?v=20261213k';
-import { Cutscene } from './cutscene.js?v=20261213k';
-import * as B from '../lib/bosses.js?v=20261213k';
+import { buildTextures, TEX, rng } from '../lib/textures.js?v=20261213l';
+import { buildPBR } from '../lib/pbr.js?v=20261213l';
+import * as M from '../lib/models.js?v=20261213l';
+import * as C from '../lib/chars.js?v=20261213l';
+import { genLayout, buildFloor, bfs, N, RARITY } from './dungeon.js?v=20261213l';
+import { Audio } from './audio.js?v=20261213l';
+import { FLOORHOST, HOST, ACH, itemName, floorRow, MATS, MAT_IDS, BUILDS, BUILD_IDS, WEAPON, BUFFS, MERCHANT } from './content.js?v=20261213l';
+import { safeLayout, buildSafehouse, applySafeUpgrades } from './safehouse.js?v=20261213l';
+import { setupTouch } from './touch.js?v=20261213l';
+import { Cel } from './cel.js?v=20261213l';
+import { Cutscene } from './cutscene.js?v=20261213l';
+import * as B from '../lib/bosses.js?v=20261213l';
 import { mergeGeometries } from '../vendor/addons/utils/BufferGeometryUtils.js';
-import { THEMES, buildStatues } from './themes.js?v=20261213k';
-import { THEMES2 } from './themes2.js?v=20261213k';
-import { THEMES3 } from './themes3.js?v=20261213k';
-import * as B3 from '../lib/bosses3.js?v=20261213k';
-import * as B2 from '../lib/bosses2.js?v=20261213k';
-import { CUT } from './dungeon.js?v=20261213k';
-import { Minimap } from './minimap.js?v=20261213k';
-import { rigidMerge, phoneLOD, phoneLODScene } from './rigidmerge.js?v=20261213k';
+import { THEMES, buildStatues } from './themes.js?v=20261213l';
+import { THEMES2 } from './themes2.js?v=20261213l';
+import { THEMES3 } from './themes3.js?v=20261213l';
+import * as B3 from '../lib/bosses3.js?v=20261213l';
+import * as B2 from '../lib/bosses2.js?v=20261213l';
+import { CUT } from './dungeon.js?v=20261213l';
+import { Minimap } from './minimap.js?v=20261213l';
+import { rigidMerge, phoneLOD, phoneLODScene } from './rigidmerge.js?v=20261213l';
 const LODD=+(new URLSearchParams(location.search).get('lodd')||0.16); // phone: hide floor decor smaller than this radius (traps/labels/crates exempt)
 const LODR=+(new URLSearchParams(location.search).get('lodr')||0.2); // phone: hide enemy detail meshes smaller than this radius
 globalThis.__CUTCLEAN=true; // C3 clean cutaway (no dither dissolve)

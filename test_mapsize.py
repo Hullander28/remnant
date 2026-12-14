@@ -31,7 +31,7 @@ with sync_playwright() as p:
         chk(f'f{n}_minimap_visible', mm and mm['visible'] and mm['seen']>0, mm)
         d=mm and mm.get('dot'); r_=mm and mm['rect']
         chk(f'f{n}_minimap_dot_opaque_inside', d and d['shown'] and float(d['opacity'])==1 and r_['x']-2<=d['x']<=r_['x']+r_['w']+2 and r_['y']-2<=d['y']<=r_['y']+r_['h']+2, d)
-        chk(f'f{n}_minimap_faint', mm and 0.35<=float(mm['opacity'])<=0.45, mm and mm['opacity'])
+        chk(f'f{n}_minimap_faint', mm and 0.6<=float(mm['opacity'])<=0.7, mm and mm['opacity'])
         rects=pg.evaluate("[...document.querySelectorAll('#floor,#hpwrap,#hud .bar,#stick,#touch button,.tbtn,#btnPause,#bossbar,#toasts')].filter(e=>{const s=getComputedStyle(e); return s.display!=='none'&&s.visibility!=='hidden'}).map(e=>{const r=e.getBoundingClientRect(); return {id:e.id||e.className,x:r.x,y:r.y,w:r.width,h:r.height}}).filter(r=>r.w>0&&r.h>0)")
         hits=[r['id'] for r in rects if ov(mm['rect'],r)]
         chk(f'f{n}_minimap_no_overlap', not hits and mm['rect']['x']+mm['rect']['w']<=W and mm['rect']['y']+mm['rect']['h']<=H, {'hits':hits,'rect':mm['rect']})

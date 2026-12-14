@@ -59,7 +59,7 @@ with sync_playwright() as p:
     chk('streak_resets_on_hit', pg.evaluate(g+'.streak')==0, pg.evaluate(g+'.streak'))
     # minimap hero dot: opaque, inside the faint map
     pg.wait_for_timeout(1500); mm=pg.evaluate(g+'.minimap'); d=mm['dot']; r_=mm['rect']
-    chk('minimap_dot_opaque_inside', d and d['shown'] and float(d['opacity'])==1 and r_['x']-2<=d['x']<=r_['x']+r_['w']+2 and r_['y']-2<=d['y']<=r_['y']+r_['h']+2 and 0.35<=float(mm['opacity'])<=0.45, mm)
+    chk('minimap_dot_opaque_inside', d and d['shown'] and float(d['opacity'])==1 and r_['x']-2<=d['x']<=r_['x']+r_['w']+2 and r_['y']-2<=d['y']<=r_['y']+r_['h']+2 and 0.6<=float(mm['opacity'])<=0.7, mm)
     pg.screenshot(path=f'{ROOT}/shots/features/minimap_dot_{SIZE}.png')
     # shop shows rarity + affixes
     for _ in range(5):
