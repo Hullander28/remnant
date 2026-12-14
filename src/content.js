@@ -17,7 +17,7 @@ export const HOST={
   death:["And they're down! Don't worry, folks, we have plenty more where that came from. Like, a warehouse.","That was a lot of effort for a very short episode. Thanks for playing, I guess.","We'll be naming a hallway after you. A small one. With a puddle.","The audience would like a refund. The audience is not getting a refund."],
   sealed:["The stairwell sealed. You're décor now. Tasteful, though.","Time's up! Floor's closed. Please remain where you are forever."],
   stairsSealed:["The stairwell is sealed while the Warden breathes. Well, 'breathes.' Do something about that."],
-  seasonDone:["The Ember Prelate's plate is empty and the cathedral is ash! Ten floors, one champion. That's the season, folks. Same dungeon, next season. Probably."],
+  seasonDone:["The Horologist's spring is sprung and the last clock stops! Twelve floors, one champion. That's the season, folks. Same dungeon, next season. Probably."],
   floor2Done:["You made it to the bottom of Floor Two! That's where our budget ran out. Stay tuned for Floor Three."],
   dodge:["Rolled right through it! The insurance adjuster is weeping with joy."],
 };
@@ -119,7 +119,15 @@ export const FLOORHOST={
      phase:["The Archivist's turning pages faster! Double slams, wider floods!"],
      dead:["The Archivist is shelved for good! Stairwell's open.","Book closed! Stairwell's open, champ."]},
   10:{start:["Floor Ten: the Ember Tithe. The cathedral's on fire and the collection plate is still coming round.","Welcome to the Tithe! Watch the rafters. They're not holding up the roof much longer."],
-     boss:["Rise for THE EMBER PRELATE! He collects in coals.","THE EMBER PRELATE takes the pulpit! Our finale, live and very hot."],
+     boss:["Rise for THE EMBER PRELATE! He collects in coals.","THE EMBER PRELATE takes the pulpit! Live and very hot."],
      phase:["The Prelate spreads his wings! Here comes the dash. Burning puddles everywhere!"],
-     dead:["THE EMBER PRELATE FALLS! What a finale! The stairwell to glory is open!","The collection's over! Take the stairs, champ, you've earned it."]}
+     dead:["THE EMBER PRELATE FALLS! The collection's over. Stairwell's open... and it goes deeper.","The plate is empty! Take the stairs, champ. Two floors left."]},
+  11:{start:["Floor Eleven: the Bone Orchard. Pale trees, shallow graves. Nothing here stays down.","Welcome to the Orchard! Don't pick the fruit. Don't step on the roots. Don't look down."],
+     boss:["THE PALE GARDENER tends his rows! Watch the roots and the seed pods.","Here comes THE PALE GARDENER. He prunes champions."],
+     phase:["The Gardener's in full harvest! Faster roots, thicker spores!"],
+     dead:["The Gardener is mulch! Stairwell's open. One floor to go.","Harvest's over! Take the stairs, champ. The clock is ticking."]},
+  12:{start:["Floor Twelve: the Clockwork Ossuary. Brass and bone, wound tight. Mind the rhythm.","The season finale! Every crusher is on a beat. Learn it or wear it."],
+     boss:["THE HOROLOGIST winds the final hour! Watch the hands sweep and the gears fall.","Our finale! THE HOROLOGIST is counting down. Yours, specifically."],
+     phase:["The Horologist skips time! Faster hands, double chimes!"],
+     dead:["THE HOROLOGIST STOPS! Time's up for him! The stairwell to glory is open!","The last clock stops! Take the stairs, champ, you've earned it."]}
 };
