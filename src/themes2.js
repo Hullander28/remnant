@@ -1,9 +1,9 @@
 // Floors 6-8 themes: The Bramble Crypt, The Frostbound Nave, The Starless Observatory.
 // Static decor shares materials so mergeStatics() collapses it (phone draw-call budget). Traps reuse the existing trap kinds: 6 = spore bloom ('vent'), 7 = falling icicle ('chandelier'), 8 = star-sigil plate ('bell').
 import * as THREE from 'three';
-import { TEX } from '../lib/textures.js?v=20261213h';
-import * as M from '../lib/models.js?v=20261213h';
-import { N } from './grid.js?v=20261213h';
+import { TEX } from '../lib/textures.js?v=20261213i';
+import * as M from '../lib/models.js?v=20261213i';
+import { N } from './grid.js?v=20261213i';
 const PI=Math.PI;
 export const THEMES2={
  6:{id:'bramble',more:true,title:'The Bramble Crypt',sub:'Roots through the bones. Something is still growing down here',bg:0x040a05,fog:[0x0a160c,15,40],hemi:[0x5a8a5a,0x0c140a,0.62],moon:[0xb8ffc8,0.55],torch:0xcfff7a,torchLight:0xb8ff70,bossFill:0xb8ff6a,brick:0x7a9a68,floor:[0.58,0.74,0.52],stone:0x869674,flame:0xc8ff70,boss:'The Briar Matron',elite:'wretch'},

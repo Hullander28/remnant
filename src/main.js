@@ -1,26 +1,26 @@
 // REMNANT — playable slice. Fixed 120 Hz simulation + render interpolation.
 import * as THREE from 'three';
-import { buildTextures, TEX, rng } from '../lib/textures.js?v=20261213h';
-import { buildPBR } from '../lib/pbr.js?v=20261213h';
-import * as M from '../lib/models.js?v=20261213h';
-import * as C from '../lib/chars.js?v=20261213h';
-import { genLayout, buildFloor, bfs, N, RARITY } from './dungeon.js?v=20261213h';
-import { Audio } from './audio.js?v=20261213h';
-import { FLOORHOST, HOST, ACH, itemName, floorRow, MATS, MAT_IDS, BUILDS, BUILD_IDS, WEAPON, BUFFS, MERCHANT } from './content.js?v=20261213h';
-import { safeLayout, buildSafehouse, applySafeUpgrades } from './safehouse.js?v=20261213h';
-import { setupTouch } from './touch.js?v=20261213h';
-import { Cel } from './cel.js?v=20261213h';
-import { Cutscene } from './cutscene.js?v=20261213h';
-import * as B from '../lib/bosses.js?v=20261213h';
+import { buildTextures, TEX, rng } from '../lib/textures.js?v=20261213i';
+import { buildPBR } from '../lib/pbr.js?v=20261213i';
+import * as M from '../lib/models.js?v=20261213i';
+import * as C from '../lib/chars.js?v=20261213i';
+import { genLayout, buildFloor, bfs, N, RARITY } from './dungeon.js?v=20261213i';
+import { Audio } from './audio.js?v=20261213i';
+import { FLOORHOST, HOST, ACH, itemName, floorRow, MATS, MAT_IDS, BUILDS, BUILD_IDS, WEAPON, BUFFS, MERCHANT } from './content.js?v=20261213i';
+import { safeLayout, buildSafehouse, applySafeUpgrades } from './safehouse.js?v=20261213i';
+import { setupTouch } from './touch.js?v=20261213i';
+import { Cel } from './cel.js?v=20261213i';
+import { Cutscene } from './cutscene.js?v=20261213i';
+import * as B from '../lib/bosses.js?v=20261213i';
 import { mergeGeometries } from '../vendor/addons/utils/BufferGeometryUtils.js';
-import { THEMES, buildStatues } from './themes.js?v=20261213h';
-import { THEMES2 } from './themes2.js?v=20261213h';
-import { THEMES3 } from './themes3.js?v=20261213h';
-import * as B3 from '../lib/bosses3.js?v=20261213h';
-import * as B2 from '../lib/bosses2.js?v=20261213h';
-import { CUT } from './dungeon.js?v=20261213h';
-import { Minimap } from './minimap.js?v=20261213h';
-import { rigidMerge, phoneLOD, phoneLODScene } from './rigidmerge.js?v=20261213h';
+import { THEMES, buildStatues } from './themes.js?v=20261213i';
+import { THEMES2 } from './themes2.js?v=20261213i';
+import { THEMES3 } from './themes3.js?v=20261213i';
+import * as B3 from '../lib/bosses3.js?v=20261213i';
+import * as B2 from '../lib/bosses2.js?v=20261213i';
+import { CUT } from './dungeon.js?v=20261213i';
+import { Minimap } from './minimap.js?v=20261213i';
+import { rigidMerge, phoneLOD, phoneLODScene } from './rigidmerge.js?v=20261213i';
 const LODD=+(new URLSearchParams(location.search).get('lodd')||0.16); // phone: hide floor decor smaller than this radius (traps/labels/crates exempt)
 const LODR=+(new URLSearchParams(location.search).get('lodr')||0.2); // phone: hide enemy detail meshes smaller than this radius
 globalThis.__CUTCLEAN=true; // C3 clean cutaway (no dither dissolve)
@@ -306,6 +306,7 @@ function hurtHero(amt,fromx,fromz,kb=6){ if(H.god||H.iframe>0||H.hp<=0) return f
 let lowHpT=-99;
 function activateBoss(){ if(boss.active||bossScenePending) return; if(boss.kind==='warden'&&CUT_OK&&Cutscene.enabled&&!bossSceneShown[boss.variant?'d':'w']&&state==='play'){ bossSceneShown[boss.variant?'d':'w']=1; bossScenePending=true; const b=boss; playCut(b.variant?'drowned_warden':'warden',()=>{ bossScenePending=false; if(boss===b) activateBoss(); }); return; } boss.active=true; boss.st='intro'; boss.t=1.4; Audio.play('roar'); host('bossIntro',true); if(boss.kind!=='warden') hostToast('boss'); addShake(0.5); }
 function bossDeath(){ boss.dieT=0; addShake(1); hitstop=0.25; gainXP(boss.kind==='cantor'?900:boss.kind==='smelter'?1100:boss.kind==='king'?1400:boss.kind==='briar'?1600:boss.kind==='rime'?1800:boss.kind==='astro'?2100:boss.kind==='archivist'?2400:boss.kind==='prelate'?2800:boss.variant?700:400); aud(4); achieve('boss'); host('bossDead',true); if(boss.kind!=='warden') hostToast('dead'); if(boss.arc){ boss.arc.visible=false; boss.line.visible=false; } boss.dashing=false; stairsOpen=true; Audio.sting('clear'); boss.tele.g.visible=false;
+  { const tk=TROPHY[boss.kind]?boss.kind:'warden'; H.trophies=H.trophies||{}; H.trophies[tk]=(H.trophies[tk]||0)+1; setTimeout(()=>toast('TROPHY: '+TROPHY[tk].name.toUpperCase()+' — bring it to Ossian Fell',3),1200); dmgNum(boss.x,3.6,boss.z,'TROPHY','crit'); }
   dropLoot(boss.x,boss.z,0.5,'weapon'); dropLoot(boss.x+1,boss.z,0.35); dropLoot(boss.x-1,boss.z,0.35,'potion');
   W.stairFx.beamMat.color.set(0x4fe0c8).multiplyScalar(0.22); W.stairFx.rune.color.set(0x6ff5dc).multiplyScalar(2); stairL.color.set(0x5fe8d0); stairL.intensity=12; toast('THE STAIRWELL IS OPEN',3); }
 
@@ -389,7 +390,7 @@ let nearStairsSaid=false, sealT=-9, idleSaid=false;
 const atkSpd=()=>1+H.dex*0.03;
 function doHit(c){ const reach=T.atkReach[c]+((H.weapon.lvl||1)>=5&&c===2?1.3:0), arc=T.atkArc[c]; if((H.weapon.lvl||1)>=5&&c===2) burst(H.x,0.4,H.z,0xfff0c0,reach,0.22); let hits=0; const base=effDmg(H.weapon)*(1+H.str*0.06)*T.atkMul[c]*(H.buffsActive.courage?1.2:1); const wl=H.weapon.lvl||1; let chained=false; const emp=empowered;
   const tryHit=(e)=>{ const dx=e.x-H.x, dz=e.z-H.z, d=Math.hypot(dx,dz); if(d>reach+e.r) return; const ang=Math.acos(clamp((dx*H.aimX+dz*H.aimZ)/(d||1),-1,1)); if(ang>arc&&d>e.r+0.3) return;
-    const crit=emp||Math.random()<critCh(); const amt=base*(crit?1.8:1)*(emp?1.6:1)*(0.9+Math.random()*0.2); lastHit={amt,emp}; if(emp){ empowered=false; burst(e.x,1,e.z,0x9ff6ff,1.0,0.25); } damageEnemy(e,amt,dx/(d||1),dz/(d||1),T.atkKB[c],crit,c===2?'combo2':'hit'); hits++; weaponFx(e,base,wl,chained); if(wl>=10) chained=true; };
+    const crit=emp||Math.random()<critCh(); const amt=base*(crit?1.8:1)*(emp?1.6:1)*(0.9+Math.random()*0.2); lastHit={amt,emp}; if(emp){ empowered=false; burst(e.x,1,e.z,0x9ff6ff,0.6,0.2); } damageEnemy(e,amt,dx/(d||1),dz/(d||1),T.atkKB[c],crit,c===2?'combo2':'hit'); hits++; weaponFx(e,base,wl,chained); if(wl>=10) chained=true; };
   for(const e of enemies) if(!e.dead) tryHit(e); if(boss&&!boss.dead&&boss.active) tryHit(boss);
   for(const cr of crates){ if(cr.dead) continue; const dx=cr.x-H.x, dz=cr.z-H.z, d=Math.hypot(dx,dz); if(d<reach+0.5) openCrate(cr); }
   for(const pr of props){ if(pr.dead) continue; const dx=pr.x-H.x, dz=pr.z-H.z, d=Math.hypot(dx,dz); if(d<reach+pr.r) breakProp(pr); }
@@ -403,7 +404,7 @@ function explode(x,z){ Audio.play('bomb'); addShake(0.5); hitstop=Math.max(hitst
 // Perfect dodge: rolling through an attack within the first ~0.22 s of the roll (i.e. a late roll) = brief slow-mo + an empowered next hit.
 let slowMo=0, empowered=false, perfectN=0, lastHit=null;
 function perfectDodge(){ if(H.perfect) return; H.perfect=true; aud(0.8); achieve('dodge'); if(Math.random()<0.3) host('dodge');
-  if(H.st==='dodge'&&H.dodgeT<=0.22){ perfectN++; slowMo=0.55; empowered=true; dmgNum(H.x,2.5,H.z,'PERFECT!','crit'); burst(H.x,1,H.z,0x9ff6ff,1.2,0.3); addShake(0.2); Audio.play('levelup'); buzz([20,30,60]); toast('PERFECT DODGE — next hit empowered',1.6); document.body.classList.add('slowmo'); setTimeout(()=>document.body.classList.remove('slowmo'),550); }
+  if(H.st==='dodge'&&H.dodgeT<=0.22){ perfectN++; slowMo=0.55; empowered=true; dmgNum(H.x,2.5,H.z,'PERFECT!','crit'); burst(H.x,1,H.z,0x9ff6ff,0.7,0.25); addShake(0.2); Audio.play('levelup'); buzz([20,30,60]); toast('PERFECT DODGE — next hit empowered',1.6); document.body.classList.add('slowmo'); setTimeout(()=>document.body.classList.remove('slowmo'),550); }
   else dmgNum(H.x,2.3,H.z,'DODGE!','style'); }
 function simEnemy(e,dt){ const S=e.S; const dx=H.x-e.x, dz=H.z-e.z, d=Math.hypot(dx,dz); const pd=flow[Math.floor(e.z)*N+Math.floor(e.x)];
   if(!e.awake){ if(pd<11&&d<12) { e.awake=true; e.st='chase'; } }
@@ -603,7 +604,7 @@ function descend(){ if(fadeCb) return; Audio.play('stairs');
   if(floorN<LAST_FLOOR){ const nx=floorN+1; fadeTo(()=>{ if(nx===2) achieve('floor2'); if(SKIPSAFE) buildLevel(nx); else buildSafe(nx,true); nearStairsSaid=false; }); }
   else finishWin(); }
 const LAST_FLOOR=10; // season: floors 1-10, victory after the Ember Prelate
-function newRun(){ runSeed=TEST&&Q.get('seed')?+Q.get('seed'):(Math.random()*1e6)|0; Object.assign(H,{hp:100,maxHp:100,en:100,lvl:1,xp:0,pts:0,str:0,dex:0,con:0,potions:3,gold:0,bag:[],trinket:null,weapon:{name:'Trusty Saw-Pipe',kind:'weapon',rarity:'common',val:12,lvl:1},armor:{name:'Hazard Vest',kind:'armor',rarity:'common',val:6},heal:0,iframe:0,hurtT:0,
+function newRun(){ runSeed=TEST&&Q.get('seed')?+Q.get('seed'):(Math.random()*1e6)|0; Object.assign(H,{hp:100,trophies:{},maxHp:100,en:100,lvl:1,xp:0,pts:0,str:0,dex:0,con:0,potions:3,gold:0,bag:[],trinket:null,weapon:{name:'Trusty Saw-Pipe',kind:'weapon',rarity:'common',val:12,lvl:1},armor:{name:'Hazard Vest',kind:'armor',rarity:'common',val:6},heal:0,iframe:0,hurtT:0,
     mats:{scrap:0,bone:0,cloth:0,gear:0,core:0},bombs:3,bombMax:3,potMax:3,turrets:0,upg:{},stash:[],buffs:{},buffsActive:{},st:'free'});
   Object.assign(stats,{kills:0,dmg:0,time:0,crates:0,floorsCleared:0}); got.clear(); audV=3; nearStairsSaid=false; applyUpgrades(); recalc(); H.hp=H.maxHp;
   stairSceneShown=false; bossSceneShown={}; wonSceneDone=false;
@@ -788,7 +789,7 @@ function perfStats(n=600){ const k=Math.min(n,perf.fn,perf.frames.length); const
 const BAG_MAX=16, SAVE_KEY='remnant.save.v1';
 const effDmg=it=>it?it.val*(1+WEAPON.dmgPer*((it.lvl||1)-1)):0;
 const armorVal=()=>(H.armor?H.armor.val:0)+4*(H.upg.plating||0)+(H.buffsActive.wax?8:0);
-const cleanItem=it=>it?{kind:it.kind,rarity:it.rarity,name:it.name,val:it.val,lvl:it.lvl||1,aff:(it.aff||[]).map(a=>({k:a.k,v:a.v}))}:null;
+const cleanItem=it=>it?{kind:it.kind,rarity:it.rarity,name:it.name,val:it.val,lvl:it.lvl||1,aff:(it.aff||[]).map(a=>({k:a.k,v:a.v})),...(it.unique?{unique:it.unique}:{})}:null;
 const gearScore=it=>it?(it.kind==='weapon'?effDmg(it):it.val)*(1+0.08*((it.aff&&it.aff.length)||0)):0;
 const itemLabel=it=>it.name+(it.kind==='weapon'?' · Lv'+(it.lvl||1):'');
 const statTxt=it=>RAR_NAME[it.rarity]+' · '+(it.kind==='weapon'?Math.round(effDmg(it))+' dmg':it.kind==='armor'?it.val+' armor':it.val+'% crit')+affTxt(it);
@@ -802,6 +803,19 @@ function rollAffixes(rar,R=Math.random){ const keys=Object.keys(AFFIX), out=[]; 
 const affTxt=it=>(it&&it.aff&&it.aff.length)?' · '+it.aff.map(a=>AFFIX[a.k]?AFFIX[a.k].fmt(a.v):'').join(' · '):'';
 function affSum(k){ let s=0; for(const it of [H.weapon,H.armor,H.trinket]) if(it&&it.aff) for(const a of it.aff) if(a.k===k) s+=a.v; return s; }
 let wpnRerolls=0;
+// Boss trophies: every boss drops one; Ossian Fell forges each into a unique Relic with signature affixes.
+const TROPHY={
+  warden:{name:"Warden's Keyring",forge:{kind:'weapon',name:"Jailer's Keyring Flail",mul:1.15,aff:[{k:'fury',v:12},{k:'crit',v:5}]}},
+  cantor:{name:"Cantor's Hymnal",forge:{kind:'trinket',name:'Hymn of the Last Verse',mul:1.2,aff:[{k:'leech',v:4},{k:'vigor',v:25}]}},
+  smelter:{name:"Smelter's Heart",forge:{kind:'armor',name:'Slagforged Cuirass',mul:1.2,aff:[{k:'ward',v:10},{k:'vigor',v:30}]}},
+  king:{name:'Hollow Crown Shard',forge:{kind:'weapon',name:'Crownbreaker',mul:1.25,aff:[{k:'fury',v:16},{k:'leech',v:3},{k:'crit',v:6}]}},
+  briar:{name:'Matron Thorn',forge:{kind:'trinket',name:'Thorn of the Matron',mul:1.25,aff:[{k:'crit',v:8},{k:'fury',v:10}]}},
+  rime:{name:'Rimefang Fang',forge:{kind:'weapon',name:'Fang of the Frozen Nave',mul:1.3,aff:[{k:'crit',v:9},{k:'fury',v:14}]}},
+  astro:{name:'Starless Lens',forge:{kind:'armor',name:'Orrery Mantle',mul:1.3,aff:[{k:'ward',v:12},{k:'greed',v:25},{k:'vigor',v:30}]}},
+  archivist:{name:'Drowned Folio',forge:{kind:'trinket',name:'Folio of Tides',mul:1.35,aff:[{k:'leech',v:5},{k:'greed',v:30},{k:'crit',v:6}]}},
+  prelate:{name:'Ember Reliquary',forge:{kind:'weapon',name:'Tithe of Embers',mul:1.4,aff:[{k:'fury',v:20},{k:'crit',v:8},{k:'leech',v:4}]}},
+};
+function forgeUnique(k){ const F=TROPHY[k].forge, base=F.kind==='weapon'?(10+depth*4):F.kind==='armor'?(6+depth*4):4; return {kind:F.kind,rarity:'legendary',name:F.name,val:Math.round(base*RMUL.legendary*F.mul),lvl:1,aff:F.aff.map(a=>({...a})),unique:k}; }
 function temperWeapon(w,nx){ w.val=Math.round(w.val*RMUL[nx]/RMUL[w.rarity]); w.rarity=nx; if(!w.aff) w.aff=[]; const extra=rollAffixes(nx).find(a=>!w.aff.some(b=>b.k===a.k)); if(extra) w.aff.push(extra); recalc(); }
 function makeGear(kind,rar){ const base=kind==='weapon'?(10+depth*4):kind==='armor'?(6+depth*4):4; return {kind,rarity:rar,name:itemName(kind,rar,Math.random),val:Math.round(base*RMUL[rar]*(0.9+Math.random()*0.25)),lvl:1,aff:rollAffixes(rar)}; }
 function applyUpgrades(){ const U=H.upg; H.potMax=[3,5,7][U.pouch||0]; H.bombMax=[3,5,7][U.bombs||0]; H.potions=Math.min(H.potions,H.potMax); lamp.distance=LAMP0.d*(1+0.25*(U.lantern||0)); lamp.intensity=LAMP0.i*(1+0.18*(U.lantern||0)); }
@@ -899,10 +913,11 @@ function stationRows(){ const rows=[]; const T0=stTab;
       else if(s.type==='buff'){ const B=BUFFS[s.id], p=Math.round(B.base*dmul()); rows.push({name:B.name,desc:B.desc,price:p,cls:'rare',btn:H.buffs[s.id]?'OWNED':'BUY',ok:H.gold>=p&&!H.buffs[s.id],fn:()=>{ H.gold-=p; H.buffs[s.id]=true; s.sold=true; bought(); }}); } }
     const rc=Math.round(12*dmul()*Math.pow(1.6,shopRerolls)); rows.push({name:'↻ Reroll the stock',desc:'Ossian checks the back. The back is a hole.',price:rc,cls:'',btn:'REROLL',ok:H.gold>=rc,fn:()=>{ H.gold-=rc; shopRerolls++; genShop(); stLine=pick(MERCHANT.reroll); Audio.play('crate'); }}); 
     // gold sink: re-roll your weapon's affixes / raise its rarity tier
-    { const w=H.weapon; if(w){ if(!w.aff) w.aff=[];
+    { const sink=[]; for(const k in (H.trophies||{})){ if(!(H.trophies[k]>0)||!TROPHY[k]) continue; const it=forgeUnique(k), fp=Math.round(80*dmul()), cur=H[it.kind]; sink.push({name:'⚒ Forge: '+it.name,desc:'Uses '+TROPHY[k].name+' ×1 (have '+H.trophies[k]+') · '+it.kind.toUpperCase()+' · '+statTxt(it)+(cur?' (yours: '+statTxt(cur)+')':''),price:fp,cls:'legendary',btn:'FORGE',ok:H.gold>=fp&&(!cur||H.bag.length<BAG_MAX),fn:()=>{ H.gold-=fp; H.trophies[k]--; if(cur) stow(cur); H[it.kind]=cleanItem(it); recalc(); bought(); toast('FORGED '+it.name.toUpperCase(),2); }}); }
+      const w=H.weapon; if(w){ if(!w.aff) w.aff=[];
       const NEXT={common:'rare',rare:'epic',epic:'legendary'}, nx=NEXT[w.rarity];
-      if(nx){ const tp=Math.round({common:60,rare:140,epic:320}[w.rarity]*dmul()); rows.push({name:'⬆ Temper your weapon → '+RAR_NAME[nx],desc:'Ossian hammers it until it agrees. Raises rarity, damage and adds an affix.',price:tp,cls:nx,btn:'TEMPER',ok:H.gold>=tp,fn:()=>{ H.gold-=tp; temperWeapon(w,nx); bought(); toast('WEAPON TEMPERED → '+RAR_NAME[nx],1.8); }}); }
-      if(w.aff.length){ const rp=Math.round(35*dmul()*(1+0.5*wpnRerolls)); rows.push({name:'↻ Re-roll weapon affixes',desc:'Now: '+(affTxt(w).slice(3)||'none'),price:rp,cls:w.rarity,btn:'RE-ROLL',ok:H.gold>=rp,fn:()=>{ H.gold-=rp; wpnRerolls++; w.aff=rollAffixes(w.rarity); recalc(); bought(); toast('NEW AFFIXES: '+affTxt(w).slice(3),2.2); }}); } } }
+      if(nx){ const tp=Math.round({common:60,rare:140,epic:320}[w.rarity]*dmul()); sink.push({name:'⬆ Temper your weapon → '+RAR_NAME[nx],desc:'Ossian hammers it until it agrees. Raises rarity, damage and adds an affix.',price:tp,cls:nx,btn:'TEMPER',ok:H.gold>=tp,fn:()=>{ H.gold-=tp; temperWeapon(w,nx); bought(); toast('WEAPON TEMPERED → '+RAR_NAME[nx],1.8); }}); }
+      if(w.aff.length){ const rp=Math.round(35*dmul()*(1+0.5*wpnRerolls)); sink.push({name:'↻ Re-roll weapon affixes',desc:'Now: '+(affTxt(w).slice(3)||'none'),price:rp,cls:w.rarity,btn:'RE-ROLL',ok:H.gold>=rp,fn:()=>{ H.gold-=rp; wpnRerolls++; w.aff=rollAffixes(w.rarity); recalc(); bought(); toast('NEW AFFIXES: '+affTxt(w).slice(3),2.2); }}); } } rows.splice(0,0,...sink); /* placed first so they are reachable on phones without scrolling */ }
   }
   if(stId==='shop'&&T0===1){ if(!H.bag.length) rows.push({name:'Your bag is empty',desc:'Spare gear you find is stowed here so you can sell it.',btn:'',ok:false,cls:''});
     H.bag.forEach((it,i)=>{ const p=sellValue(it); rows.push({name:itemLabel(it),desc:it.kind.toUpperCase()+' · '+statTxt(it),price:'+'+p,cls:it.rarity,btn:'SELL',ok:true,fn:()=>{ H.bag.splice(i,1); H.gold+=p; stLine=pick(MERCHANT.sell); Audio.play('gold'); }}); }); }
@@ -933,13 +948,13 @@ function stationKey(c){ if(c==='Escape'||c==='Pad1'||c==='KeyE'||c==='Interact'|
 $('station').addEventListener('click',e=>{ const t=e.target.closest&&e.target.closest('[data-tab],[data-act],[data-act2],.srow'); if(!t||state!=='station') return; if(t.dataset.tab!==undefined){ stTab=+t.dataset.tab; stSel=0; renderStation(); Audio.play('ui'); return; }
   if(t.dataset.act!==undefined){ stSel=+t.dataset.act; stationAct(stSel); return; } if(t.dataset.act2!==undefined){ stSel=+t.dataset.act2; stationAct(stSel,true); return; } if(t.dataset.i!==undefined){ stSel=+t.dataset.i; renderStation(); } });
 // ---- save / load ----
-function saveGame(){ try{ const s={v:1,depth,runSeed,t:Date.now(),H:{maxHp:H.maxHp,lvl:H.lvl,xp:H.xp,pts:H.pts,str:H.str,dex:H.dex,con:H.con,potions:H.potions,bombs:H.bombs,gold:H.gold,mats:{...H.mats},weapon:cleanItem(H.weapon),armor:cleanItem(H.armor),trinket:cleanItem(H.trinket),bag:H.bag.map(cleanItem),stash:H.stash.map(cleanItem),upg:{...H.upg},turrets:H.turrets,buffs:{...H.buffs}},stats:{...stats},got:[...got]};
+function saveGame(){ try{ const s={v:1,depth,runSeed,t:Date.now(),H:{maxHp:H.maxHp,lvl:H.lvl,xp:H.xp,pts:H.pts,str:H.str,dex:H.dex,con:H.con,potions:H.potions,bombs:H.bombs,gold:H.gold,mats:{...H.mats},weapon:cleanItem(H.weapon),armor:cleanItem(H.armor),trinket:cleanItem(H.trinket),bag:H.bag.map(cleanItem),stash:H.stash.map(cleanItem),upg:{...H.upg},turrets:H.turrets,buffs:{...H.buffs},trophies:{...(H.trophies||{})}},stats:{...stats},got:[...got]};
   localStorage.setItem(SAVE_KEY,JSON.stringify(s)); return true; }catch(e){ return false; } }
 function loadSave(){ try{ const s=JSON.parse(localStorage.getItem(SAVE_KEY)||'null'); if(!s||s.v!==1||!s.H||!(s.depth>=1)) return null; return s; }catch(e){ return null; } }
-function applySave(s){ const h=s.H, num=(v,d)=>isFinite(v)?+v:d, item=it=>it&&it.kind&&it.name?{kind:it.kind,rarity:RMUL[it.rarity]?it.rarity:'common',name:String(it.name),val:num(it.val,1),lvl:clamp(num(it.lvl,1)|0,1,10)}:null;
+function applySave(s){ const h=s.H, num=(v,d)=>isFinite(v)?+v:d, item=it=>it&&it.kind&&it.name?{kind:it.kind,rarity:RMUL[it.rarity]?it.rarity:'common',name:String(it.name),val:num(it.val,1),lvl:clamp(num(it.lvl,1)|0,1,10),aff:Array.isArray(it.aff)?it.aff.filter(a=>a&&AFFIX[a.k]&&isFinite(a.v)).slice(0,4).map(a=>({k:a.k,v:+a.v})):[],...(it.unique?{unique:String(it.unique)}:{})}:null;
   depth=Math.max(1,s.depth|0); runSeed=num(s.runSeed,1);
   Object.assign(H,{lvl:num(h.lvl,1),xp:num(h.xp,0),pts:num(h.pts,0),str:num(h.str,0),dex:num(h.dex,0),con:num(h.con,0),potions:num(h.potions,3),bombs:num(h.bombs,3),gold:num(h.gold,0),mats:{scrap:0,bone:0,cloth:0,gear:0,core:0},weapon:item(h.weapon)||{name:'Trusty Saw-Pipe',kind:'weapon',rarity:'common',val:12,lvl:1},armor:item(h.armor),trinket:item(h.trinket),bag:(h.bag||[]).map(item).filter(Boolean).slice(0,BAG_MAX),stash:(h.stash||[]).map(item).filter(Boolean).slice(0,24),upg:{},turrets:clamp(num(h.turrets,0),0,3),buffs:{},buffsActive:{},heal:0,iframe:0,hurtT:0,st:'free'});
-  for(const m of MAT_IDS) H.mats[m]=Math.max(0,num(h.mats&&h.mats[m],0)|0); for(const k of BUILD_IDS.concat(['turretBuilt'])) if(h.upg&&isFinite(h.upg[k])) H.upg[k]=h.upg[k]|0; for(const k in BUFFS) if(h.buffs&&h.buffs[k]) H.buffs[k]=true;
+  for(const m of MAT_IDS) H.mats[m]=Math.max(0,num(h.mats&&h.mats[m],0)|0); for(const k of BUILD_IDS.concat(['turretBuilt'])) if(h.upg&&isFinite(h.upg[k])) H.upg[k]=h.upg[k]|0; for(const k in BUFFS) if(h.buffs&&h.buffs[k]) H.buffs[k]=true; H.trophies={}; for(const k in TROPHY) if(h.trophies&&h.trophies[k]>0) H.trophies[k]=Math.min(99,h.trophies[k]|0);
   Object.assign(stats,s.stats||{}); got.clear(); for(const g of (s.got||[])) got.add(g); applyUpgrades(); recalc(); H.hp=H.maxHp; H.en=H.maxEn; }
 let newConfirmT=-99;
 function refreshTitle(){ const s=loadSave(); const c=$('t-cont'), n=$('t-new'), i=$('t-save'); if(!c) return; c.style.display=s?'':'none'; i.textContent=s?'SAVED · FLOOR '+s.depth+' AHEAD · LV '+s.H.lvl+' · '+s.H.gold+' GOLD':''; n.textContent=s&&clock-newConfirmT<3?'ERASE SAVE? PRESS AGAIN':(s?'NEW RUN':'ENTER THE DUNGEON'); const r=$('d-retry'); if(r) r.style.display=s?'':'none'; }
@@ -951,7 +966,7 @@ if(SKIPSAFE) buildLevel(1); else buildSafe(1,false); el.title.classList.add('sho
 // test / debug API (used by the headless test; harmless in normal play)
 // switch the music the moment a level is built (don't wait for the next frame)
 { const _bl=buildLevel, _bs=buildSafe; buildLevel=function(...a){ const r=_bl(...a); try{ Audio.setMode(audioMode()); }catch(e){} return r; }; buildSafe=function(...a){ const r=_bs(...a); try{ Audio.setMode(audioMode()); }catch(e){} return r; }; }
-window.__game={ get minimap(){ return Minimap.info(); }, get streak(){ return streak; }, get streakMul(){ return streakMul(); }, killEnemy:(e)=>killEnemy(e,'hit'), get empowered(){ return empowered; }, get slowMo(){ return slowMo; }, get perfectN(){ return perfectN; }, get lastHit(){ return lastHit; }, perfectDodge:()=>perfectDodge(), makeGear:(k,r)=>makeGear(k,r), affSum:(k)=>affSum(k), statTxt:(it)=>statTxt(it), cleanItem:(it)=>cleanItem(it), recalc:()=>recalc(), damageEnemy:(e,a)=>damageEnemy(e,a,0,0,0,false,'hero'), get camDbg(){ return [+cam.dist.toFixed(1),+(cam.bf||0).toFixed(2),cam.zoomT,boss&&boss.kind,boss&&boss.active,cam.tx,cam.tz]; }, get scene(){ return scene; }, get rdr(){ return renderer; }, get cam3(){ return camera; }, get slowT(){ return slowT; }, get speedScale(){ return slowT>0?0.55:1; }, get drawCalls(){ return perf.calls; }, get hazards(){ return hazards.filter(h=>!h.done).length; }, get bossSt(){ return boss?{kind:boss.kind,st:boss.st,phase2:boss.phase2,hp:boss.hp,max:boss.max,active:boss.active,dead:boss.dead}:null; }, get bossPos(){ return boss?{x:boss.x,z:boss.z,dir:L.pit.dir}:null; }, get traps(){ return W&&W.traps||[]; }, get Lrooms(){ return L.rooms; }, devFloor:(n)=>{ NEWF=true; buildLevel(n); }, toast:(s,t)=>toast(s,t), fireAch:(id)=>{ achQ.push(ACH[id]); }, Audio, audioMode, get scene(){return scene;}, toScreen:(x,y,z)=>{ const v=new THREE.Vector3(x,y,z).project(camera); return [(v.x+1)/2*innerWidth,(1-v.y)/2*innerHeight]; }, get stRows(){return stRows.map(r=>({name:r.name,btn:r.btn,ok:!!r.ok}));}, get stState(){return [stId,stTab];}, get H(){return H;}, get P(){return P;}, get state(){return state;}, get enemies(){return enemies;}, get boss(){return boss;}, get L(){return L;}, get floor(){return floorN;}, get perf(){return perf;}, perfStats, T, cam,
+window.__game={ get minimap(){ return Minimap.info(); }, get trophies(){ return H.trophies||{}; }, forgeUnique:(k)=>forgeUnique(k), get streak(){ return streak; }, get streakMul(){ return streakMul(); }, killEnemy:(e)=>killEnemy(e,'hit'), get empowered(){ return empowered; }, get slowMo(){ return slowMo; }, get perfectN(){ return perfectN; }, get lastHit(){ return lastHit; }, perfectDodge:()=>perfectDodge(), makeGear:(k,r)=>makeGear(k,r), affSum:(k)=>affSum(k), statTxt:(it)=>statTxt(it), cleanItem:(it)=>cleanItem(it), recalc:()=>recalc(), damageEnemy:(e,a)=>damageEnemy(e,a,0,0,0,false,'hero'), get camDbg(){ return [+cam.dist.toFixed(1),+(cam.bf||0).toFixed(2),cam.zoomT,boss&&boss.kind,boss&&boss.active,cam.tx,cam.tz]; }, get scene(){ return scene; }, get rdr(){ return renderer; }, get cam3(){ return camera; }, get slowT(){ return slowT; }, get speedScale(){ return slowT>0?0.55:1; }, get drawCalls(){ return perf.calls; }, get hazards(){ return hazards.filter(h=>!h.done).length; }, get bossSt(){ return boss?{kind:boss.kind,st:boss.st,phase2:boss.phase2,hp:boss.hp,max:boss.max,active:boss.active,dead:boss.dead}:null; }, get bossPos(){ return boss?{x:boss.x,z:boss.z,dir:L.pit.dir}:null; }, get traps(){ return W&&W.traps||[]; }, get Lrooms(){ return L.rooms; }, devFloor:(n)=>{ NEWF=true; buildLevel(n); }, toast:(s,t)=>toast(s,t), fireAch:(id)=>{ achQ.push(ACH[id]); }, Audio, audioMode, get scene(){return scene;}, toScreen:(x,y,z)=>{ const v=new THREE.Vector3(x,y,z).project(camera); return [(v.x+1)/2*innerWidth,(1-v.y)/2*innerHeight]; }, get stRows(){return stRows.map(r=>({name:r.name,btn:r.btn,ok:!!r.ok}));}, get stState(){return [stId,stTab];}, get H(){return H;}, get P(){return P;}, get state(){return state;}, get enemies(){return enemies;}, get boss(){return boss;}, get L(){return L;}, get floor(){return floorN;}, get perf(){return perf;}, perfStats, T, cam,
   touch:TOUCH, get pxScale(){return pxScale;}, start:()=>{ if(loadSave()) continueRun(); else newRun(); }, get inSafe(){return inSafe;}, get depth(){return depth;}, get FR(){return FR;}, get nearStation(){return nearStation;}, get stats(){return stats;}, get matDrops(){return matDrops;}, get props(){return props;}, get caches(){return caches;}, get shop(){return shopStock;}, openStation:(id)=>openStation(id), stationAct:(i)=>stationAct(i), stationTab:(t)=>{ stTab=t; stSel=0; renderStation(); }, buildSafe:(d)=>buildSafe(d,true), buildLevel:(n)=>buildLevel(n), save:()=>saveGame(), loadSave:()=>loadSave(), newRun:()=>newRun(), continueRun:()=>continueRun(), dropMat:(id,n)=>dropMat(H.x+0.8,H.z+0.3,id,n), breakNearestProp:()=>{ let b=null,bd=1e9; for(const p of props){ if(p.dead) continue; const d=Math.hypot(p.x-H.x,p.z-H.z); if(d<bd){bd=d;b=p;} } return b?{x:b.x,z:b.z,kind:b.kind}:null; }, effDmg:()=>effDmg(H.weapon), deploy:()=>deployTurret(), setMove:(x,y)=>{ testMove=x===null?null:[x,y]; }, press:(c)=>edge.push(c), teleport:dbgTeleport, xp:(v)=>gainXP(v), god:(v)=>{H.god=v;}, spawn:(type,x,z)=>spawnEnemy(type,x,z,{hp:1,dmg:1,xp:1}),
   killBoss:()=>{ if(boss&&!boss.dead){ activateBoss(); damageEnemy(boss,boss.hp+1,0,1,0,false,'dbg'); } }, descend, aud:(k)=>aud(k), solid, closeLevel, openLevel, resetPerf:()=>{ perf.fn=0; perf.fi=0; perf.maxSteps=0; perf.simAcc=0; perf.stepAcc=0; perf.renderAcc=0; perf.rn=0; }, hurt:(v)=>{ H.iframe=0; hurtHero(v,H.x+1,H.z); }, cpu:()=>({simMsPerStep:perf.simAcc/Math.max(1,perf.stepAcc),renderCpuMsPerFrame:perf.renderAcc/Math.max(1,perf.rn),steps:perf.stepAcc,frames:perf.rn}) };
 window.__ready=true;

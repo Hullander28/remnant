@@ -296,4 +296,7 @@ body.slowmo #game, body.slowmo canvas#c{filter:saturate(.6) brightness(1.08) hue
 #streak.bump{animation:stbump .25s ease-out}
 @keyframes stbump{0%{transform:scale(1.18)}100%{transform:scale(1)}}
 body.touch #streak{font-size:10px;top:calc(34px + env(safe-area-inset-top))}
-body #achv.show ~ #streak, body.cutscene #streak, body:has(#pause.show) #streak{visibility:hidden}
+body.cutscene #streak, body:has(#pause.show) #streak{visibility:hidden}
+/* when a broadcast notification holds the top-left slot, the streak tucks underneath it instead of vanishing */
+body:has(#achv.show) #streak{top:calc(122px + env(safe-area-inset-top))}
+#streak{transition:opacity .25s,top .2s}
