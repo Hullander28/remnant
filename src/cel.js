@@ -1,8 +1,8 @@
 // C3 in-game cel look, ported from artlab/lab.js (look=C3). Clean render (look A) + cel shading, thick outlines, geometry upgrades.
 import * as THREE from 'three';
 import { mergeGeometries } from '../vendor/addons/utils/BufferGeometryUtils.js';
-import { TEX } from '../lib/textures.js?v=20261213e';
-import * as C from '../lib/chars.js?v=20261213e';
+import { TEX } from '../lib/textures.js?v=20261213g';
+import * as C from '../lib/chars.js?v=20261213g';
 const PI=Math.PI; const C3=true, C2=true, CEL=true; const RAW={};
 const Q=new URLSearchParams(location.search);
 let SCARF=[];

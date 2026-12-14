@@ -17,7 +17,7 @@ export const HOST={
   death:["And they're down! Don't worry, folks, we have plenty more where that came from. Like, a warehouse.","That was a lot of effort for a very short episode. Thanks for playing, I guess.","We'll be naming a hallway after you. A small one. With a puddle.","The audience would like a refund. The audience is not getting a refund."],
   sealed:["The stairwell sealed. You're décor now. Tasteful, though.","Time's up! Floor's closed. Please remain where you are forever."],
   stairsSealed:["The stairwell is sealed while the Warden breathes. Well, 'breathes.' Do something about that."],
-  seasonDone:["The last star is out and the Astronomer is off the air! Eight floors, one champion. That's the season, folks. Same dungeon, next season. Probably."],
+  seasonDone:["The Ember Prelate's plate is empty and the cathedral is ash! Ten floors, one champion. That's the season, folks. Same dungeon, next season. Probably."],
   floor2Done:["You made it to the bottom of Floor Two! That's where our budget ran out. Stay tuned for Floor Three."],
   dodge:["Rolled right through it! The insurance adjuster is weeping with joy."],
 };
@@ -46,17 +46,20 @@ export function itemName(kind,rar,R){ const p=a=>a[(R()*a.length)|0]; return p(P
 //  pack = enemies per room multiplier · elite = chance an enemy is an elite · timer = seconds before the stairwell seals
 //  odds = item rarity weights [common, rare, epic, legendary] · mats = material drop weights · drop = material drop chance per kill
 // Dec 13 difficulty bump (+15-20%): hp/dmg up, denser packs, more elites, slightly faster enemies (lower atk), boss = boss HP+damage multiplier, bossCd = boss gap between attacks (lower = shorter gaps; telegraph wind-ups unchanged)
+// Dec 14: +15% difficulty incl. bosses (boss 1.265 -> 1.455, floor 1 Warden 1.366; hp/dmg x1.15, pack/elite x1.07; floor 1 only +8%/+4%) and gold drops x0.8 (Steven: grind a little).
 export const FLOORS=[
-  {floor:1, hp:0.78, dmg:0.72, atk:1.24, pack:0.70, elite:0.02, boss:1.15, bossCd:0.88, timer:1200, xp:1.0, gold:1.0, drop:0.55, odds:[72,23,4.4,0.6], mats:{scrap:40,bone:34,cloth:22,gear:4,core:0.6}},
-  {floor:2, hp:1.21, dmg:1.10, atk:1.05, pack:0.98, elite:0.07, boss:1.15, bossCd:0.88, timer:1110, xp:1.4, gold:1.3, drop:0.6,  odds:[58,30,9.5,2.5], mats:{scrap:34,bone:30,cloth:20,gear:13,core:2.5}},
-  {floor:3, hp:1.68, dmg:1.45, atk:0.94, pack:1.15, elite:0.13, boss:1.15, bossCd:0.88, timer:1050, xp:1.8, gold:1.7, drop:0.65, odds:[45,34,15,6],    mats:{scrap:28,bone:26,cloth:19,gear:20,core:5}},
-  {floor:4, hp:2.20, dmg:1.80, atk:0.87, pack:1.30, elite:0.18, boss:1.15, bossCd:0.88, timer:990,  xp:2.3, gold:2.2, drop:0.7,  odds:[34,36,21,9],    mats:{scrap:24,bone:22,cloth:18,gear:24,core:8}},
-  {floor:5, hp:2.78, dmg:2.15, atk:0.80, pack:1.45, elite:0.23, boss:1.15, bossCd:0.88, timer:930,  xp:2.9, gold:2.8, drop:0.75, odds:[25,36,26,13],   mats:{scrap:20,bone:20,cloth:16,gear:28,core:12}},
-  {floor:6, hp:3.20, dmg:2.45, atk:0.76, pack:1.52, elite:0.26, boss:1.15, bossCd:0.88, timer:890, xp:3.5, gold:3.4, drop:0.78, odds:[18,34,30,18],   mats:{scrap:17,bone:18,cloth:14,gear:30,core:16}},
-  {floor:7, hp:3.65, dmg:2.75, atk:0.73, pack:1.58, elite:0.29, boss:1.15, bossCd:0.88, timer:860, xp:4.1, gold:4.0, drop:0.80, odds:[12,32,34,22],   mats:{scrap:15,bone:16,cloth:12,gear:32,core:20}},
-  {floor:8, hp:4.10, dmg:3.05, atk:0.70, pack:1.64, elite:0.32, boss:1.15, bossCd:0.88, timer:830, xp:4.8, gold:4.6, drop:0.82, odds:[8,28,36,28],    mats:{scrap:13,bone:14,cloth:10,gear:34,core:25}}];
+  {floor:1, hp:0.84, dmg:0.78, atk:1.24, pack:0.73, elite:0.021, boss:1.366, bossCd:0.80, timer:1350, xp:1.0, gold:0.80, drop:0.55, odds:[72,23,4.4,0.6], mats:{scrap:40,bone:34,cloth:22,gear:4,core:0.6}},
+  {floor:2, hp:1.39, dmg:1.26, atk:1.05, pack:1.05, elite:0.075, boss:1.455, bossCd:0.80, timer:1230, xp:1.4, gold:1.04, drop:0.6,  odds:[58,30,9.5,2.5], mats:{scrap:34,bone:30,cloth:20,gear:13,core:2.5}},
+  {floor:3, hp:1.93, dmg:1.67, atk:0.94, pack:1.23, elite:0.139, boss:1.455, bossCd:0.80, timer:1170, xp:1.8, gold:1.36, drop:0.65, odds:[45,34,15,6],    mats:{scrap:28,bone:26,cloth:19,gear:20,core:5}},
+  {floor:4, hp:2.53, dmg:2.07, atk:0.87, pack:1.39, elite:0.193, boss:1.455, bossCd:0.80, timer:1110,  xp:2.3, gold:1.76, drop:0.7,  odds:[34,36,21,9],    mats:{scrap:24,bone:22,cloth:18,gear:24,core:8}},
+  {floor:5, hp:3.20, dmg:2.47, atk:0.80, pack:1.55, elite:0.246, boss:1.455, bossCd:0.80, timer:1050,  xp:2.9, gold:2.24, drop:0.75, odds:[25,36,26,13],   mats:{scrap:20,bone:20,cloth:16,gear:28,core:12}},
+  {floor:6, hp:3.68, dmg:2.82, atk:0.76, pack:1.63, elite:0.278, boss:1.455, bossCd:0.80, timer:990, xp:3.5, gold:2.72, drop:0.78, odds:[18,34,30,18],   mats:{scrap:17,bone:18,cloth:14,gear:30,core:16}},
+  {floor:7, hp:4.20, dmg:3.16, atk:0.73, pack:1.69, elite:0.310, boss:1.455, bossCd:0.80, timer:960, xp:4.1, gold:3.20, drop:0.80, odds:[12,32,34,22],   mats:{scrap:15,bone:16,cloth:12,gear:32,core:20}},
+  {floor:8, hp:4.71, dmg:3.51, atk:0.70, pack:1.75, elite:0.342, boss:1.455, bossCd:0.80, timer:930, xp:4.8, gold:3.68, drop:0.82, odds:[8,28,36,28],    mats:{scrap:13,bone:14,cloth:10,gear:34,core:25}},
+  {floor:9, hp:5.23, dmg:3.85, atk:0.67, pack:1.82, elite:0.374, boss:1.455, bossCd:0.80, timer:900, xp:5.4, gold:4.16, drop:0.84, odds:[6,26,38,30],  mats:{scrap:11,bone:12,cloth:9,gear:36,core:30}},
+  {floor:10, hp:5.75, dmg:4.20, atk:0.64, pack:1.88, elite:0.407, boss:1.455, bossCd:0.80, timer:870, xp:6.1, gold:4.72, drop:0.86, odds:[4,24,38,34],  mats:{scrap:10,bone:10,cloth:8,gear:38,core:34}}];
 export function floorRow(n){ const i=Math.max(1,n|0); if(i<=FLOORS.length) return FLOORS[i-1]; const L=FLOORS[FLOORS.length-1], k=i-FLOORS.length;
-  return {...L,floor:i,hp:L.hp*Math.pow(1.22,k),dmg:L.dmg*Math.pow(1.15,k),pack:Math.min(1.7,L.pack+0.05*k),elite:Math.min(0.35,L.elite+0.03*k),timer:Math.max(780,L.timer-30*k),xp:L.xp*Math.pow(1.2,k),gold:L.gold*Math.pow(1.2,k)}; }
+  return {...L,floor:i,hp:L.hp*Math.pow(1.22,k),dmg:L.dmg*Math.pow(1.15,k),pack:Math.min(2.0,L.pack+0.05*k),elite:Math.min(0.45,L.elite+0.03*k),timer:Math.max(780,L.timer-30*k),xp:L.xp*Math.pow(1.2,k),gold:L.gold*Math.pow(1.2,k)}; }
 export const MATS={scrap:{name:'Scrap',css:'#b4bcc6',color:0x9aa3ad},bone:{name:'Bone',css:'#e8dcc0',color:0xe0d4b0},cloth:{name:'Cloth',css:'#c9876a',color:0xa8634a},gear:{name:'Gears',css:'#e0b04a',color:0xd9a93a},core:{name:'Glowing Core',css:'#6ff5e4',color:0x5ff0e0}};
 export const MAT_IDS=['scrap','bone','cloth','gear','core'];
 // workbench builds: each level lists its material cost; turret is a repeatable item
@@ -110,5 +113,13 @@ export const FLOORHOST={
   8:{start:["Floor Eight: the Starless Observatory. Every star on the chart went out. Let's find out why.","Welcome to the Observatory! The view is terrible. That's rather the point."],
      boss:["THE ASTRONOMER charts your doom! Mind the meteors and the pull!","THE ASTRONOMER has you in his lens. Move, champ!"],
      phase:["The Astronomer's chart is nearly complete! Faster meteors, wider novas!"],
-     dead:["The last star goes out... and yours doesn't! Stairwell's open.","The chart is burned! Take a bow. Stairwell's open."]}
+     dead:["The last star goes out... and yours doesn't! Stairwell's open.","The chart is burned! Take a bow. Stairwell's open."]},
+  9:{start:["Floor Nine: the Drowned Archive. Mind the puddles. They rise, and they don't let go.","Welcome to the Archive! Overdue books, underwater readers."],
+     boss:["THE DROWNED ARCHIVIST opens his tome! Dodge the pages, outrun the flood.","Silence in the library! THE DROWNED ARCHIVIST is reading your file."],
+     phase:["The Archivist's turning pages faster! Double slams, wider floods!"],
+     dead:["The Archivist is shelved for good! Stairwell's open.","Book closed! Stairwell's open, champ."]},
+  10:{start:["Floor Ten: the Ember Tithe. The cathedral's on fire and the collection plate is still coming round.","Welcome to the Tithe! Watch the rafters. They're not holding up the roof much longer."],
+     boss:["Rise for THE EMBER PRELATE! He collects in coals.","THE EMBER PRELATE takes the pulpit! Our finale, live and very hot."],
+     phase:["The Prelate spreads his wings! Here comes the dash. Burning puddles everywhere!"],
+     dead:["THE EMBER PRELATE FALLS! What a finale! The stairwell to glory is open!","The collection's over! Take the stairs, champ, you've earned it."]}
 };

@@ -1,11 +1,11 @@
 // Safe house: a hand-built room between floors (hearth, merchant stall, workbench, stash, bed, kennel, descend stairwell).
 import * as THREE from 'three';
-import { TEX, rng } from '../lib/textures.js?v=20261213e';
-import * as M from '../lib/models.js?v=20261213e';
-import { cmat, E, T, Te, Cn, Tor, RB, limb } from '../lib/chars.js?v=20261213e';
-import { N, CUT } from './dungeon.js?v=20261213e';
+import { TEX, rng } from '../lib/textures.js?v=20261213g';
+import * as M from '../lib/models.js?v=20261213g';
+import { cmat, E, T, Te, Cn, Tor, RB, limb } from '../lib/chars.js?v=20261213g';
+import { N, CUT } from './dungeon.js?v=20261213g';
 const PI=Math.PI;
-const RX=30, RZ=34, RW=18, RH=12; // room rect on the shared 84x84 grid
+const RX=30, RZ=34, RW=18, RH=12; // room rect on the shared dungeon grid
 export function safeLayout(){ const grid=new Uint8Array(N*N); for(let i=RX;i<RX+RW;i++) for(let j=RZ;j<RZ+RH;j++) grid[j*N+i]=1;
   const room={x:RX,z:RZ,w:RW,h:RH,cx:RX+RW/2,cz:RZ+RH/2,id:0};
   const pit={x0:RX+RW-4,z0:RZ+6,x1:RX+RW-1,z1:RZ+10}; for(let i=pit.x0;i<pit.x1;i++) for(let j=pit.z0;j<pit.z1;j++) grid[j*N+i]=2; pit.cx=(pit.x0+pit.x1)/2; pit.cz=(pit.z0+pit.z1)/2; pit.dir=1;

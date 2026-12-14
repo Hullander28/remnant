@@ -1,12 +1,14 @@
 // Procedural floor: rooms + 3-wide corridors on a 1-unit grid, built with the lookdev room kit.
 import * as THREE from 'three';
-import { TEX, rng } from '../lib/textures.js?v=20261213e';
-import * as M from '../lib/models.js?v=20261213e';
-import { decorate, mergeStatics } from './themes.js?v=20261213e';
-import { decorate2 } from './themes2.js?v=20261213e';
+import { TEX, rng } from '../lib/textures.js?v=20261213g';
+import * as M from '../lib/models.js?v=20261213g';
+import { decorate, mergeStatics } from './themes.js?v=20261213g';
+import { decorate2 } from './themes2.js?v=20261213g';
+import { decorate3 } from './themes3.js?v=20261213g';
 const PI=Math.PI;
 export const RARITY={common:0xe8e4da, rare:0x3f86ff, epic:0xb050ff, legendary:0xff8a1e};
-export const N=84;
+import { N } from './grid.js?v=20261213g';
+export { N };
 // Cutaway: walls/pillars between the camera and the hero dissolve (dithered) so the hero is never hidden.
 export const CUT={uHero:{value:new THREE.Vector3(0,1,0)}};
 function cutaway(m){ m.onBeforeCompile=sh=>{ sh.uniforms.uHero=CUT.uHero;
@@ -16,7 +18,7 @@ function cutaway(m){ m.onBeforeCompile=sh=>{ sh.uniforms.uHero=CUT.uHero;
 // grid values: 0 solid wall/void, 1 floor, 2 pit (stairwell), 3 blocked prop (pillar etc.)
 export function genLayout(seed,floor){
   const R=rng(seed); const grid=new Uint8Array(N*N); const rooms=[];
-  const want=floor===1?10:12;
+  const want=floor===1?12:15; // ~25% more area than the original 84-grid layout (boss arena unchanged)
   for(let i=0;i<900&&rooms.length<want;i++){
     const big=rooms.length===1; const w=big?16:9+(R()*7|0), h=big?15:9+(R()*7|0);
     const x=3+(R()*(N-w-6)|0), z=3+(R()*(N-h-6)|0);
@@ -100,7 +102,7 @@ export function buildFloor(scene,L,TH){
     if(!isStart&&!isStair){ const nc=R()<0.55?1:R()<0.5?2:0; for(let k=0;k<nc;k++){ const x=(r.x+1+R()*(r.w-2)|0)+0.5, z=(r.z+1+R()*(r.h-2)|0)+0.5; if(grid[(z|0)*N+(x|0)]!==1) continue; const q=R(); W.crates.push({x,z,rarity:q<0.55?'common':q<0.85?'rare':q<0.97?'epic':'legendary'}); }
       W.spawns.push(r); }
   }
-  if(TH) (TH.more?decorate2:decorate)(scene,L,W,TH,R,block);
+  if(TH) (TH.f3?decorate3:TH.more?decorate2:decorate)(scene,L,W,TH,R,block);
   // stairwell (pit with descending steps, runes, beam)
   const P=L.pit, sw=P.x1-P.x0, sd=P.z1-P.z0;
   for(let k=0;k<8;k++){ const top=-0.3*(k+1); const g=M.uvBox(M.B(sw,4,0.5),sw,4,0.5); M.add(scene,g,stone,[P.cx,top-2,P.z1-0.25-0.5*k]); }

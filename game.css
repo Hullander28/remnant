@@ -275,3 +275,9 @@ body.touch #achv.show + #toast-msg{top:calc(54px + env(safe-area-inset-top))}
 body.touch #toast-msg{max-width:min(178px,28vw);font-size:10px}
 }
 body #achv,body #toast-msg{box-sizing:border-box}
+
+/* mini map: small + faint, under the floor info (top right); position.top is set from #floor's bottom each update */
+#minimap{position:absolute;display:none;right:calc(14px + env(safe-area-inset-right));top:60px;width:118px;height:118px;opacity:.42;pointer-events:none;border-radius:6px;z-index:2}
+body.touch #minimap{right:calc(10px + env(safe-area-inset-right));width:84px;height:84px;opacity:.4}
+@media (max-height:420px){body.touch #minimap{width:72px;height:72px}}
+body.cutscene #minimap, body:has(#pause.show) #minimap{visibility:hidden}

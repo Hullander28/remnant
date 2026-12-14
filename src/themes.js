@@ -1,7 +1,8 @@
 // Floor 3-5 themes: palettes, lighting, room decor and traps.
 import * as THREE from 'three';
-import { TEX } from '../lib/textures.js?v=20261213e';
-import * as M from '../lib/models.js?v=20261213e';
+import { TEX } from '../lib/textures.js?v=20261213g';
+import * as M from '../lib/models.js?v=20261213g';
+import { N } from './grid.js?v=20261213g';
 import { mergeGeometries } from '../vendor/addons/utils/BufferGeometryUtils.js';
 const PI=Math.PI;
 export const THEMES={
@@ -21,7 +22,7 @@ function textures(){ if(TX) return TX; TX={};
   TX.grate=tex(128,128,(x,w,h)=>{ x.fillStyle='#ffa030'; x.fillRect(0,0,w,h); x.fillStyle='#17110e'; for(let i=0;i<6;i++) x.fillRect(8,10+i*20,w-16,11); x.strokeStyle='#2a2623'; x.lineWidth=8; x.strokeRect(4,4,w-8,h-8); });
   TX.steam=tex(64,64,(x,w,h)=>{ const g=x.createRadialGradient(32,32,2,32,32,30); g.addColorStop(0,'rgba(255,255,255,0.9)'); g.addColorStop(1,'rgba(255,255,255,0)'); x.fillStyle=g; x.fillRect(0,0,64,64); });
   return TX; }
-const free=(L,x,z)=>L.grid[(z|0)*84+(x|0)]===1;
+const free=(L,x,z)=>L.grid[(z|0)*N+(x|0)]===1;
 const cyl=(scene,rt,rb,h,seg,mat,p,r)=>M.add(scene,M.Cy(rt,rb,h,seg),mat,p,r);
 // trap kinds: tolling plate (F3), vent grate (F4), falling chandelier (F5). Logic lives in main.js (updateTraps); this builds the visuals.
 export function decorate(scene,L,W,TH,R,block){
@@ -29,10 +30,12 @@ export function decorate(scene,L,W,TH,R,block){
   const iron=M.std(0x2c2a2e,{metalness:0.7,roughness:0.45,map:TEX.iron||null}); const brass=M.std(0xb48a3a,{metalness:0.75,roughness:0.35}); const gold=M.std(0xb8922e,{metalness:0.85,roughness:0.3});
   const flameC=M.glow(TH.flame,2.4); const cand=M.std(0xe8dcc0,{roughness:0.8}); const lava=M.glow(0xff7a1c,2.2); const red=M.glow(0xff2a46,2.4);
   const upd=W.updaters, G=L.grid;
+  // shared (flickering) materials so mergeStatics can batch furnace mouths and slag channels into one draw each (phone budget)
+  const mouthM=new THREE.MeshBasicMaterial({map:T.grate,color:new THREE.Color(1.0,0.45,0.1).multiplyScalar(2.2)}), slagM=new THREE.MeshBasicMaterial({color:new THREE.Color(1,0.42,0.08).multiplyScalar(2.0)});
   for(const r of L.rooms){ const isStair=r===L.stairs, isStart=r===L.start; const big=r.w>=9&&r.h>=9;
     if(id==='reliquary'){
       // stained-glass windows with light shafts on the north wall
-      for(let i=r.x+3;i<r.x+r.w-2;i+=6){ if(G[(r.z-1)*84+i]!==0) continue; const wm=new THREE.MeshBasicMaterial({map:T.window,color:new THREE.Color(1.5,1.4,1.5),side:THREE.DoubleSide}); const win=new THREE.Mesh(new THREE.PlaneGeometry(1.4,2.8),wm); win.position.set(i+0.5,2.3,r.z+0.03); scene.add(win);
+      for(let i=r.x+3;i<r.x+r.w-2;i+=6){ if(G[(r.z-1)*N+i]!==0) continue; const wm=new THREE.MeshBasicMaterial({map:T.window,color:new THREE.Color(1.5,1.4,1.5),side:THREE.DoubleSide}); const win=new THREE.Mesh(new THREE.PlaneGeometry(1.4,2.8),wm); win.position.set(i+0.5,2.3,r.z+0.03); scene.add(win);
         M.add(scene,M.B(1.6,0.14,0.2),stone,[i+0.5,3.75,r.z+0.08]); M.add(scene,M.B(1.6,0.14,0.2),stone,[i+0.5,0.85,r.z+0.08]); for(const s of [-1,1]) M.add(scene,M.B(0.14,3.0,0.2),stone,[i+0.5+0.78*s,2.3,r.z+0.08]);
         const ray=new THREE.Mesh(new THREE.PlaneGeometry(1.7,6.5),new THREE.MeshBasicMaterial({map:TEX.beam,color:new THREE.Color(0xffc870).multiplyScalar(0.12),transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide})); ray.position.set(i+0.5,1.5,r.z+2.3); ray.rotation.set(-0.95,0,0); scene.add(ray); }
       // pews
@@ -46,10 +49,10 @@ export function decorate(scene,L,W,TH,R,block){
     }
     if(id==='foundry'){
       // pipe runs + furnace mouths on the north wall
-      if(G[(r.z-1)*84+(r.cx|0)]===0){ for(const y of [3.1,3.7]){ const len=r.w-2; const p=cyl(scene,0.14,0.14,len,10,iron,[r.cx,y,r.z+0.25],[0,0,PI/2]);  } }
-      for(let i=r.x+3;i<r.x+r.w-2;i+=7){ if(G[(r.z-1)*84+i]!==0) continue; M.add(scene,M.B(1.9,2.0,0.3),dark,[i+0.5,1.1,r.z+0.12]); const mw=new THREE.Mesh(new THREE.PlaneGeometry(1.3,1.4),new THREE.MeshBasicMaterial({map:T.grate,color:new THREE.Color(1.0,0.45,0.1).multiplyScalar(2.2)})); mw.position.set(i+0.5,1.0,r.z+0.3); scene.add(mw); upd.push(t=>{ mw.material.color.setRGB(1,0.45+Math.sin(t*3+i)*0.08,0.1).multiplyScalar(2.1+Math.sin(t*5+i)*0.4); }); }
+      if(G[(r.z-1)*N+(r.cx|0)]===0){ for(const y of [3.1,3.7]){ const len=r.w-2; const p=cyl(scene,0.14,0.14,len,10,iron,[r.cx,y,r.z+0.25],[0,0,PI/2]);  } }
+      for(let i=r.x+3;i<r.x+r.w-2;i+=7){ if(G[(r.z-1)*N+i]!==0) continue; M.add(scene,M.B(1.9,2.0,0.3),dark,[i+0.5,1.1,r.z+0.12]); const mw=new THREE.Mesh(new THREE.PlaneGeometry(1.3,1.4),mouthM); mw.position.set(i+0.5,1.0,r.z+0.3); scene.add(mw); upd.push(t=>{ mw.material.color.setRGB(1,0.45+Math.sin(t*3+i)*0.08,0.1).multiplyScalar(2.1+Math.sin(t*5+i)*0.4); }); }
       // slag channel: a glowing river across big rooms with iron plank bridges
-      if(big&&!isStart&&!isStair){ const z=Math.floor(r.z+r.h*0.35)+0.5; const ch=new THREE.Mesh(new THREE.PlaneGeometry(r.w-3,0.9),new THREE.MeshBasicMaterial({color:new THREE.Color(1,0.42,0.08).multiplyScalar(2.0)})); ch.rotation.x=-PI/2; ch.position.set(r.cx,0.05,z); scene.add(ch); upd.push(t=>{ ch.material.color.setRGB(1,0.4+Math.sin(t*2)*0.06,0.08).multiplyScalar(1.9+Math.sin(t*3.3)*0.3); }); M.add(scene,M.B(r.w-3,0.1,0.14),iron,[r.cx,0.1,z+0.52]); M.add(scene,M.B(r.w-3,0.1,0.14),iron,[r.cx,0.1,z-0.52]); }
+      if(big&&!isStart&&!isStair){ const z=Math.floor(r.z+r.h*0.35)+0.5; const ch=new THREE.Mesh(new THREE.PlaneGeometry(r.w-3,0.9),slagM); ch.rotation.x=-PI/2; ch.position.set(r.cx,0.05,z); scene.add(ch); upd.push(t=>{ ch.material.color.setRGB(1,0.4+Math.sin(t*2)*0.06,0.08).multiplyScalar(1.9+Math.sin(t*3.3)*0.3); }); M.add(scene,M.B(r.w-3,0.1,0.14),iron,[r.cx,0.1,z+0.52]); M.add(scene,M.B(r.w-3,0.1,0.14),iron,[r.cx,0.1,z-0.52]); }
       // anvils + crates of ingots
       if(big&&!isStart&&!isStair&&R()<0.8){ const x=r.x+r.w-3+0.5, z=r.z+r.h-3+0.5; if(free(L,x,z)){ M.add(scene,M.B(0.9,0.55,0.6),iron,[x,0.28,z]); M.add(scene,M.B(1.5,0.3,0.55),iron,[x,0.7,z]); M.add(scene,M.Co(0.28,0.8,4),iron,[x+1.0,0.7,z],[0,0,-PI/2]); for(let q=0;q<2;q++) M.add(scene,M.B(0.5,0.12,0.25),M.std(0xd8a040,{metalness:0.8,roughness:0.4}),[x-1.3+(q%2)*0.3,0.07+((q/2)|0)*0.13,z+0.7]); block(x,z); } }
       // trap: vent grates (steam jets on a timer)
@@ -58,13 +61,13 @@ export function decorate(scene,L,W,TH,R,block){
     }
     if(id==='court'){
       // crimson drapes
-      for(let i=r.x+2;i<r.x+r.w-1;i+=4){ if(G[(r.z-1)*84+i]!==0) continue; const d=new THREE.Mesh(new THREE.PlaneGeometry(1.5,3.6,6,4),new THREE.MeshStandardMaterial({map:T.drape,roughness:0.9,side:THREE.DoubleSide,alphaTest:0.1})); d.position.set(i+0.5,2.4,r.z+0.05); scene.add(d); const p=d.geometry.attributes.position, base=p.array.slice(); upd.push(t=>{ for(let q=0;q<p.count;q++){ const y=base[q*3+1]; p.setZ(q,Math.sin(t*1.2+y*1.4+i)*0.05*(1.8-y)/3.6+Math.sin(base[q*3]*6)*0.04); } p.needsUpdate=true; }); M.add(scene,M.Cy(0.06,0.06,1.8,6),gold,[i+0.5,4.25,r.z+0.1],[0,0,PI/2]); }
+      W._drapeM=W._drapeM||new THREE.MeshStandardMaterial({map:T.drape,roughness:0.9,side:THREE.DoubleSide,alphaTest:0.1}); for(let i=r.x+2;i<r.x+r.w-1;i+=5){ if(G[(r.z-1)*N+i]!==0) continue; const d=new THREE.Mesh(new THREE.PlaneGeometry(1.5,3.6,6,4),W._drapeM); /* shared material, 5-cell spacing (phone draw calls on the bigger maps) */ d.position.set(i+0.5,2.4,r.z+0.05); scene.add(d); const p=d.geometry.attributes.position, base=p.array.slice(); upd.push(t=>{ for(let q=0;q<p.count;q++){ const y=base[q*3+1]; p.setZ(q,Math.sin(t*1.2+y*1.4+i)*0.05*(1.8-y)/3.6+Math.sin(base[q*3]*6)*0.04); } p.needsUpdate=true; }); M.add(scene,M.Cy(0.06,0.06,1.8,6),gold,[i+0.5,4.25,r.z+0.1],[0,0,PI/2]); }
       // carpet strip
       if(big){ const c=new THREE.Mesh(new THREE.PlaneGeometry(2.0,r.h-2),new THREE.MeshStandardMaterial({map:T.carpet,roughness:0.95})); c.rotation.x=-PI/2; c.position.set((r.cx|0)+0.5,0.03,r.cz); scene.add(c); }
       // gold bands + guard statues
       if(big&&!isStart&&!isStair){ for(const [fx,fz] of [[0.18,0.5],[0.82,0.5]]){ const x=Math.floor(r.x+r.w*fx)+0.5, z=Math.floor(r.z+r.h*fz)+0.5; if(!free(L,x,z)) continue; M.add(scene,M.B(1.1,0.5,1.1),stone,[x,0.25,z]); W.statues=(W.statues||[]); W.statues.push({x,z,ry:fx<0.5?PI/2:-PI/2}); block(x,z); } }
       // obsidian shards at the corners
-      if(!isStart){ for(const [cx,cz] of [[r.x+r.w-1.2,r.z+r.h-1.2],[r.x+1.2,r.z+r.h-1.2]]){ if(!free(L,cx,cz)) continue; const sm=M.std(0x1c1426,{metalness:0.7,roughness:0.2}); for(let q=0;q<4;q++){ const h=0.8+R()*1.6; M.add(scene,M.Co(0.18+R()*0.14,h,5),sm,[cx+(R()-0.5)*0.8,h/2,cz+(R()-0.5)*0.8],[(R()-0.5)*0.3,R()*3,(R()-0.5)*0.3]); } M.add(scene,M.Co(0.1,0.5,4),red,[cx,0.9,cz]).castShadow=false; } }
+      if(!isStart){ for(const [cx,cz] of [[r.x+r.w-1.2,r.z+r.h-1.2],[r.x+1.2,r.z+r.h-1.2]]){ if(!free(L,cx,cz)) continue; const sm=W._shardM=W._shardM||M.std(0x1c1426,{metalness:0.7,roughness:0.2}); for(let q=0;q<4;q++){ const h=0.8+R()*1.6; M.add(scene,M.Co(0.18+R()*0.14,h,5),sm,[cx+(R()-0.5)*0.8,h/2,cz+(R()-0.5)*0.8],[(R()-0.5)*0.3,R()*3,(R()-0.5)*0.3]); } M.add(scene,M.Co(0.1,0.5,4),red,[cx,0.9,cz]).castShadow=false; } }
       // trap: falling chandeliers (target ring, then it drops)
       if(!isStart&&!isStair&&big) W.traps.push({kind:'chandelier',room:r,x:r.cx,z:r.cz,r:1.6,t:2+R()*3,state:0});
     }

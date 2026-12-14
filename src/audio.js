@@ -130,7 +130,9 @@ const TR={
   // Floors 6-8
   TR.floor6={ ...TR.floor1, bpm:76, root:62, sc:AEO, lead:'box', oct:0, perc:'soft', padPeak:0.085, cut:820, wet:0.42, arp:false, chords:sh(TR.floor1.chords,-2), bassR:sh(TR.floor1.bassR,-2), mel:rot(TR.floor2.mel,5) };
   TR.floor7={ ...TR.floor1, bpm:60, root:66, sc:AEO, lead:'harp', oct:12, perc:'none', padPeak:0.09, cut:1300, wet:0.58, arp:true, chords:sh(TR.floor1.chords,4), bassR:sh(TR.floor1.bassR,4), mel:rot(TR.floor1.mel,3) };
-  TR.floor8={ ...TR.floor2, bpm:72, root:61, sc:PHR, lead:'box', oct:12, perc:'sparse', padPeak:0.095, cut:1000, wet:0.5, answer:true, trem:3.2, chords:sh(TR.floor2.chords,1), bassR:sh(TR.floor2.bassR,1), mel:rot(TR.floor2.mel,6) }; }
+  TR.floor8={ ...TR.floor2, bpm:72, root:61, sc:PHR, lead:'box', oct:12, perc:'sparse', padPeak:0.095, cut:1000, wet:0.5, answer:true, trem:3.2, chords:sh(TR.floor2.chords,1), bassR:sh(TR.floor2.bassR,1), mel:rot(TR.floor2.mel,6) };
+  TR.floor9={ ...TR.floor1, bpm:64, root:60, sc:AEO, lead:'harp', oct:12, perc:'none', padPeak:0.09, cut:900, wet:0.62, arp:true, chords:sh(TR.floor1.chords,0), bassR:sh(TR.floor1.bassR,0), mel:rot(TR.floor2.mel,3) };
+  TR.floor10={ ...TR.floor2, bpm:100, root:58, sc:PHR, lead:'box', oct:0, perc:'soft', padPeak:0.09, cut:780, wet:0.32, answer:true, trem:5.0, chords:sh(TR.floor2.chords,-2), bassR:sh(TR.floor2.bassR,-2), mel:rot(TR.floor1.mel,2) }; }
 function mkTrack(name){ const d=TR[name]; const tk=Object.assign({name,beat:60/d.bpm},d);
   const bus=ctx.createGain(); bus.gain.value=1; const dry=ctx.createGain(); dry.gain.value=1; bus.connect(dry); dry.connect(musBus);
   const dl=ctx.createDelay(1.2); dl.delayTime.value=60/d.bpm*0.75; const fbg=ctx.createGain(); fbg.gain.value=0.36; const fl=ctx.createBiquadFilter(); fl.type='lowpass'; fl.frequency.value=2200; const wet=ctx.createGain(); wet.gain.value=d.wet;

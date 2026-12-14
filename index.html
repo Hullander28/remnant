@@ -2,13 +2,13 @@
 <html lang="en"><head><meta charset="utf-8"><title>REMNANT</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Remnant"><meta name="theme-color" content="#050407">
-<link rel="manifest" href="manifest.webmanifest?v=20261213e"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><link rel="stylesheet" href="game.css?v=20261213e"></head>
+<link rel="manifest" href="manifest.webmanifest?v=20261213g"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><link rel="stylesheet" href="game.css?v=20261213g"></head>
 <body>
 <canvas id="c"></canvas>
 <div id="labels"></div>
 <div id="hud">
   <div id="bossbar"><div class="bname" id="boss-name">THE WARDEN</div><div class="btrack"><div id="boss-fill"></div></div></div>
-  <div id="floor"><div class="floor-name"><span id="floor-n">FLOOR 1</span> <span class="dash">—</span> <span id="timer">15:00</span></div><div class="floor-sub" id="floor-sub">The Ossuary Antechamber · stairwell seals at zero</div>
+  <canvas id="minimap" width="160" height="160"></canvas><div id="floor"><div class="floor-name"><span id="floor-n">FLOOR 1</span> <span class="dash">—</span> <span id="timer">15:00</span></div><div class="floor-sub" id="floor-sub">The Ossuary Antechamber · stairwell seals at zero</div>
 </div>
   <div id="achv"><div class="a-head">BROADCAST MOMENT</div><div class="a-name" id="a-name"></div><div class="a-desc" id="a-desc"></div><div class="a-rew" id="a-rew"></div></div>
   <div id="toast-msg"></div>
@@ -46,5 +46,5 @@
 <div id="fade"></div>
 <div id="rotate"><div><div class="rot-ic">⟲</div>ROTATE YOUR PHONE<br><small>Remnant plays in landscape</small></div></div>
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
-<script type="module" src="./src/main.js?v=20261213e"></script>
+<script type="module" src="./src/main.js?v=20261213g"></script>
 </body></html>

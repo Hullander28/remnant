@@ -1,4 +1,4 @@
-# Floors 6-8 (season finale on 8): load each floor, boss uses its own attack patterns, kill boss via dev hook, descend (safe house -> next floor; floor 8 -> win), save/continue, draw calls.
+# Floors 6-8 (season runs to floor 10; see test_floors_910.py): load each floor, boss uses its own attack patterns, kill boss via dev hook, descend (safe house -> next floor; floor 8 -> safe house -> 9), save/continue, draw calls.
 # usage: python3 test_floors.py [desktop|844]
 import sys, time, threading, http.server, functools, json
 from playwright.sync_api import sync_playwright
@@ -58,15 +58,12 @@ with sync_playwright() as p:
         pg.evaluate("(()=>{ const b=window.__game.boss; b.hp=b.max*0.45; })()"); pg.wait_for_function(g+'.bossSt.phase2',timeout=30000)
         chk(f'f{n}_phase2', pg.evaluate(g+'.bossSt.phase2'))
         play(pg); pg.evaluate(g+'.killBoss()'); pg.wait_for_function(g+'.bossSt.dead',timeout=30000); pg.wait_for_timeout(1500)
-        play(pg); pg.evaluate(g+".teleport('stairs')"); lbl=stair_label(pg,True,('END OF SEASON' if n==8 else 'SAFE HOUSE')); chk(f'f{n}_stair_label_open', ('END OF SEASON' if n==8 else 'SAFE HOUSE') in lbl, lbl)
+        play(pg); pg.evaluate(g+".teleport('stairs')"); lbl=stair_label(pg,True,'SAFE HOUSE'); chk(f'f{n}_stair_label_open', 'SAFE HOUSE' in lbl, lbl)
         play(pg); pg.evaluate(g+'.descend()')
-        if n<8:
+        if True:  # the season now runs to floor 10
             pg.wait_for_function(f'{g}.inSafe&&{g}.depth==={n+1}',timeout=60000); pg.wait_for_timeout(800)
             sv=pg.evaluate("JSON.parse(localStorage.getItem(Object.keys(localStorage).find(k=>{ try{ const v=JSON.parse(localStorage.getItem(k)); return v&&v.depth&&v.H; }catch(e){ return false; } }))||'null')")
             chk(f'f{n}_descend_to_safehouse_saved', pg.evaluate(g+'.inSafe') and sv and sv['depth']==n+1, sv and sv['depth'])
-        else:
-            pg.wait_for_function(g+".state==='won'",timeout=60000)
-            chk('f8_win_screen', pg.evaluate(g+".state")=='won' and pg.is_visible('#win') and 'ASTRONOMER' in pg.inner_text('#win').upper(), pg.evaluate(g+'.state'))
     # floor 5 no longer ends the season: it leads to the safe house and floor 6
     pg.evaluate('localStorage.clear()'); pg.reload(timeout=120000); pg.wait_for_function('window.__ready===true',timeout=240000); pg.wait_for_timeout(500)
     pg.evaluate(g+'.start()'); pg.wait_for_function(g+".state==='play'",timeout=60000); pg.evaluate(g+'.god(true)')

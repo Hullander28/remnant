@@ -1,0 +1,20 @@
+// Mini map: a small, faint 2D canvas under the floor info (top right). Fog of war: only cells the hero has seen are drawn.
+// Updated ~5x per second; never touches the 3D scene.
+import { N } from './grid.js?v=20261213g';
+let cv=null, cx=null, seen=null, L=null, acc=0, stairSeen=false, bounds=null, lastRect=null, visible=false;
+export const Minimap={
+  init(){ cv=document.getElementById('minimap'); if(cv) cx=cv.getContext('2d'); },
+  reset(layout){ L=layout; seen=layout?new Uint8Array(N*N):null; stairSeen=false; acc=1;
+    if(layout){ let x0=N,z0=N,x1=0,z1=0; for(let j=0;j<N;j++) for(let i=0;i<N;i++) if(layout.grid[j*N+i]){ if(i<x0)x0=i; if(i>x1)x1=i; if(j<z0)z0=j; if(j>z1)z1=j; } bounds={x0:x0-1,z0:z0-1,x1:x1+2,z1:z1+2}; } },
+  update(dt,H,show){ if(!cv) return; const on=!!(show&&L&&seen); if(on!==visible){ visible=on; cv.style.display=on?'block':'none'; } if(!on) return;
+    acc+=dt; if(acc<0.2) return; acc=0; const G=L.grid, hx=H.x|0, hz=H.z|0, R=6;
+    for(let j=Math.max(0,hz-R);j<=Math.min(N-1,hz+R);j++) for(let i=Math.max(0,hx-R);i<=Math.min(N-1,hx+R);i++){ if((i-hx)*(i-hx)+(j-hz)*(j-hz)<=R*R){ seen[j*N+i]=1; if(G[j*N+i]===2) stairSeen=true; } }
+    for(const r of L.rooms){ if(H.x>r.x&&H.x<r.x+r.w&&H.z>r.z&&H.z<r.z+r.h){ for(let j=r.z-1;j<=r.z+r.h;j++) for(let i=r.x-1;i<=r.x+r.w;i++) if(i>=0&&j>=0&&i<N&&j<N){ seen[j*N+i]=1; if(G[j*N+i]===2) stairSeen=true; } } }
+    this.place(); const W=cv.width, Hh=cv.height, b=bounds, span=Math.max(b.x1-b.x0,b.z1-b.z0), s=W/span, ox=(W-(b.x1-b.x0)*s)/2, oz=(Hh-(b.z1-b.z0)*s)/2;
+    cx.clearRect(0,0,W,Hh); cx.fillStyle='rgba(10,8,8,0.55)'; cx.fillRect(0,0,W,Hh);
+    cx.fillStyle='#d8c8a8'; for(let j=b.z0;j<b.z1;j++){ for(let i=b.x0;i<b.x1;i++){ const k=j*N+i; if(seen[k]&&G[k]&&G[k]!==2) cx.fillRect(ox+(i-b.x0)*s,oz+(j-b.z0)*s,s+0.6,s+0.6); } }
+    if(stairSeen){ const p=L.pit; cx.fillStyle='#ff3a2a'; cx.fillRect(ox+(p.x0-b.x0)*s,oz+(p.z0-b.z0)*s,(p.x1-p.x0)*s,(p.z1-p.z0)*s); }
+    const hxp=ox+(H.x-b.x0)*s, hzp=oz+(H.z-b.z0)*s, hr=Math.max(5.5,s*2.6); cx.fillStyle='#6ff5e4'; cx.beginPath(); cx.arc(hxp,hzp,hr,0,Math.PI*2); cx.fill(); cx.lineWidth=2; cx.strokeStyle='#ffffff'; cx.stroke(); },
+  place(){ const f=document.getElementById('floor'); if(!f) return; const fr=f.getBoundingClientRect(); const top=Math.round(fr.bottom+6)+'px'; if(cv.style.top!==top) cv.style.top=top; },
+  info(){ if(!cv) return null; const r=cv.getBoundingClientRect(); let n=0; if(seen) for(let k=0;k<seen.length;k++) n+=seen[k]; return {visible,seen:n,stairSeen,rect:{x:r.x,y:r.y,w:r.width,h:r.height},opacity:getComputedStyle(cv).opacity}; }
+};
