@@ -1,8 +1,8 @@
 // Floors 9-10 themes: The Drowned Archive, The Ember Tithe.
 import * as THREE from 'three';
-import { TEX } from '../lib/textures.js?v=20261213m';
-import * as M from '../lib/models.js?v=20261213m';
-import { N } from './grid.js?v=20261213m';
+import { TEX } from '../lib/textures.js?v=20261213n';
+import * as M from '../lib/models.js?v=20261213n';
+import { N } from './grid.js?v=20261213n';
 const PI=Math.PI;
 export const THEMES3={
  9:{id:'archive',f3:true,title:'The Drowned Archive',sub:'Every book is soaked. The water is still rising',bg:0x030a0c,fog:[0x08181c,15,40],hemi:[0x4a9a9a,0x081214,0.62],moon:[0x9af0e0,0.6],torch:0x9af0d8,torchLight:0x8ae8d0,bossFill:0x6af0d8,brick:0x5a7a7a,floor:[0.5,0.7,0.72],stone:0x6a8a88,flame:0x8af0d8,boss:'The Drowned Archivist'},

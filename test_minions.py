@@ -41,18 +41,19 @@ with sync_playwright() as p:
     # behaviours
     pg.evaluate(g+'.devFloor(3)'); pg.wait_for_function(g+'.floor===3&&!'+g+'.inSafe',timeout=90000); pg.wait_for_timeout(1200); closelv(pg)
     pg.evaluate("(()=>{ const G=window.__game; for(const e of G.enemies){ e.dead=true; e.root.visible=false; } const H=G.H; G.spawn('thurible',H.x+5,H.z); })()")
-    sm=0
-    for _ in range(40):
-        pg.wait_for_timeout(300); sm=max(sm,pg.evaluate(g+'.smokes'))
+    sm=0; import time; t_end=time.time()+(150 if SIZE=='desktop' else 30)  # desktop SwiftShader sim runs ~0.15x real time
+    while time.time()<t_end:
+        pg.wait_for_timeout(300); closelv(pg); sm=max(sm,pg.evaluate(g+'.smokes'))
         if sm: break
     chk('imp_leaves_smoke', sm>0, sm)
     pg.evaluate(g+'.devFloor(1)'); pg.wait_for_function(g+'.floor===1&&!'+g+'.inSafe',timeout=90000); pg.wait_for_timeout(1200); closelv(pg)
     pg.evaluate("(()=>{ const G=window.__game; for(const e of G.enemies){ e.dead=true; } const H=G.H; G.spawn('ossuarytick',H.x+4,H.z); })()")
-    seen=False
-    for _ in range(30):
-        pg.wait_for_timeout(300)
+    seen=False; t_end=time.time()+(120 if SIZE=='desktop' else 30)
+    while time.time()<t_end:
+        pg.wait_for_timeout(200)
         if pg.evaluate("window.__game.enemies.some(e=>e.variant==='ossuarytick'&&e.st==='emerge')"): seen=True; break
-    for _ in range(20):
+    t_end=time.time()+(90 if SIZE=='desktop' else 20)
+    while time.time()<t_end:
         pg.wait_for_timeout(300)
         if pg.evaluate("window.__game.enemies.some(e=>e.variant==='ossuarytick'&&!e.dead&&e.st!=='buried'&&e.st!=='emerge')"): break
     up=pg.evaluate("window.__game.enemies.some(e=>e.variant==='ossuarytick'&&!e.dead&&e.st!=='buried'&&e.st!=='emerge'&&e.root.visible)")

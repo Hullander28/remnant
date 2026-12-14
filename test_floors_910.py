@@ -88,9 +88,9 @@ with sync_playwright() as p:
             pg.wait_for_timeout(250)
         chk(f'f{n}_phase2_attacks', len(seen2 & P2ATT[KIND[n]])>=(2 if n==10 else 3), sorted(seen2))
         play(pg); pg.evaluate(g+'.killBoss()'); pg.wait_for_function(g+'.bossSt.dead',timeout=30000); pg.wait_for_timeout(1500)
-        play(pg); pg.evaluate(g+".teleport('stairs')"); lbl=stair_label(pg,True,('END OF SEASON' if n==10 else 'SAFE HOUSE')); chk(f'f{n}_stair_label_open', ('END OF SEASON' if n==10 else 'SAFE HOUSE') in lbl, lbl)
+        play(pg); pg.evaluate(g+".teleport('stairs')"); lbl=stair_label(pg,True,'SAFE HOUSE'); chk(f'f{n}_stair_label_open', 'SAFE HOUSE' in lbl, lbl)
         play(pg); pg.evaluate(g+'.descend()')
-        if n<10:
+        if True:
             pg.wait_for_function(f'{g}.inSafe&&{g}.depth==={n+1}',timeout=60000); pg.wait_for_timeout(800)
             sv=pg.evaluate("JSON.parse(localStorage.getItem(Object.keys(localStorage).find(k=>{ try{ const v=JSON.parse(localStorage.getItem(k)); return v&&v.depth&&v.H; }catch(e){ return false; } }))||'null')")
             chk(f'f{n}_descend_to_safehouse_saved', pg.evaluate(g+'.inSafe') and sv and sv['depth']==n+1, sv and sv['depth'])

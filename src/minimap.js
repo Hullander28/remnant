@@ -1,6 +1,6 @@
 // Mini map: a small, faint 2D canvas under the floor info (top right). Fog of war: only cells the hero has seen are drawn.
 // Updated ~5x per second; never touches the 3D scene.
-import { N } from './grid.js?v=20261213m';
+import { N } from './grid.js?v=20261213n';
 let cv=null, dot=null, cx=null, seen=null, L=null, acc=0, stairSeen=false, bounds=null, lastRect=null, visible=false;
 export const Minimap={
   init(){ cv=document.getElementById('minimap'); dot=document.getElementById('mmdot'); if(cv) cx=cv.getContext('2d'); },
