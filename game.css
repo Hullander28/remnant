@@ -331,3 +331,9 @@ body.touch #t-intro{min-height:44px}
 body.touch #pause .cs-toggle{min-height:44px}
 body.touch .snd input{height:44px}
 body.touch #lvlup .row{min-height:44px;box-sizing:border-box}
+
+/* GD-5 hero name labels */
+.hname{color:#e8c878;letter-spacing:3px;font-size:11px;margin:2px 0 4px}
+#t-hero{color:#c8a870;margin-top:2px}
+body:has(#charsel.show) #tc{visibility:hidden}
+.tsub .hname{display:inline;margin:0}

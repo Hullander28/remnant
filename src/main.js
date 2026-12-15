@@ -1,31 +1,35 @@
 // REMNANT — playable slice. Fixed 120 Hz simulation + render interpolation.
 import * as THREE from 'three';
-import { buildTextures, TEX, rng } from '../lib/textures.js?v=20261213q';
-import { buildPBR } from '../lib/pbr.js?v=20261213q';
-import * as M from '../lib/models.js?v=20261213q';
-import * as C from '../lib/chars.js?v=20261213q';
-import { genLayout, buildFloor, bfs, N, RARITY } from './dungeon.js?v=20261213q';
-import { Audio } from './audio.js?v=20261213q';
-import { FLOORHOST, HOST, ACH, itemName, floorRow, MATS, MAT_IDS, BUILDS, BUILD_IDS, WEAPON, BUFFS, MERCHANT } from './content.js?v=20261213q';
-import { safeLayout, buildSafehouse, applySafeUpgrades } from './safehouse.js?v=20261213q';
-import { setupTouch } from './touch.js?v=20261213q';
-import { Cel } from './cel.js?v=20261213q';
-import { Cutscene } from './cutscene.js?v=20261213q';
-import * as B from '../lib/bosses.js?v=20261213q';
+import { buildTextures, TEX, rng } from '../lib/textures.js?v=20261213r';
+import { buildPBR } from '../lib/pbr.js?v=20261213r';
+import * as M from '../lib/models.js?v=20261213r';
+import * as C from '../lib/chars.js?v=20261213r';
+import { genLayout, buildFloor, bfs, N, RARITY } from './dungeon.js?v=20261213r';
+import { Audio } from './audio.js?v=20261213r';
+import { FLOORHOST, HOST, ACH, itemName, floorRow, MATS, MAT_IDS, BUILDS, BUILD_IDS, WEAPON, BUFFS, MERCHANT } from './content.js?v=20261213r';
+import { safeLayout, buildSafehouse, applySafeUpgrades } from './safehouse.js?v=20261213r';
+import { setupTouch } from './touch.js?v=20261213r';
+import { Cel } from './cel.js?v=20261213r';
+import { Cutscene } from './cutscene.js?v=20261213r';
+import * as B from '../lib/bosses.js?v=20261213r';
 import { mergeGeometries } from '../vendor/addons/utils/BufferGeometryUtils.js';
-import { THEMES, buildStatues } from './themes.js?v=20261213q';
-import { THEMES2 } from './themes2.js?v=20261213q';
-import { THEMES3 } from './themes3.js?v=20261213q';
-import * as B3 from '../lib/bosses3.js?v=20261213q';
-import * as MN from '../lib/minions5.js?v=20261213q';
-import { THEMES4 } from './themes4.js?v=20261213q';
-import * as B4 from '../lib/bosses4.js?v=20261213q';
-import { THEMES5 } from './themes5.js?v=20261213q';
-import * as B5 from '../lib/bosses5.js?v=20261213q';
-import * as B2 from '../lib/bosses2.js?v=20261213q';
-import { CUT } from './dungeon.js?v=20261213q';
-import { Minimap } from './minimap.js?v=20261213q';
-import { rigidMerge, phoneLOD, phoneLODScene, flattenStatic, bakeAll } from './rigidmerge.js?v=20261213q';
+import { THEMES, buildStatues } from './themes.js?v=20261213r';
+import { THEMES2 } from './themes2.js?v=20261213r';
+import { THEMES3 } from './themes3.js?v=20261213r';
+import * as B3 from '../lib/bosses3.js?v=20261213r';
+import * as MN from '../lib/minions5.js?v=20261213r';
+import { THEMES4 } from './themes4.js?v=20261213r';
+import * as B4 from '../lib/bosses4.js?v=20261213r';
+import { THEMES5 } from './themes5.js?v=20261213r';
+import * as B5 from '../lib/bosses5.js?v=20261213r';
+import * as B2 from '../lib/bosses2.js?v=20261213r';
+import { CUT } from './dungeon.js?v=20261213r';
+import { Minimap } from './minimap.js?v=20261213r';
+import { rigidMerge, phoneLOD, phoneLODScene, flattenStatic, bakeAll } from './rigidmerge.js?v=20261213r';
+import { atkCurve, applyAtkPose } from './heroanim.js?v=20261213r';
+import { SwingTrail } from './swingtrail.js?v=20261213r';
+import { makeHeroF, HEROF_PALETTES } from '../lib/heroF.js?v=20261213r';
+import { createCharSelect, cleanName } from './charselect.js?v=20261213r';
 const LODD=+(new URLSearchParams(location.search).get('lodd')||0.16); // phone: hide floor decor smaller than this radius (traps/labels/crates exempt)
 const LODR=+(new URLSearchParams(location.search).get('lodr')||0.2); // phone: hide enemy detail meshes smaller than this radius
 globalThis.__CUTCLEAN=true; // C3 clean cutaway (no dither dissolve)
@@ -41,9 +45,9 @@ const smooth=(e0,e1,x)=>{ const t=clamp((x-e0)/(e1-e0),0,1); return t*t*(3-2*t);
 // ---------------- tuning ----------------
 const T={ run:5.4, walk:2.5, accelTau:0.042, decelTau:0.032, turnRate:16, attackTurnRate:30, leanK:0.035, leanMax:0.17,
   dodgeT:0.36, dodgeDist:3.7, dodgeExp:0.6, iStart:0.02, iEnd:0.3, dodgeCD:0.55, dodgeRecover:0.08,
-  atkDur:[0.34,0.34,0.5], atkHit:[0.11,0.11,0.2], atkChain:[0.16,0.16,99], atkReach:[2.05,2.05,2.5], atkArc:[1.0,1.0,PI], atkMul:[1,1.15,1.8], atkKB:[4.5,5,10], atkStop:[0.045,0.05,0.09], atkShake:[0.16,0.18,0.4],
+  atkDur:[0.34,0.34,0.5], atkHit:[0.11,0.11,0.2], atkChain:[0.16,0.16,99], atkReach:[2.05,2.05,2.5], atkArc:[1.0,1.0,PI], atkMul:[1,1.15,1.8], atkKB:[4.5,5,10], atkStop:[0.06,0.065,0.11], atkShake:[0.16,0.18,0.4],
   glide:0.55, camSmooth:0.16, lookSmooth:0.35, lookK:0.32, lookMax:2.2, zoomSmooth:0.15, stickDead:0.15, aimDead:0.3, buffer:0.22 };
-window.TUNING=T;
+window.TUNING=T; const SWING2=!Q.has('swingv1'); if(!SWING2) T.atkStop=[0.045,0.05,0.09]; // GD-5: ?swingv1 = old swing for comparison
 // ---------------- renderer + post (same pipeline as lookdev) ----------------
 const canvas=document.getElementById('c');
 const renderer=new THREE.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance',preserveDrawingBuffer:TEST});
@@ -131,11 +135,15 @@ const H={x:0,z:0,px:0,pz:0,vx:0,vz:0,rot:0,prot:0,y:0,hp:100,maxHp:100,en:100,ma
   weapon:{name:'Trusty Saw-Pipe',kind:'weapon',rarity:'common',val:12,lvl:1}, armor:{name:'Hazard Vest',kind:'armor',rarity:'common',val:6}, trinket:null, bag:[], gold:0, god:false, mats:{scrap:0,bone:0,cloth:0,gear:0,core:0}, bombs:3, bombMax:3, potMax:3, turrets:0, upg:{}, stash:[], buffs:{}, buffsActive:{}, lean:0, angV:0, speed:0, anim:0, ph:0, rollA:0, lastHitT:-9, comboCount:0, perfect:false, aimX:0, aimZ:1 };
 const mv={x:0,z:0,m:0};
 // persistent actors
-const hero=C.makeHero(); Cel.upgrade('hero',hero); const heroRoot=new THREE.Group(), rollPivot=new THREE.Group(); rollPivot.position.y=0.95; hero.group.position.y=-0.95; rollPivot.add(hero.group); heroRoot.add(rollPivot);
-const lamp=new THREE.PointLight(0xffb066,7,8,1.6); hero.lamp.add(lamp); const key=new THREE.PointLight(0xffd2a0,1.4,6,1.6); key.position.set(0.4,2.6,1.4); heroRoot.add(key);
-hero.lamp.traverse(o=>{ if(o.isPointLight) o.intensity=0.2; if(o.isSprite){ o.material.opacity=0.22; o.scale.multiplyScalar(0.5); } if(o.isMesh&&o.material.isMeshBasicMaterial) o.material.color.multiplyScalar(0.45); });
+const heroM=C.makeHero(); Cel.upgrade('hero',heroM); const heroRoot=new THREE.Group(), rollPivot=new THREE.Group(); rollPivot.position.y=0.95; heroM.group.position.y=-0.95; rollPivot.add(heroM.group); heroRoot.add(rollPivot);
+const lamp=new THREE.PointLight(0xffb066,7,8,1.6); heroM.lamp.add(lamp); const key=new THREE.PointLight(0xffd2a0,1.4,6,1.6); key.position.set(0.4,2.6,1.4); heroRoot.add(key);
+heroM.lamp.traverse(o=>{ if(o.isPointLight) o.intensity=0.2; if(o.isSprite){ o.material.opacity=0.22; o.scale.multiplyScalar(0.5); } if(o.isMesh&&o.material.isMeshBasicMaterial) o.material.color.multiplyScalar(0.45); });
 const LAMP0={d:lamp.distance,i:lamp.intensity};
-hero.group.scale.multiplyScalar(1.1); Cel.finish('hero',hero.group,(t)=>hero.update(t,1/60,1,1));
+heroM.group.scale.multiplyScalar(1.1); Cel.finish('hero',heroM.group,(t)=>heroM.update(t,1/60,1,1)); heroM.trailPts=[0.85,1.42];
+let heroF=null, heroPal=0, heroPalM=0;
+const hero=new Proxy(heroM,{get:(t,k)=>HERO_ACT[k],set:(t,k,v)=>{ HERO_ACT[k]=v; return true; }});
+let HERO_ACT=heroM;
+const swingTrail=new SwingTrail(); const _tA=new THREE.Vector3(), _tB=new THREE.Vector3(); let _trailAcc=0;
 const pet=C.makeCompanion(); Cel.upgrade('wick',pet); const petL=new THREE.PointLight(0x6ff0ff,3,4,1.8); petL.position.set(0,0.9,-0.5); pet.group.add(petL);
 pet.group.scale.multiplyScalar(1.1); Cel.finish('wick',pet.group,(t)=>pet.update(t,1/60,1));
 const P={x:0,z:0,px:0,pz:0,vx:0,vz:0,rot:0,prot:0,st:'follow',t:0,cd:2,target:null,speed:0};
@@ -424,7 +432,7 @@ let nearStairsSaid=false, sealT=-9, idleSaid=false;
 const atkSpd=()=>1+H.dex*0.03;
 function doHit(c){ const reach=T.atkReach[c]+((H.weapon.lvl||1)>=5&&c===2?1.3:0), arc=T.atkArc[c]; if((H.weapon.lvl||1)>=5&&c===2) burst(H.x,0.4,H.z,0xfff0c0,reach,0.22); let hits=0; const base=effDmg(H.weapon)*(1+H.str*0.06)*T.atkMul[c]*(H.buffsActive.courage?1.2:1); const wl=H.weapon.lvl||1; let chained=false; const emp=empowered;
   const tryHit=(e)=>{ const dx=e.x-H.x, dz=e.z-H.z, d=Math.hypot(dx,dz); if(d>reach+e.r) return; const ang=Math.acos(clamp((dx*H.aimX+dz*H.aimZ)/(d||1),-1,1)); if(ang>arc&&d>e.r+0.3) return;
-    const crit=emp||Math.random()<critCh(); const amt=base*(crit?1.8:1)*(emp?1.6:1)*(0.9+Math.random()*0.2); lastHit={amt,emp}; if(emp){ empowered=false; burst(e.x,1,e.z,0x9ff6ff,0.6,0.2); } damageEnemy(e,amt,dx/(d||1),dz/(d||1),T.atkKB[c],crit,c===2?'combo2':'hit'); hits++; weaponFx(e,base,wl,chained); if(wl>=10) chained=true; };
+    const crit=emp||Math.random()<critCh(); const amt=base*(crit?1.8:1)*(emp?1.6:1)*(0.9+Math.random()*0.2); lastHit={amt,emp}; if(emp){ empowered=false; burst(e.x,1,e.z,0x9ff6ff,0.6,0.2); } damageEnemy(e,amt,dx/(d||1),dz/(d||1),T.atkKB[c],crit,c===2?'combo2':'hit'); hits++; if(SWING2) burst(e.x-dx/(d||1)*e.r*0.6,1.0,e.z-dz/(d||1)*e.r*0.6,0xfff4d8,c===2?0.75:0.5,0.09); weaponFx(e,base,wl,chained); if(wl>=10) chained=true; };
   for(const e of enemies) if(!e.dead) tryHit(e); if(boss&&!boss.dead&&boss.active) tryHit(boss);
   for(const cr of crates){ if(cr.dead) continue; const dx=cr.x-H.x, dz=cr.z-H.z, d=Math.hypot(dx,dz); if(d<reach+0.5) openCrate(cr); }
   for(const pr of props){ if(pr.dead) continue; const dx=pr.x-H.x, dz=pr.z-H.z, d=Math.hypot(dx,dz); if(d<reach+pr.r) breakProp(pr); }
@@ -724,7 +732,7 @@ function descend(){ if(fadeCb) return; Audio.play('stairs');
   if(floorN<LAST_FLOOR){ const nx=floorN+1; fadeTo(()=>{ if(nx===2) achieve('floor2'); if(SKIPSAFE) buildLevel(nx); else buildSafe(nx,true); nearStairsSaid=false; }); }
   else finishWin(); }
 const LAST_FLOOR=15; // PREVIEW season: floors 1-15, victory after the Sovereign Remnant
-function newRun(opt){ opt=opt||{}; hardcore=opt.hc!==undefined?!!opt.hc:pendingHC; ngLvl=Math.max(0,opt.ng|0); runSeed=TEST&&Q.get('seed')?+Q.get('seed'):(Math.random()*1e6)|0; Object.assign(H,{hp:100,trophies:{},maxHp:100,en:100,lvl:1,xp:0,pts:0,str:0,dex:0,con:0,potions:3,gold:0,bag:[],trinket:null,weapon:{name:'Trusty Saw-Pipe',kind:'weapon',rarity:'common',val:12,lvl:1},armor:{name:'Hazard Vest',kind:'armor',rarity:'common',val:6},heal:0,iframe:0,hurtT:0,
+function newRun(opt){ opt=opt||{}; if(opt.hero) setHeroSel(opt.hero.id,opt.hero.name,opt.hero.pal); else if(!opt.keepHero){ if(TEST&&(Q.get('hero')==='f'||Q.get('hero')==='m')) setHeroSel(Q.get('hero'),Q.get('hname')||'',+(Q.get('hpal')||0)); else setHeroSel('m','',0); } hardcore=opt.hc!==undefined?!!opt.hc:pendingHC; ngLvl=Math.max(0,opt.ng|0); runSeed=TEST&&Q.get('seed')?+Q.get('seed'):(Math.random()*1e6)|0; Object.assign(H,{hp:100,trophies:{},maxHp:100,en:100,lvl:1,xp:0,pts:0,str:0,dex:0,con:0,potions:3,gold:0,bag:[],trinket:null,weapon:{name:'Trusty Saw-Pipe',kind:'weapon',rarity:'common',val:12,lvl:1},armor:{name:'Hazard Vest',kind:'armor',rarity:'common',val:6},heal:0,iframe:0,hurtT:0,
     mats:{scrap:0,bone:0,cloth:0,gear:0,core:0},bombs:3,bombMax:3,potMax:3,turrets:0,upg:{},stash:[],buffs:{},buffsActive:{},st:'free'});
   Object.assign(stats,{kills:0,dmg:0,time:0,crates:0,floorsCleared:0}); got.clear(); audV=3; nearStairsSaid=false; if(ngLvl){ const c=META.carry, item=it=>it&&it.kind&&it.name?{kind:it.kind,rarity:RMUL[it.rarity]?it.rarity:'common',name:String(it.name),val:isFinite(it.val)?+it.val:1,lvl:1,aff:Array.isArray(it.aff)?it.aff.filter(a=>a&&AFFIX[a.k]&&isFinite(a.v)).map(a=>({k:a.k,v:+a.v})):[],...(it.unique?{unique:String(it.unique)}:{})}:null;
     if(c){ for(const k of ['weapon','armor','trinket']){ const it=item(c[k]); if(it) H[k]=it; } for(const k of ['lvl','str','dex','con','pts']) if(isFinite(c[k])) H[k]=Math.max(k==='lvl'?1:0,c[k]|0); } H.gold=150*ngLvl; }
@@ -733,6 +741,15 @@ function newRun(opt){ opt=opt||{}; hardcore=opt.hc!==undefined?!!opt.hc:pendingH
   Minimap.init(); if(SKIPSAFE) buildLevel(1); else buildSafe(1,true); goPlay(); if(hardcore||ngLvl) setTimeout(()=>toast((hardcore?'☠ HARDCORE — ONE LIFE. DEATH ERASES THE RUN. ':'')+(ngLvl?'NEW GAME+'+ngLvl+' — THE DARK REMEMBERS YOU':''),3),900); host(SKIPSAFE?'floorStart':'safeEnter',true); if(!TEST||Q.has('cutscenes')) maybeIntro(()=>{}); }
 function goPlay(){ state='play'; for(const s of [el.dead,el.win,el.title]) s.classList.remove('show'); Audio.start(); lastInput=clock; }
 function continueRun(){ const s=loadSave(); if(!s){ newRun(); return; } applySave(s); buildSafe(depth,false); goPlay(); host('safeEnter',true); toast('WELCOME BACK · FLOOR '+depth+' AHEAD',2); }
+// GD-5 character select: shown before real new runs and NG+ (not in TEST unless ?charsel). Continue keeps the saved hero.
+let charSel=null, selPending=null;
+const SEL_ON=()=>!TEST||Q.has('charsel');
+function openSelect(mode,opt){ if(!charSel){ charSel=createCharSelect({ onStart:(r,m)=>{ const p=loadHeroPref(); p.hero=r.hero; p.names=r.names; p.pals=r.pals; saveHeroPref(p);
+      setHeroSel(r.hero,r.name,r.pal); const o=selPending||{}; selPending=null; state='title'; newRun({...o,hero:{id:r.hero,name:r.name,pal:r.pal}}); },
+    onBack:()=>{ state='title'; el.title.classList.add('show'); refreshTitle(); } }); }
+  selPending=opt||{}; state='charsel'; for(const sc of [el.title,el.dead,el.win,el.pause]) sc.classList.remove('show');
+  const p=loadHeroPref(); if(opt&&opt.ng&&heroSel) p.hero=heroSel.id; charSel.show(mode,{hero:p.hero,names:p.names,pals:p.pals}); }
+function maybeSelect(mode,opt){ if(SEL_ON()) openSelect(mode,opt); else newRun(opt); }
 let lvlSel=0;
 function openLevel(){ state='levelup'; el.lvl.classList.add('show'); refreshLevel(); }
 function refreshLevel(){ el.lvlPts.textContent=H.pts; el.lvlRows.forEach((r,i)=>{ r.classList.toggle('sel',i===lvlSel); r.querySelector('b').textContent=[H.str,H.dex,H.con][i]; }); }
@@ -748,13 +765,14 @@ function handleEdges(){ for(const c of edge){
   // a gamepad press that skipped a cutscene must not also act on the screen that follows (e.g. retry on the win screen)
   if(c.startsWith('Pad')&&performance.now()-(window.__csEndedAt||-1e9)<2500) continue;
   if(state==='cutscene'){ if(['Escape','Enter','Space','Pad0','Pad1','Pad9'].includes(c)) Cutscene.skip(); continue; }
+  if(state==='charsel'){ if(charSel) charSel.key(c); continue; }
   if(c==='Customize'){ if(tc&&(state==='title'||state==='pause')) openCustom(); continue; }
   if(c==='WatchIntro'){ if(state==='title'){ Audio.start(); playCut('intro',()=>{},true); } continue; }
   if(state==='custom') continue;
   if(c==='KeyM'){ toast(Audio.toggleMute()?'SOUND OFF':'SOUND ON',1.2); continue; }
   if(c==='Backquote'||c==='F1'){ el.dbg.classList.toggle('show'); continue; }
-  if(state==='title'){ if(c==='Enter'||c==='Space'||c==='Mouse0'||c==='Pad0'||c==='Pad9'){ if(loadSave()) continueRun(); else newRun(); } else if(c==='Continue') continueRun(); else if(c==='Mode'||c==='KeyH'){ pendingHC=!pendingHC; refreshTitle(); } else if(c==='NGPlus'||c==='KeyG'){ const m=META; if(m.ng>0) newRun({ng:m.ng}); } else if(c==='NewRun'||c==='KeyN'||c==='Pad2'){ if(loadSave()&&clock-newConfirmT>3){ newConfirmT=clock; refreshTitle(); } else newRun(); } continue; }
-  if(state==='dead'||state==='won'){ if(c==='Retry'||((c==='Enter'||c==='Pad0'||c==='Pad9'||c==='KeyR')&&loadSave())) continueRun(); else if(c==='NewRun'||c==='KeyN'||c==='Pad2'||c==='Enter'||c==='Pad0'||c==='Pad9'||c==='KeyR') newRun(); continue; }
+  if(state==='title'){ if(c==='Enter'||c==='Space'||c==='Mouse0'||c==='Pad0'||c==='Pad9'){ if(loadSave()) continueRun(); else maybeSelect('new',{}); } else if(c==='Continue') continueRun(); else if(c==='Mode'||c==='KeyH'){ pendingHC=!pendingHC; refreshTitle(); } else if(c==='NGPlus'||c==='KeyG'){ const m=META; if(m.ng>0) maybeSelect('ng',{ng:m.ng}); } else if(c==='NewRun'||c==='KeyN'||c==='Pad2'){ if(loadSave()&&clock-newConfirmT>3){ newConfirmT=clock; refreshTitle(); } else maybeSelect('new',{}); } continue; }
+  if(state==='dead'||state==='won'){ if(c==='Retry'||((c==='Enter'||c==='Pad0'||c==='Pad9'||c==='KeyR')&&loadSave())) continueRun(); else if(c==='NewRun'||c==='KeyN'||c==='Pad2'||c==='Enter'||c==='Pad0'||c==='Pad9'||c==='KeyR') maybeSelect('new',{}); continue; }
   if(state==='station'){ stationKey(c); continue; }
   if(state==='pause'){ if(c==='Bestiary'||c==='KeyB'||c==='Pad3'){ toggleBestiary(); continue; } if((c==='Escape'||c==='Pad1')&&$('best').classList.contains('show')){ toggleBestiary(false); continue; } if(c==='Escape'||c==='Pad9'||c==='Pad1'||c==='Enter'){ state='play'; el.pause.classList.remove('show'); toggleBestiary(false); } continue; }
   if(state==='levelup'){ if(c==='Digit1')spend(0); if(c==='Digit2')spend(1); if(c==='Digit3')spend(2); if(c==='ArrowUp'||c==='KeyW'||c==='Pad12'){ lvlSel=(lvlSel+2)%3; refreshLevel(); } if(c==='ArrowDown'||c==='KeyS'||c==='Pad13'){ lvlSel=(lvlSel+1)%3; refreshLevel(); } if(c==='Enter'||c==='Pad0') spend(lvlSel); if(c==='Escape'||c==='KeyL'||c==='Pad1'||c==='Pad8') closeLevel(); continue; }
@@ -817,13 +835,9 @@ function animHero(dt,a){ const hx=lerp(H.px,H.x,a), hz=lerp(H.pz,H.z,a); heroRoo
   else { rollPivot.rotation.x=lerp(rollPivot.rotation.x%TAU,0,damp(0.03,dt)); rollPivot.position.y=0.95; rollPivot.scale.set(1,1,1); }
   // attack pose blend on top of locomotion
   const A=hero.arms[1].A, E=hero.arms[1].E, Lf=hero.arms[0].A;
-  let aw=0; if(H.st==='attack'){ const dur=T.atkDur[H.combo]/atkSpd(), hit=T.atkHit[H.combo]/atkSpd(); const t=H.atkT; aw=t<dur*0.75?smooth(0,0.05,t):1-smooth(dur*0.75,dur,t);
-    const s=t<hit?-0.25*smooth(0,hit,t):smooth(hit-0.02,hit+0.07,t); H.atkW=aw; H.atkS=s; H.atkC=H.combo; }
-  H.atkBlend=lerp(H.atkBlend||0,aw,damp(0.03,dt)); const bw=H.atkBlend;
-  if(bw>0.001){ const s=H.atkS||0, c=H.atkC||0;
-    let ax,az,cy,ex; if(c===0){ ax=-1.5; az=lerp(1.4,-0.9,s+0.25); cy=lerp(0.7,-0.7,s+0.25); ex=-0.4; } else if(c===1){ ax=-1.4; az=lerp(-0.7,1.5,s+0.25); cy=lerp(-0.6,0.8,s+0.25); ex=-0.3; } else { ax=lerp(-2.9,0.2,s+0.25); az=0.2; cy=0; ex=lerp(-1.2,-0.1,s+0.25); }
-    A.rotation.x=lerp(A.rotation.x,ax,bw); A.rotation.z=lerp(A.rotation.z,az,bw); E.rotation.x=lerp(E.rotation.x,ex,bw); hero.chest.rotation.y=lerp(hero.chest.rotation.y,cy,bw); Lf.rotation.x=lerp(Lf.rotation.x,-0.6,bw*0.6);
-    if(c===2&&H.st==='attack'){ rollPivot.rotation.y=-smooth(0.05,0.32,H.atkT)*TAU; } }
+  let aw=0; if(H.st==='attack'){ const dur=T.atkDur[H.combo]/atkSpd(), hit=T.atkHit[H.combo]/atkSpd(); const cv=atkCurve(H.combo,H.atkT,dur,hit,SWING2); aw=cv.aw; H.atkW=aw; H.atkS=cv.s; H.atkC=H.combo; H.atkHitT=hit; }
+  H.atkBlend=lerp(H.atkBlend||0,aw,damp(SWING2?0.02:0.03,dt)); const bw=H.atkBlend;
+  if(bw>0.001) applyAtkPose(hero,rollPivot,{c:H.atkC||0,s:H.atkS||0,bw,t:H.atkT,hit:H.atkHitT||0.11,v2:SWING2,attacking:H.st==='attack'});
   if(H.st!=='attack') rollPivot.rotation.y=0;
   // hurt flash / iframe flicker
   hero.group.visible=!(H.iframe>0&&H.st!=='dodge'&&((clock*20)|0)%2===0&&H.hurtT>0);
@@ -849,6 +863,11 @@ function updateLights(dt){ // keep a fixed pool of 5 torch lights on the nearest
     if(s.src){ s.l.position.copy(s.src.pos); s.l.position.y+=0.2; const n=Math.sin(clock*13+s.src.seed)*0.5+Math.sin(clock*7.3+s.src.seed*2)*0.3; s.l.intensity=10*s.k*(0.82+0.18*n); } else s.l.intensity=0; }
   flashL.intensity=Math.max(0,flashL.intensity-dt*160);
   moon.position.set(cam.tx-6,22,cam.tz+8); moon.target.position.set(cam.tx,0,cam.tz); }
+// GD-5 weapon trail: sampled from the weapon after posing, only around the strike
+function updateSwingTrail(dt){ if(!SWING2) return; if(swingTrail.mesh.parent!==scene) scene.add(swingTrail.mesh); _trailAcc+=dt; if(_trailAcc<1/90) return; const st=_trailAcc; _trailAcc=0;
+  const h=H.atkHitT||0.11, on=H.st==='attack'&&H.atkT>h-0.04&&H.atkT<h+(H.atkC===2?0.16:0.11);
+  if(on){ heroRoot.updateMatrixWorld(true); const w=hero.weapon; _tA.set(0,0,hero.trailPts[0]); _tB.set(0,0,hero.trailPts[1]); w.localToWorld(_tA); w.localToWorld(_tB); swingTrail.add(_tA,_tB,H.atkC===2?1.15:1); }
+  swingTrail.update(hitstop>0?st*0.25:st); }
 function render(dt,a){ const t0=performance.now();
   if(scene&&scene.userData.cel!==1){ scene.userData.cel=1; Cel.envToon(scene,[heroRoot,pet.group,drone.group]);
     scene.traverse(o=>{ if(o.isMesh&&o.material&&o.material.map===TEX.glow&&o.geometry.type==='PlaneGeometry'){ o.position.y=0.06; o.material.polygonOffset=true; o.material.polygonOffsetFactor=-2; o.material.polygonOffsetUnits=-4; } });
@@ -865,7 +884,7 @@ function render(dt,a){ const t0=performance.now();
   for(const c of crates) if(!c.dead){ if(c.sponsor){ c.g.rotation.y+=dt*0.6; c.g.position.y=0.55+Math.sin(clock*1.6)*0.08; } }
   for(const e of enemies) if(!e.dead&&e.tele.g.visible) e.tele.ring.material.opacity=0.6+0.4*Math.sin(clock*30);
   for(const u of W.updaters) u(clock,dt);
-  updateCamera(dt,hx,hz); updateLights(dt); CUT.uHero.value.set(hx,1.0,hz);
+  updateCamera(dt,hx,hz); updateLights(dt); CUT.uHero.value.set(hx,1.0,hz); updateSwingTrail(dt);
   renderer.setRenderTarget(rt); renderer.render(scene,camera); perf.calls=renderer.info.render.calls; perf.tris=renderer.info.render.triangles; renderer.setRenderTarget(null); renderer.render(postScene,postCam);
   updateLabels(dt); updateHud(dt); updateHost(dt); updateAch(dt); perf.render=performance.now()-t0; }
 // ---------------- main loop ----------------
@@ -930,6 +949,30 @@ const META_KEY='remnant.meta.v1';
 function loadMeta(){ try{ const m=JSON.parse(localStorage.getItem(META_KEY)||'null')||{}; return {ng:Math.max(0,Math.min(9,m.ng|0)),carry:m.carry&&typeof m.carry==='object'?m.carry:null,hcWins:m.hcWins|0,wins:m.wins|0,best:m.best||{}}; }catch(e){ return {ng:0,carry:null,hcWins:0,wins:0,best:{}}; } }
 function saveMeta(m){ try{ localStorage.setItem(META_KEY,JSON.stringify(m)); }catch(e){} }
 let hardcore=false, ngLvl=0, pendingHC=false;
+// GD-5 hero identity: which hero, the player's name, palette. Saved with the run (old saves -> male Flintlock).
+let heroSel={id:'m',name:'Flintlock',pal:0};
+const HERO_KEY='remnant.hero.v1';
+function loadHeroPref(){ try{ const p=JSON.parse(localStorage.getItem(HERO_KEY)||'null'); if(p&&typeof p==='object') return {hero:p.hero==='f'?'f':'m',names:p.names||{},pals:p.pals||{}}; }catch(e){} return {hero:'m',names:{},pals:{}}; }
+function saveHeroPref(p){ try{ localStorage.setItem(HERO_KEY,JSON.stringify(p)); }catch(e){} }
+function buildHeroF(){ if(heroF) return heroF; heroF=makeHeroF({palette:'oxblood'}); const lampF=new THREE.PointLight(0xffb066,7,8,1.6); heroF.lamp.add(lampF);
+  heroF.lamp.traverse(o=>{ if(o.isPointLight) o.intensity=0.2; if(o.isSprite){ o.material.opacity=0.22; o.scale.multiplyScalar(0.5); } if(o.isMesh&&o.material.isMeshBasicMaterial) o.material.color.multiplyScalar(0.45); });
+  heroF.group.traverse(o=>{ if(o.isMesh) o.castShadow=true; }); heroF.group.position.y=-0.95; heroF.group.scale.multiplyScalar(1.1); rollPivot.add(heroF.group);
+  const pre=new Map(); heroF.group.traverse(o=>{ if(o.isMesh&&o.material&&o.material.color) pre.set(o,o.material.color.getHex()); });
+  Cel.finish('heroF',heroF.group,(t)=>heroF.update(t,1/60,1,1)); heroF.trailPts=[1.15,1.85]; heroF.group.visible=false;
+  heroF.palBase=new Map(); for(const [o,hex] of pre){ const m=o.material; if(m&&m.color&&!heroF.palBase.has(m)) heroF.palBase.set(m,{src:hex,cel:m.color.getHex()}); } return heroF; }
+// palette: recolour Vesper's coat/vest/cowl/hair/skin (ashen, ember); oxblood = as built
+const PAL_KEYS=['coat','coatD','vest','pants','shirt','cowl','trim','brass','skin','hair','lip','eye','boot'];
+function applyHeroLook(){ const f=heroSel.id==='f'; if(f) buildHeroF();
+  heroM.group.visible=!f; if(heroF) heroF.group.visible=f; HERO_ACT=f?heroF:heroM;
+  if(f){ const pk=['oxblood','ashen','ember'][heroSel.pal]||'oxblood'; const pal=HEROF_PALETTES[pk], base=HEROF_PALETTES.oxblood;
+    const map={}; if(pk!=='oxblood') for(const k of PAL_KEYS) if(base[k]!==undefined&&pal[k]!==undefined&&base[k]!==pal[k]) map[base[k]]=pal[k];
+    for(const [m,b] of heroF.palBase){ m.color.setHex(map[b.src]!==undefined?map[b.src]:b.cel); } }
+  if(wGlowRef&&hero.saw&&wGlowRef.parent!==hero.saw) hero.saw.add(wGlowRef);
+  updateHeroLabels(); }
+let wGlowRef=null;
+function setHeroSel(id,name,pal){ heroSel={id:id==='f'?'f':'m',name:cleanName(name,id),pal:Math.max(0,Math.min(2,pal|0))}; applyHeroLook(); }
+function updateHeroLabels(){ const nm=heroSel.name.toUpperCase(); for(const id of ['p-hero','d-hero','w-hero']){ const e=document.getElementById(id); if(e) e.textContent=nm+(heroSel.id==='f'?' · THE LANTERN VIGIL':' · THE SCRAPPER'); } const t=document.getElementById('t-hero'); if(t){ const sv=loadSave(); t.textContent=sv&&sv.hero?'SAVED HERO: '+cleanName(sv.hero.name,sv.hero.id).toUpperCase():''; } }
+
 // Bestiary: lifetime kill log kept across runs (meta). Studied (25) / Mastered (100) minions add damage vs that kind; each boss logged adds +3% max HP; a full log adds +10% gold/XP.
 const META=loadMeta();
 const BEAST=[{k:'ghoul',n:'Ghoul',d:'Shambling dead of the broadcast pits. Lunges with a 3-hit claw.'},{k:'brute',n:'Brute',d:'Slow, heavy, wind-up slam. Roll through the telegraph.'},{k:'skitter',n:'Skitter',d:'Fast little biters in packs. Sweep attacks clear them.'},{k:'elite',n:'Champion',d:'Glowing elite of any kind. More health, better loot.'},
@@ -1013,7 +1056,7 @@ function zap(x0,z0,x1,z1){ const pts=[]; for(let i=0;i<=6;i++){ const u=i/6; pts
 function weaponFx(e,base,wl,chained){ if(e.dead&&wl<7) return; if(wl>=3&&!e.dead){ e.bleed=3; e.bleedT=e.bleedT>0?e.bleedT:0.5; e.bleedDps=Math.max(e.bleedDps||0,base*0.16); }
   if(wl>=7){ stats.fireHits++; burst(e.x,1.0,e.z,0xff7a20,0.9,0.25); if(!e.dead) damageEnemy(e,base*0.35,0,0,0,false,'dot'); }
   if(wl>=10&&!chained){ let n=0; const near=enemies.filter(o=>!o.dead&&o!==e&&Math.hypot(o.x-e.x,o.z-e.z)<4.5).sort((a,b)=>Math.hypot(a.x-e.x,a.z-e.z)-Math.hypot(b.x-e.x,b.z-e.z)); for(const o of near){ if(n>=2) break; n++; stats.chainHits++; zap(e.x,e.z,o.x,o.z); damageEnemy(o,base*0.5,0,0,0,false,'dot'); } } }
-const wGlow=new THREE.Mesh(new THREE.TorusGeometry(0.3,0.03,4,28),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.9,blending:THREE.AdditiveBlending,depthWrite:false,fog:false})); wGlow.rotation.x=PI/2; if(hero.saw) hero.saw.add(wGlow); wGlow.visible=false;
+const wGlow=new THREE.Mesh(new THREE.TorusGeometry(0.3,0.03,4,28),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.9,blending:THREE.AdditiveBlending,depthWrite:false,fog:false})); wGlow.rotation.x=PI/2; if(hero.saw) hero.saw.add(wGlow); wGlowRef=wGlow; wGlow.visible=false;
 const GLOW_TIERS=[[3,0xff4a4a,1.4],[5,0xfff0c0,1.8],[7,0xff7a20,2.6],[10,0x7ff0ff,3.2]];
 function updateWeaponGlow(){ const l=H.weapon.lvl||1; let t=null; for(const g of GLOW_TIERS) if(l>=g[0]) t=g; wGlow.visible=!!t; if(t){ const k=t[2]*(0.8+0.25*Math.sin(clock*(l>=10?22:6))); wGlow.material.color.set(t[1]).multiplyScalar(k); wGlow.scale.setScalar(1+(l>=7?0.06*Math.sin(clock*13):0)); } }
 // ---- clockwork turret ----
@@ -1099,10 +1142,11 @@ function stationKey(c){ if(c==='Escape'||c==='Pad1'||c==='KeyE'||c==='Interact'|
 $('station').addEventListener('click',e=>{ const t=e.target.closest&&e.target.closest('[data-tab],[data-act],[data-act2],.srow'); if(!t||state!=='station') return; if(t.dataset.tab!==undefined){ stTab=+t.dataset.tab; stSel=0; renderStation(); Audio.play('ui'); return; }
   if(t.dataset.act!==undefined){ stSel=+t.dataset.act; stationAct(stSel); return; } if(t.dataset.act2!==undefined){ stSel=+t.dataset.act2; stationAct(stSel,true); return; } if(t.dataset.i!==undefined){ stSel=+t.dataset.i; renderStation(); } });
 // ---- save / load ----
-function saveGame(){ flushMeta(); try{ const s={v:1,depth,runSeed,t:Date.now(),mode:{hc:hardcore,ng:ngLvl},H:{maxHp:H.maxHp,lvl:H.lvl,xp:H.xp,pts:H.pts,str:H.str,dex:H.dex,con:H.con,potions:H.potions,bombs:H.bombs,gold:H.gold,mats:{...H.mats},weapon:cleanItem(H.weapon),armor:cleanItem(H.armor),trinket:cleanItem(H.trinket),bag:H.bag.map(cleanItem),stash:H.stash.map(cleanItem),upg:{...H.upg},turrets:H.turrets,buffs:{...H.buffs},trophies:{...(H.trophies||{})}},stats:{...stats},got:[...got]};
+function saveGame(){ flushMeta(); try{ const s={v:1,depth,runSeed,t:Date.now(),hero:{id:heroSel.id,name:heroSel.name,pal:heroSel.pal},mode:{hc:hardcore,ng:ngLvl},H:{maxHp:H.maxHp,lvl:H.lvl,xp:H.xp,pts:H.pts,str:H.str,dex:H.dex,con:H.con,potions:H.potions,bombs:H.bombs,gold:H.gold,mats:{...H.mats},weapon:cleanItem(H.weapon),armor:cleanItem(H.armor),trinket:cleanItem(H.trinket),bag:H.bag.map(cleanItem),stash:H.stash.map(cleanItem),upg:{...H.upg},turrets:H.turrets,buffs:{...H.buffs},trophies:{...(H.trophies||{})}},stats:{...stats},got:[...got]};
   localStorage.setItem(SAVE_KEY,JSON.stringify(s)); return true; }catch(e){ return false; } }
 function loadSave(){ try{ const s=JSON.parse(localStorage.getItem(SAVE_KEY)||'null'); if(!s||s.v!==1||!s.H||!(s.depth>=1)) return null; return s; }catch(e){ return null; } }
 function applySave(s){ const h=s.H, num=(v,d)=>isFinite(v)?+v:d, item=it=>it&&it.kind&&it.name?{kind:it.kind,rarity:RMUL[it.rarity]?it.rarity:'common',name:String(it.name),val:num(it.val,1),lvl:clamp(num(it.lvl,1)|0,1,10),aff:Array.isArray(it.aff)?it.aff.filter(a=>a&&AFFIX[a.k]&&isFinite(a.v)).slice(0,4).map(a=>({k:a.k,v:+a.v})):[],...(it.unique?{unique:String(it.unique)}:{})}:null;
+  { const h0=s.hero&&typeof s.hero==='object'?s.hero:null; setHeroSel(h0&&h0.id==='f'?'f':'m',h0?h0.name:'',h0?h0.pal:0); }
   depth=Math.max(1,s.depth|0); runSeed=num(s.runSeed,1); hardcore=!!(s.mode&&s.mode.hc); ngLvl=s.mode?Math.max(0,Math.min(9,s.mode.ng|0)):0;
   Object.assign(H,{lvl:num(h.lvl,1),xp:num(h.xp,0),pts:num(h.pts,0),str:num(h.str,0),dex:num(h.dex,0),con:num(h.con,0),potions:num(h.potions,3),bombs:num(h.bombs,3),gold:num(h.gold,0),mats:{scrap:0,bone:0,cloth:0,gear:0,core:0},weapon:item(h.weapon)||{name:'Trusty Saw-Pipe',kind:'weapon',rarity:'common',val:12,lvl:1},armor:item(h.armor),trinket:item(h.trinket),bag:(h.bag||[]).map(item).filter(Boolean).slice(0,BAG_MAX),stash:(h.stash||[]).map(item).filter(Boolean).slice(0,24),upg:{},turrets:clamp(num(h.turrets,0),0,3),buffs:{},buffsActive:{},heal:0,iframe:0,hurtT:0,st:'free'});
   for(const m of MAT_IDS) H.mats[m]=Math.max(0,num(h.mats&&h.mats[m],0)|0); for(const k of BUILD_IDS.concat(['turretBuilt'])) if(h.upg&&isFinite(h.upg[k])) H.upg[k]=h.upg[k]|0; for(const k in BUFFS) if(h.buffs&&h.buffs[k]) H.buffs[k]=true; H.trophies={}; for(const k in TROPHY) if(h.trophies&&h.trophies[k]>0) H.trophies[k]=Math.min(99,h.trophies[k]|0);
@@ -1113,11 +1157,11 @@ setInterval(()=>{ if(state==='title'||state==='dead') refreshTitle(); },500);
 // ---------------- boot ----------------
 const tcBomb=tc?tc.root.querySelector('#tcd-bomb'):null, tcPot=tc?tc.root.querySelector('#tb-potn'):null;
 if(TOUCH&&!Q.get('px')&&Math.min(innerWidth,innerHeight)<500){ pxScale=2; resize(); }
-if(SKIPSAFE) buildLevel(1); else buildSafe(1,false); el.title.classList.add('show'); refreshTitle(); cam.tx=H.x; cam.tz=H.z; requestAnimationFrame(frame);
+if(SKIPSAFE) buildLevel(1); else buildSafe(1,false); el.title.classList.add('show'); refreshTitle(); updateHeroLabels(); cam.tx=H.x; cam.tz=H.z; requestAnimationFrame(frame);
 // test / debug API (used by the headless test; harmless in normal play)
 // switch the music the moment a level is built (don't wait for the next frame)
 { const _bl=buildLevel, _bs=buildSafe; buildLevel=function(...a){ const r=_bl(...a); try{ Audio.setMode(audioMode()); }catch(e){} return r; }; buildSafe=function(...a){ const r=_bs(...a); try{ Audio.setMode(audioMode()); }catch(e){} return r; }; }
-window.__game={ get minimap(){ return Minimap.info(); }, MINION_PLAN:(n)=>MINION_PLAN(n), LAST_FLOOR, get still(){ return W&&W.still; }, get smokes(){ return smokes.filter(s=>!s.dead).length; }, get META(){ return META; }, bestDmg:(e)=>bestDmg(e), bossesLogged:()=>bossesLogged(), toggleBestiary:(v)=>toggleBestiary(v), flushMeta:()=>flushMeta(), logKill:(k,n)=>logKill(k,n), get hardcore(){ return hardcore; }, get ngLvl(){ return ngLvl; }, get pendingHC(){ return pendingHC; }, meta:()=>loadMeta(), newRunOpt:(o)=>newRun(o), finishWin:()=>finishWin(), die:(r)=>die(r||'test'), get FR(){ return FR; }, floorRow:(d)=>floorRow(d), get trophies(){ return H.trophies||{}; }, forgeUnique:(k)=>forgeUnique(k), get streak(){ return streak; }, get streakMul(){ return streakMul(); }, killEnemy:(e)=>killEnemy(e,'hit'), get empowered(){ return empowered; }, get slowMo(){ return slowMo; }, get perfectN(){ return perfectN; }, get lastHit(){ return lastHit; }, perfectDodge:()=>perfectDodge(), makeGear:(k,r)=>makeGear(k,r), affSum:(k)=>affSum(k), statTxt:(it)=>statTxt(it), cleanItem:(it)=>cleanItem(it), recalc:()=>recalc(), damageEnemy:(e,a)=>damageEnemy(e,a,0,0,0,false,'hero'), get camDbg(){ return [+cam.dist.toFixed(1),+(cam.bf||0).toFixed(2),cam.zoomT,boss&&boss.kind,boss&&boss.active,cam.tx,cam.tz]; }, get scene(){ return scene; }, get rdr(){ return renderer; }, get cam3(){ return camera; }, get slowT(){ return slowT; }, get speedScale(){ return slowT>0?0.55:1; }, get drawCalls(){ return perf.calls; }, get hazards(){ return hazards.filter(h=>!h.done).length; }, get bossSt(){ return boss?{kind:boss.kind,st:boss.st,phase2:boss.phase2,hp:boss.hp,max:boss.max,active:boss.active,dead:boss.dead}:null; }, get bossPos(){ return boss?{x:boss.x,z:boss.z,dir:L.pit.dir}:null; }, get traps(){ return W&&W.traps||[]; }, get Lrooms(){ return L.rooms; }, devFloor:(n)=>{ NEWF=true; buildLevel(n); }, toast:(s,t)=>toast(s,t), fireAch:(id)=>{ achQ.push(ACH[id]); }, Audio, audioMode, get scene(){return scene;}, toScreen:(x,y,z)=>{ const v=new THREE.Vector3(x,y,z).project(camera); return [(v.x+1)/2*innerWidth,(1-v.y)/2*innerHeight]; }, get stRows(){return stRows.map(r=>({name:r.name,btn:r.btn,ok:!!r.ok}));}, get stState(){return [stId,stTab];}, get H(){return H;}, get P(){return P;}, get state(){return state;}, get enemies(){return enemies;}, get boss(){return boss;}, get L(){return L;}, get floor(){return floorN;}, get perf(){return perf;}, perfStats, T, cam,
+window.__game={ get heroSel(){ return {...heroSel,female:!!hero.female,visM:heroM.group.visible,visF:heroF?heroF.group.visible:null,glowParent:wGlowRef&&wGlowRef.parent===hero.saw,palCols:heroF?[...heroF.palBase].slice(0,40).map(([m,b])=>[b.src.toString(16),m.color.getHexString()]):null}; }, get sel(){ return charSel?charSel.state():null; }, get minimap(){ return Minimap.info(); }, MINION_PLAN:(n)=>MINION_PLAN(n), LAST_FLOOR, get still(){ return W&&W.still; }, get smokes(){ return smokes.filter(s=>!s.dead).length; }, get META(){ return META; }, bestDmg:(e)=>bestDmg(e), bossesLogged:()=>bossesLogged(), toggleBestiary:(v)=>toggleBestiary(v), flushMeta:()=>flushMeta(), logKill:(k,n)=>logKill(k,n), get hardcore(){ return hardcore; }, get ngLvl(){ return ngLvl; }, get pendingHC(){ return pendingHC; }, meta:()=>loadMeta(), newRunOpt:(o)=>newRun(o), finishWin:()=>finishWin(), die:(r)=>die(r||'test'), get FR(){ return FR; }, floorRow:(d)=>floorRow(d), get trophies(){ return H.trophies||{}; }, forgeUnique:(k)=>forgeUnique(k), get streak(){ return streak; }, get streakMul(){ return streakMul(); }, killEnemy:(e)=>killEnemy(e,'hit'), get empowered(){ return empowered; }, get slowMo(){ return slowMo; }, get perfectN(){ return perfectN; }, get lastHit(){ return lastHit; }, perfectDodge:()=>perfectDodge(), makeGear:(k,r)=>makeGear(k,r), affSum:(k)=>affSum(k), statTxt:(it)=>statTxt(it), cleanItem:(it)=>cleanItem(it), recalc:()=>recalc(), damageEnemy:(e,a)=>damageEnemy(e,a,0,0,0,false,'hero'), get camDbg(){ return [+cam.dist.toFixed(1),+(cam.bf||0).toFixed(2),cam.zoomT,boss&&boss.kind,boss&&boss.active,cam.tx,cam.tz]; }, get scene(){ return scene; }, get rdr(){ return renderer; }, get cam3(){ return camera; }, get slowT(){ return slowT; }, get speedScale(){ return slowT>0?0.55:1; }, get drawCalls(){ return perf.calls; }, get hazards(){ return hazards.filter(h=>!h.done).length; }, get bossSt(){ return boss?{kind:boss.kind,st:boss.st,phase2:boss.phase2,hp:boss.hp,max:boss.max,active:boss.active,dead:boss.dead}:null; }, get bossPos(){ return boss?{x:boss.x,z:boss.z,dir:L.pit.dir}:null; }, get traps(){ return W&&W.traps||[]; }, get Lrooms(){ return L.rooms; }, devFloor:(n)=>{ NEWF=true; buildLevel(n); }, toast:(s,t)=>toast(s,t), fireAch:(id)=>{ achQ.push(ACH[id]); }, Audio, audioMode, get scene(){return scene;}, toScreen:(x,y,z)=>{ const v=new THREE.Vector3(x,y,z).project(camera); return [(v.x+1)/2*innerWidth,(1-v.y)/2*innerHeight]; }, get stRows(){return stRows.map(r=>({name:r.name,btn:r.btn,ok:!!r.ok}));}, get stState(){return [stId,stTab];}, get H(){return H;}, get P(){return P;}, get state(){return state;}, get enemies(){return enemies;}, get boss(){return boss;}, get L(){return L;}, get floor(){return floorN;}, get perf(){return perf;}, perfStats, T, cam,
   touch:TOUCH, get pxScale(){return pxScale;}, start:()=>{ if(loadSave()) continueRun(); else newRun(); }, get inSafe(){return inSafe;}, get depth(){return depth;}, get FR(){return FR;}, get nearStation(){return nearStation;}, get stats(){return stats;}, get matDrops(){return matDrops;}, get props(){return props;}, get caches(){return caches;}, get shop(){return shopStock;}, openStation:(id)=>openStation(id), stationAct:(i)=>stationAct(i), stationTab:(t)=>{ stTab=t; stSel=0; renderStation(); }, buildSafe:(d)=>buildSafe(d,true), buildLevel:(n)=>buildLevel(n), save:()=>saveGame(), loadSave:()=>loadSave(), newRun:()=>newRun(), continueRun:()=>continueRun(), dropMat:(id,n)=>dropMat(H.x+0.8,H.z+0.3,id,n), breakNearestProp:()=>{ let b=null,bd=1e9; for(const p of props){ if(p.dead) continue; const d=Math.hypot(p.x-H.x,p.z-H.z); if(d<bd){bd=d;b=p;} } return b?{x:b.x,z:b.z,kind:b.kind}:null; }, effDmg:()=>effDmg(H.weapon), deploy:()=>deployTurret(), setMove:(x,y)=>{ testMove=x===null?null:[x,y]; }, press:(c)=>edge.push(c), teleport:dbgTeleport, xp:(v)=>gainXP(v), god:(v)=>{H.god=v;}, spawn:(type,x,z)=>spawnEnemy(type,x,z,{hp:1,dmg:1,xp:1}),
   killBoss:()=>{ if(boss&&!boss.dead){ activateBoss(); damageEnemy(boss,boss.hp+1,0,1,0,false,'dbg'); } }, descend, aud:(k)=>aud(k), solid, closeLevel, openLevel, resetPerf:()=>{ perf.fn=0; perf.fi=0; perf.maxSteps=0; perf.simAcc=0; perf.stepAcc=0; perf.renderAcc=0; perf.rn=0; }, hurt:(v)=>{ H.iframe=0; hurtHero(v,H.x+1,H.z); }, cpu:()=>({simMsPerStep:perf.simAcc/Math.max(1,perf.stepAcc),renderCpuMsPerFrame:perf.renderAcc/Math.max(1,perf.rn),steps:perf.stepAcc,frames:perf.rn}) };
 window.__ready=true;

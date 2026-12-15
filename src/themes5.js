@@ -1,8 +1,8 @@
 // Floors 13-15 themes (PREVIEW, gameF only): The Mirror Gallery, The Storm Spire, The Remnant Throne.
 import * as THREE from 'three';
-import { TEX } from '../lib/textures.js?v=20261213q';
-import { N } from './grid.js?v=20261213q';
-import * as M from '../lib/models.js?v=20261213q';
+import { TEX } from '../lib/textures.js?v=20261213r';
+import { N } from './grid.js?v=20261213r';
+import * as M from '../lib/models.js?v=20261213r';
 const PI=Math.PI;
 export const THEMES5={
  13:{id:'mirror',f5:true,title:'The Mirror Gallery',sub:'Every frame holds someone. Not always you',bg:0x07060c,fog:[0x16142a,15,40],hemi:[0xc0b8e8,0x0c0a14,0.64],moon:[0xd8e0ff,0.7],torch:0xb48aff,torchLight:0xc0a0ff,bossFill:0x9ad8ff,brick:0x7a7488,floor:[0.76,0.74,0.86],stone:0x8a8498,flame:0x9a7aff,boss:'The Vanity'},
