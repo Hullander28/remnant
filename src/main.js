@@ -1,35 +1,35 @@
 // REMNANT — playable slice. Fixed 120 Hz simulation + render interpolation.
 import * as THREE from 'three';
-import { buildTextures, TEX, rng } from '../lib/textures.js?v=20261213r';
-import { buildPBR } from '../lib/pbr.js?v=20261213r';
-import * as M from '../lib/models.js?v=20261213r';
-import * as C from '../lib/chars.js?v=20261213r';
-import { genLayout, buildFloor, bfs, N, RARITY } from './dungeon.js?v=20261213r';
-import { Audio } from './audio.js?v=20261213r';
-import { FLOORHOST, HOST, ACH, itemName, floorRow, MATS, MAT_IDS, BUILDS, BUILD_IDS, WEAPON, BUFFS, MERCHANT } from './content.js?v=20261213r';
-import { safeLayout, buildSafehouse, applySafeUpgrades } from './safehouse.js?v=20261213r';
-import { setupTouch } from './touch.js?v=20261213r';
-import { Cel } from './cel.js?v=20261213r';
-import { Cutscene } from './cutscene.js?v=20261213r';
-import * as B from '../lib/bosses.js?v=20261213r';
+import { buildTextures, TEX, rng } from '../lib/textures.js?v=20261213s';
+import { buildPBR } from '../lib/pbr.js?v=20261213s';
+import * as M from '../lib/models.js?v=20261213s';
+import * as C from '../lib/chars.js?v=20261213s';
+import { genLayout, buildFloor, bfs, N, RARITY } from './dungeon.js?v=20261213s';
+import { Audio } from './audio.js?v=20261213s';
+import { FLOORHOST, HOST, ACH, itemName, floorRow, MATS, MAT_IDS, BUILDS, BUILD_IDS, WEAPON, BUFFS, MERCHANT } from './content.js?v=20261213s';
+import { safeLayout, buildSafehouse, applySafeUpgrades } from './safehouse.js?v=20261213s';
+import { setupTouch } from './touch.js?v=20261213s';
+import { Cel } from './cel.js?v=20261213s';
+import { Cutscene } from './cutscene.js?v=20261213s';
+import * as B from '../lib/bosses.js?v=20261213s';
 import { mergeGeometries } from '../vendor/addons/utils/BufferGeometryUtils.js';
-import { THEMES, buildStatues } from './themes.js?v=20261213r';
-import { THEMES2 } from './themes2.js?v=20261213r';
-import { THEMES3 } from './themes3.js?v=20261213r';
-import * as B3 from '../lib/bosses3.js?v=20261213r';
-import * as MN from '../lib/minions5.js?v=20261213r';
-import { THEMES4 } from './themes4.js?v=20261213r';
-import * as B4 from '../lib/bosses4.js?v=20261213r';
-import { THEMES5 } from './themes5.js?v=20261213r';
-import * as B5 from '../lib/bosses5.js?v=20261213r';
-import * as B2 from '../lib/bosses2.js?v=20261213r';
-import { CUT } from './dungeon.js?v=20261213r';
-import { Minimap } from './minimap.js?v=20261213r';
-import { rigidMerge, phoneLOD, phoneLODScene, flattenStatic, bakeAll } from './rigidmerge.js?v=20261213r';
-import { atkCurve, applyAtkPose } from './heroanim.js?v=20261213r';
-import { SwingTrail } from './swingtrail.js?v=20261213r';
-import { makeHeroF, HEROF_PALETTES } from '../lib/heroF.js?v=20261213r';
-import { createCharSelect, cleanName } from './charselect.js?v=20261213r';
+import { THEMES, buildStatues } from './themes.js?v=20261213s';
+import { THEMES2 } from './themes2.js?v=20261213s';
+import { THEMES3 } from './themes3.js?v=20261213s';
+import * as B3 from '../lib/bosses3.js?v=20261213s';
+import * as MN from '../lib/minions5.js?v=20261213s';
+import { THEMES4 } from './themes4.js?v=20261213s';
+import * as B4 from '../lib/bosses4.js?v=20261213s';
+import { THEMES5 } from './themes5.js?v=20261213s';
+import * as B5 from '../lib/bosses5.js?v=20261213s';
+import * as B2 from '../lib/bosses2.js?v=20261213s';
+import { CUT } from './dungeon.js?v=20261213s';
+import { Minimap } from './minimap.js?v=20261213s';
+import { rigidMerge, phoneLOD, phoneLODScene, flattenStatic, bakeAll } from './rigidmerge.js?v=20261213s';
+import { atkCurve, applyAtkPose } from './heroanim.js?v=20261213s';
+import { SwingTrail } from './swingtrail.js?v=20261213s';
+import { makeHeroF, HEROF_PALETTES } from '../lib/heroF.js?v=20261213s';
+import { createCharSelect, cleanName } from './charselect.js?v=20261213s';
 const LODD=+(new URLSearchParams(location.search).get('lodd')||0.16); // phone: hide floor decor smaller than this radius (traps/labels/crates exempt)
 const LODR=+(new URLSearchParams(location.search).get('lodr')||0.2); // phone: hide enemy detail meshes smaller than this radius
 globalThis.__CUTCLEAN=true; // C3 clean cutaway (no dither dissolve)
@@ -110,7 +110,7 @@ document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closes
 if(TOUCH){ tc=setupTouch({ any:onTouchAny, move:(x,y,m)=>{ touchStick.x=x; touchStick.y=y; touchStick.m=m; },
   press:(n)=>{ if(state==='title'){ edge.push('Enter'); return; } if(n==='attack'&&inSafe&&nearStation&&state==='play'){ edge.push('Interact'); return; } if(n==='attack'){ touchHold.attack=true; act.attack=T.buffer; } else if(n==='bomb') act.bomb=T.buffer; else if(n==='dodge') act.dodge=T.buffer; else if(n==='potion') act.potion=T.buffer; else if(n==='pause') edge.push('Escape'); else if(n==='stats') edge.push('KeyL'); else if(n==='inv') edge.push('KeyI'); },
   release:(n)=>{ if(n==='attack') touchHold.attack=false; } }); }
-document.addEventListener('visibilitychange',()=>{ if(document.hidden&&state==='play'){ state='pause'; el.pause.classList.add('show'); } if(document.hidden&&state!=='play') Audio.setMode('none'); }); // set mode now: rAF is frozen while hidden, so the per-frame update can't, and coming back must not wake music under the pause menu
+document.addEventListener('visibilitychange',()=>{ if(document.hidden&&state==='play'){ pauseOpen(); } if(document.hidden&&state!=='play') Audio.setMode('none'); }); // set mode now: rAF is frozen while hidden, so the per-frame update can't, and coming back must not wake music under the pause menu
 const pad={lx:0,ly:0,rx:0,ry:0,btn:[]};
 function radial(x,y,dz){ const m=Math.hypot(x,y); if(m<dz) return [0,0,0]; const s=Math.min(1,(m-dz)/(1-dz)); return [x/m*s,y/m*s,s]; }
 function pollPad(){ pad.lx=pad.ly=pad.rx=pad.ry=0; const pads=navigator.getGamepads?navigator.getGamepads():[]; let p=null; for(const q of pads) if(q&&q.connected){ p=q; break; } if(!p){ pad.btn.length=0; return; }
@@ -135,7 +135,7 @@ const H={x:0,z:0,px:0,pz:0,vx:0,vz:0,rot:0,prot:0,y:0,hp:100,maxHp:100,en:100,ma
   weapon:{name:'Trusty Saw-Pipe',kind:'weapon',rarity:'common',val:12,lvl:1}, armor:{name:'Hazard Vest',kind:'armor',rarity:'common',val:6}, trinket:null, bag:[], gold:0, god:false, mats:{scrap:0,bone:0,cloth:0,gear:0,core:0}, bombs:3, bombMax:3, potMax:3, turrets:0, upg:{}, stash:[], buffs:{}, buffsActive:{}, lean:0, angV:0, speed:0, anim:0, ph:0, rollA:0, lastHitT:-9, comboCount:0, perfect:false, aimX:0, aimZ:1 };
 const mv={x:0,z:0,m:0};
 // persistent actors
-const heroM=C.makeHero(); Cel.upgrade('hero',heroM); const heroRoot=new THREE.Group(), rollPivot=new THREE.Group(); rollPivot.position.y=0.95; heroM.group.position.y=-0.95; rollPivot.add(heroM.group); heroRoot.add(rollPivot);
+const heroM=C.makeHero(); const heroSrc=new Map(); heroM.group.traverse(o=>{ if(o.isMesh&&o.material&&o.material.color) heroSrc.set(o,o.material.color.getHex()); }); Cel.upgrade('hero',heroM); const heroRoot=new THREE.Group(), rollPivot=new THREE.Group(); rollPivot.position.y=0.95; heroM.group.position.y=-0.95; rollPivot.add(heroM.group); heroRoot.add(rollPivot);
 const lamp=new THREE.PointLight(0xffb066,7,8,1.6); heroM.lamp.add(lamp); const key=new THREE.PointLight(0xffd2a0,1.4,6,1.6); key.position.set(0.4,2.6,1.4); heroRoot.add(key);
 heroM.lamp.traverse(o=>{ if(o.isPointLight) o.intensity=0.2; if(o.isSprite){ o.material.opacity=0.22; o.scale.multiplyScalar(0.5); } if(o.isMesh&&o.material.isMeshBasicMaterial) o.material.color.multiplyScalar(0.45); });
 const LAMP0={d:lamp.distance,i:lamp.intensity};
@@ -214,7 +214,7 @@ function updateHud(dt){
 const decal=(color,op=0.8)=>{ const m=new THREE.Mesh(new THREE.CircleGeometry(1,32),new THREE.MeshBasicMaterial({color,transparent:true,opacity:op,depthWrite:false,blending:THREE.AdditiveBlending,fog:false})); m.rotation.x=-PI/2; m.visible=false; m.renderOrder=2; return m; };
 const ringGeo=new THREE.RingGeometry(0.9,1,48);
 function makeTele(){ const g=new THREE.Group(); const ring=new THREE.Mesh(ringGeo,new THREE.MeshBasicMaterial({color:0xff2a14,transparent:true,opacity:0.9,depthWrite:false,blending:THREE.AdditiveBlending,fog:false})); ring.rotation.x=-PI/2; const disk=decal(0xff2010,0.26); disk.visible=true; g.add(ring,disk); g.visible=false; g.position.y=0.05; scene.add(g); return {g,ring,disk}; }
-function disposeScene(s){ s.traverse(o=>{ if(o.geometry&&!o.userData.keep) o.geometry.dispose(); }); }
+function disposeScene(s){ s.traverse(o=>{ if(o.geometry&&!o.userData.keep) o.geometry.dispose(); if(o.isLight&&o.shadow&&o.dispose) o.dispose(); }); } // lights too: each build's shadow map is a GPU texture that otherwise stays allocated (GD-6: floor restarts)
 const SPEC={ ghoul:{make:C.makeGhoul,hp:38,dmg:11,spd:3.1,r:0.45,xp:20,reach:3.4,wind:0.5,cd:1.6},
   skitter:{make:C.makeSkitter,hp:16,dmg:6,spd:5.0,r:0.5,xp:9,reach:1.9,wind:0.28,cd:1.0},
   brute:{make:C.makeBrute,hp:130,dmg:26,spd:1.9,r:0.85,xp:60,reach:2.9,wind:0.95,cd:2.2},
@@ -250,6 +250,7 @@ function spawnEnemy(type,x,z,f){ const S=SPEC[type]; const o=S.make(); if(TOUCH&
   enemies.push(e); return e; }
 function spawnCrate(x,z,rarity){ const g=M.makeCrate(RARITY[rarity]); g.scale.setScalar(rarity==='legendary'?1.05:0.85); g.position.set(x,0.45,z); scene.add(g); const c={x,z,rarity,g,hp:1,dead:false,bob:Math.random()*6}; crates.push(c); return c; }
 function buildLevel(n){
+  takeFloorSnap(n);
   if(scene){ disposeScene(scene); }
   streak=0; streakShown=-1; if(el.streak) el.streak.classList.remove('show');
   toastT=0; el.toast.style.opacity=0; el.toast.textContent=''; // a notice from the previous floor never carries over
@@ -761,6 +762,47 @@ function openInv(){ state='inv'; el.inv.classList.add('show'); const row=(s,it)=
 // ---------------- UI input dispatch (per render frame) ----------------
 function openCustom(){ const prev=state; state='custom'; el.title.classList.remove('show'); el.pause.classList.remove('show'); tc.openEditor(()=>{ state=prev; (prev==='title'?el.title:el.pause).classList.add('show'); }); }
 let csPadGuardUntil=0;
+
+// ---------------- GD-6 pause menu: RESUME / RESTART FLOOR / QUIT TO TITLE ----------------
+let floorSnap=null, pConf=null, pSel=0, pNoteT=0;
+const SNAP_NUM=['hp','en','lvl','xp','pts','str','dex','con','potions','gold','bombs','bombMax','potMax','turrets'];
+const SNAP_DEEP=['mats','weapon','armor','trinket','bag','stash','upg','buffs','trophies'];
+const jclone=o=>o===undefined?undefined:JSON.parse(JSON.stringify(o));
+// hero state as they ENTER a floor (HP, gear, gold, XP, potions, bombs, mats...), so Restart can't be used to farm or dodge costs
+function takeFloorSnap(n){ const s={n,H:{},stats:{...stats},got:[...got]}; for(const k of SNAP_NUM) s.H[k]=H[k]; for(const k of SNAP_DEEP) s.H[k]=jclone(H[k]); floorSnap=s; }
+function restoreFloorSnap(s){ for(const k of SNAP_NUM) H[k]=s.H[k]; for(const k of SNAP_DEEP) H[k]=jclone(s.H[k]); H.trophies=H.trophies||{};
+  for(const k in stats) if(!(k in s.stats)) stats[k]=0; Object.assign(stats,s.stats); got.clear(); for(const g of s.got) got.add(g);
+  Object.assign(H,{heal:0,iframe:0,hurtT:0,st:'free',combo:0,atkT:0,hitDone:false,dodgeT:0,dodgeCD:0,bombCD:0,potCD:0,comboCount:0,perfect:false,vx:0,vz:0});
+  applyUpgrades(); recalc(); H.hp=Math.min(H.maxHp,s.H.hp); H.en=Math.min(H.maxEn,s.H.en); }
+function clearTransient(){ fadeCb=null; fadeT=0; el.fade.style.opacity=0; pendingLevel=false; slowMo=0; empowered=false; hitstop=0; trauma=0; acc=0; touchHold.attack=false; act.attack=act.bomb=act.dodge=act.potion=0; keys.clear(); streak=0; streakShown=-1; if(el.streak) el.streak.classList.remove('show'); toastT=0; el.toast.style.opacity=0; el.toast.textContent=''; }
+function pauseGate(){ const rs=$('pa-rst'), small=rs.querySelector('small'); rs.style.display=inSafe?'none':''; const dis=!inSafe&&hardcore; rs.classList.toggle('dis',dis); rs.setAttribute('aria-disabled',dis?'true':'false'); small.textContent=dis?'DISABLED IN HARDCORE':''; small.style.display=dis?'block':'none'; }
+function pauseItems(){ return pConf?['pc-yes','pc-no']:['pa-res','pa-rst','pa-quit'].filter(id=>$(id).style.display!=='none'); }
+function pauseRender(){ pauseGate(); const it=pauseItems(); pSel=Math.max(0,Math.min(it.length-1,pSel)); $('p-acts').classList.toggle('off',!!pConf); $('p-conf').classList.toggle('on',!!pConf);
+  if(pConf) $('pc-msg').innerHTML=pConf==='restart'?'RESTART THIS FLOOR?<small>You start it again exactly as you first entered.</small>':'QUIT TO TITLE?<small>'+(inSafe?'Progress is saved.':'Progress is saved at the start of this floor.')+'</small>';
+  for(const id of ['pa-res','pa-rst','pa-quit','pc-yes','pc-no']) $(id).classList.toggle('psel',id===it[pSel]); }
+function pauseOpen(){ state='pause'; pConf=null; pSel=0; pauseRender(); el.pause.classList.add('show'); try{ if(document.activeElement&&document.activeElement.blur) document.activeElement.blur(); }catch(e){} }
+function resumeGame(){ pConf=null; state='play'; el.pause.classList.remove('show'); toggleBestiary(false); }
+function pauseAsk(kind){ if(kind==='restart'){ if(inSafe) return; if(hardcore){ Audio.play('ui'); toast('RESTART IS DISABLED IN HARDCORE — ONE LIFE',2.2); return; } } pConf=kind; pSel=1; pauseRender(); }  // default focus on NO
+function pauseKey(c){ if($('best').classList.contains('show')) return false;
+  const it=pauseItems();
+  if(c==='PRestart'){ pauseAsk('restart'); return true; } if(c==='PQuit'){ pauseAsk('quit'); return true; }
+  if(c==='PYes'){ pauseDo(); return true; }
+  if(c==='PNo'){ pConf=null; pSel=0; pauseRender(); return true; }
+  if(pConf&&(c==='Escape'||c==='Pad1'||c==='Pad9')){ const k=pConf; pConf=null; pSel=k==='restart'?1:2; pauseRender(); return true; }
+  if(c==='ArrowLeft'||c==='ArrowUp'||c==='KeyA'||c==='KeyW'||c==='Pad14'||c==='Pad12'){ pSel=(pSel+it.length-1)%it.length; pauseRender(); Audio.play('ui'); return true; }
+  if(c==='ArrowRight'||c==='ArrowDown'||c==='KeyD'||c==='KeyS'||c==='Pad15'||c==='Pad13'){ pSel=(pSel+1)%it.length; pauseRender(); Audio.play('ui'); return true; }
+  if(c==='Enter'||c==='Space'||c==='Pad0'){ const id=it[pSel]; Audio.play('ui'); if(id==='pa-res') resumeGame(); else if(id==='pa-rst') pauseAsk('restart'); else if(id==='pa-quit') pauseAsk('quit'); else if(id==='pc-yes') pauseDo(); else if(id==='pc-no'){ pConf=null; pSel=0; pauseRender(); } return true; }
+  return false; }
+function pauseDo(){ const k=pConf; pConf=null; if(k==='restart') restartFloor(); else if(k==='quit') quitToTitle(); }
+for(const b of document.querySelectorAll('#pause .pa')){ b.addEventListener('pointermove',()=>{ if(state!=='pause') return; const i=pauseItems().indexOf(b.id); if(i>=0&&i!==pSel){ pSel=i; pauseRender(); } }); b.addEventListener('click',()=>b.blur()); }
+function restartFloor(){ if(!floorSnap||inSafe||hardcore){ resumeGame(); return; } const n=floorSnap.n, snap=floorSnap;
+  el.pause.classList.remove('show'); toggleBestiary(false); clearTransient(); restoreFloorSnap(snap); state='play';
+  buildLevel(n); nearStairsSaid=false; lastInput=clock; el.fade.style.opacity=1; fadeT=0.0001; Audio.play('stairs'); toast('FLOOR '+n+' RESTARTED',2); }
+function quitToTitle(){ clearTransient(); el.pause.classList.remove('show'); toggleBestiary(false); pConf=null;
+  // save the way the game already does: safe house = as is; mid-floor = the state the floor was entered with (so Continue resumes in the safe house before this floor)
+  if(!inSafe&&floorSnap) restoreFloorSnap(floorSnap); saveGame();
+  Audio.setMode('none'); state='title'; hardcore=false; ngLvl=0; H.upg={}; H.turrets=0; H.buffs={}; H.buffsActive={}; H.heal=0; H.st='free';
+  buildSafe(1,false); for(const s of [el.dead,el.win,el.lvl,el.inv]) if(s) s.classList.remove('show'); el.title.classList.add('show'); refreshTitle(); updateHeroLabels(); cam.tx=H.x; cam.tz=H.z; window.__sceneTris=undefined; lastInput=clock; newConfirmT=-99; }
 function handleEdges(){ for(const c of edge){
   // a gamepad press that skipped a cutscene must not also act on the screen that follows (e.g. retry on the win screen)
   if(c.startsWith('Pad')&&performance.now()-(window.__csEndedAt||-1e9)<2500) continue;
@@ -774,11 +816,11 @@ function handleEdges(){ for(const c of edge){
   if(state==='title'){ if(c==='Enter'||c==='Space'||c==='Mouse0'||c==='Pad0'||c==='Pad9'){ if(loadSave()) continueRun(); else maybeSelect('new',{}); } else if(c==='Continue') continueRun(); else if(c==='Mode'||c==='KeyH'){ pendingHC=!pendingHC; refreshTitle(); } else if(c==='NGPlus'||c==='KeyG'){ const m=META; if(m.ng>0) maybeSelect('ng',{ng:m.ng}); } else if(c==='NewRun'||c==='KeyN'||c==='Pad2'){ if(loadSave()&&clock-newConfirmT>3){ newConfirmT=clock; refreshTitle(); } else maybeSelect('new',{}); } continue; }
   if(state==='dead'||state==='won'){ if(c==='Retry'||((c==='Enter'||c==='Pad0'||c==='Pad9'||c==='KeyR')&&loadSave())) continueRun(); else if(c==='NewRun'||c==='KeyN'||c==='Pad2'||c==='Enter'||c==='Pad0'||c==='Pad9'||c==='KeyR') maybeSelect('new',{}); continue; }
   if(state==='station'){ stationKey(c); continue; }
-  if(state==='pause'){ if(c==='Bestiary'||c==='KeyB'||c==='Pad3'){ toggleBestiary(); continue; } if((c==='Escape'||c==='Pad1')&&$('best').classList.contains('show')){ toggleBestiary(false); continue; } if(c==='Escape'||c==='Pad9'||c==='Pad1'||c==='Enter'){ state='play'; el.pause.classList.remove('show'); toggleBestiary(false); } continue; }
+  if(state==='pause'){ if(c==='Bestiary'||c==='KeyB'||c==='Pad3'){ toggleBestiary(); continue; } if((c==='Escape'||c==='Pad1')&&$('best').classList.contains('show')){ toggleBestiary(false); continue; } if(pauseKey(c)) continue; if(c==='Escape'||c==='Pad9'||c==='Pad1'||(c==='Enter'&&$('best').classList.contains('show'))) resumeGame(); continue; }
   if(state==='levelup'){ if(c==='Digit1')spend(0); if(c==='Digit2')spend(1); if(c==='Digit3')spend(2); if(c==='ArrowUp'||c==='KeyW'||c==='Pad12'){ lvlSel=(lvlSel+2)%3; refreshLevel(); } if(c==='ArrowDown'||c==='KeyS'||c==='Pad13'){ lvlSel=(lvlSel+1)%3; refreshLevel(); } if(c==='Enter'||c==='Pad0') spend(lvlSel); if(c==='Escape'||c==='KeyL'||c==='Pad1'||c==='Pad8') closeLevel(); continue; }
   if(state==='inv'){ if(c==='Deploy'||c==='KeyT'){ state='play'; el.inv.classList.remove('show'); deployTurret(); } else if(c==='KeyI'||c==='Escape'||c==='Pad1'||c==='Pad8'){ state='play'; el.inv.classList.remove('show'); } continue; }
   if(state!=='play') continue;
-  if(c==='Escape'||c==='Pad9'){ state='pause'; el.pause.classList.add('show'); continue; }
+  if(c==='Escape'||c==='Pad9'){ pauseOpen(); continue; }
   if(c==='KeyL'||c==='Pad8'){ openLevel(); continue; } if(c==='KeyI'){ openInv(); continue; }
   if(c==='Interact'||c==='KeyF'||((c==='KeyE'||c==='Pad0')&&inSafe&&nearStation)){ if(inSafe&&nearStation) openStation(nearStation.id); continue; }
   if(c==='KeyT'||c==='Pad13'){ deployTurret(); continue; }
@@ -967,9 +1009,19 @@ function applyHeroLook(){ const f=heroSel.id==='f'; if(f) buildHeroF();
   if(f){ const pk=['oxblood','ashen','ember'][heroSel.pal]||'oxblood'; const pal=HEROF_PALETTES[pk], base=HEROF_PALETTES.oxblood;
     const map={}; if(pk!=='oxblood') for(const k of PAL_KEYS) if(base[k]!==undefined&&pal[k]!==undefined&&base[k]!==pal[k]) map[base[k]]=pal[k];
     for(const [m,b] of heroF.palBase){ m.color.setHex(map[b.src]!==undefined?map[b.src]:b.cel); } }
+  else maleLook();
   if(wGlowRef&&hero.saw&&wGlowRef.parent!==hero.saw) hero.saw.add(wGlowRef);
   updateHeroLabels(); }
 let wGlowRef=null;
+// GD-6: male hero palettes (Classic = as built, Ash = cool steel/grey, Bronze = warm brass/umber). Recolours by the source colour group, base colours captured once.
+let heroMPal=null; const MP_LEATHER=new Set([0x7a4b30,0x40291c,0x7b4a45,0x2d211a,0x92512c,0x6b7249,0x56593b]);
+function malePalColor(c,src,pal){ const h={}; c.getHSL(h);
+  if(src===0xcc2a26){ if(pal===1) c.setHSL(0.585,0.34,0.42); else c.setHSL(0.085,0.62,0.36); }
+  else if(MP_LEATHER.has(src)){ if(pal===1) c.setHSL(0.6,Math.min(0.2,h.s*0.5+0.05),Math.min(0.5,h.l*1.5+0.04)); else c.setHSL(0.075,Math.max(h.s,0.4),Math.min(0.5,h.l*1.55+0.03)); }
+  else if(src===0x969ca4){ if(pal===1) c.setHSL(0.6,Math.min(0.2,h.s*0.8+0.04),h.l*1.04); else c.setHSL(0.105,0.45,Math.min(0.62,h.l*1.0)); }
+  else if(src===0xd9a93a){ if(pal===1) c.setHSL(0.58,0.12,0.72); else c.setHSL(0.12,0.82,0.55); } }
+function maleLook(){ if(!heroMPal){ heroMPal=new Map(); for(const [o,hex] of heroSrc){ const mt=o.material; if(mt&&mt.color&&!heroMPal.has(mt)) heroMPal.set(mt,{src:hex,cel:mt.color.clone()}); } }
+  for(const [mt,b] of heroMPal){ mt.color.copy(b.cel); if(heroSel.pal>0) malePalColor(mt.color,b.src,heroSel.pal); } }
 function setHeroSel(id,name,pal){ heroSel={id:id==='f'?'f':'m',name:cleanName(name,id),pal:Math.max(0,Math.min(2,pal|0))}; applyHeroLook(); }
 function updateHeroLabels(){ const nm=heroSel.name.toUpperCase(); for(const id of ['p-hero','d-hero','w-hero']){ const e=document.getElementById(id); if(e) e.textContent=nm+(heroSel.id==='f'?' · THE LANTERN VIGIL':' · THE SCRAPPER'); } const t=document.getElementById('t-hero'); if(t){ const sv=loadSave(); t.textContent=sv&&sv.hero?'SAVED HERO: '+cleanName(sv.hero.name,sv.hero.id).toUpperCase():''; } }
 
@@ -1014,7 +1066,7 @@ function temperWeapon(w,nx){ w.val=Math.round(w.val*RMUL[nx]/RMUL[w.rarity]); w.
 function makeGear(kind,rar){ const base=kind==='weapon'?(10+depth*4):kind==='armor'?(6+depth*4):4; return {kind,rarity:rar,name:itemName(kind,rar,Math.random),val:Math.round(base*RMUL[rar]*(0.9+Math.random()*0.25)),lvl:1,aff:rollAffixes(rar)}; }
 function applyUpgrades(){ const U=H.upg; H.potMax=[3,5,7][U.pouch||0]; H.bombMax=[3,5,7][U.bombs||0]; H.potions=Math.min(H.potions,H.potMax); lamp.distance=LAMP0.d*(1+0.25*(U.lantern||0)); lamp.intensity=LAMP0.i*(1+0.18*(U.lantern||0)); }
 // ---- safe house scene ----
-function buildSafe(d,doSave){ if(scene) disposeScene(scene); inSafe=true; depth=d; floorN=d; FR=frow(d); L=safeLayout(); scene=new THREE.Scene(); scene.background=new THREE.Color(0x050405); scene.fog=new THREE.Fog(0x0a0807,18,46);
+function buildSafe(d,doSave){ floorSnap=null; if(scene) disposeScene(scene); inSafe=true; depth=d; floorN=d; FR=frow(d); L=safeLayout(); scene=new THREE.Scene(); scene.background=new THREE.Color(0x050405); scene.fog=new THREE.Fog(0x0a0807,18,46);
   W=buildSafehouse(scene,L); hazards=[]; enemies=[]; smokes=[]; bolts=[]; loot=[]; projs=[]; bombs=[]; rings=[]; crates=[]; fxList=[]; matDrops=[]; props=[]; caches=[]; turretsOn=[]; zaps=[]; boss=null; stairsOpen=true; nearStation=null;
   scene.add(new THREE.HemisphereLight(0x6a5a52,0x1a100c,0.9));
   moon=new THREE.DirectionalLight(0xd8c8b8,0.45); moon.castShadow=true; moon.shadow.mapSize.set(TOUCH?512:1024,TOUCH?512:1024); const sc=moon.shadow.camera; sc.left=-13; sc.right=13; sc.top=13; sc.bottom=-13; sc.near=1; sc.far=60; moon.shadow.bias=-0.00025; moon.shadow.normalBias=0.045; moon.shadow.radius=3; moon.shadow.mapSize.set(TOUCH?1024:2048,TOUCH?1024:2048); scene.add(moon,moon.target);
@@ -1161,7 +1213,7 @@ if(SKIPSAFE) buildLevel(1); else buildSafe(1,false); el.title.classList.add('sho
 // test / debug API (used by the headless test; harmless in normal play)
 // switch the music the moment a level is built (don't wait for the next frame)
 { const _bl=buildLevel, _bs=buildSafe; buildLevel=function(...a){ const r=_bl(...a); try{ Audio.setMode(audioMode()); }catch(e){} return r; }; buildSafe=function(...a){ const r=_bs(...a); try{ Audio.setMode(audioMode()); }catch(e){} return r; }; }
-window.__game={ get heroSel(){ return {...heroSel,female:!!hero.female,visM:heroM.group.visible,visF:heroF?heroF.group.visible:null,glowParent:wGlowRef&&wGlowRef.parent===hero.saw,palCols:heroF?[...heroF.palBase].slice(0,40).map(([m,b])=>[b.src.toString(16),m.color.getHexString()]):null}; }, get sel(){ return charSel?charSel.state():null; }, get minimap(){ return Minimap.info(); }, MINION_PLAN:(n)=>MINION_PLAN(n), LAST_FLOOR, get still(){ return W&&W.still; }, get smokes(){ return smokes.filter(s=>!s.dead).length; }, get META(){ return META; }, bestDmg:(e)=>bestDmg(e), bossesLogged:()=>bossesLogged(), toggleBestiary:(v)=>toggleBestiary(v), flushMeta:()=>flushMeta(), logKill:(k,n)=>logKill(k,n), get hardcore(){ return hardcore; }, get ngLvl(){ return ngLvl; }, get pendingHC(){ return pendingHC; }, meta:()=>loadMeta(), newRunOpt:(o)=>newRun(o), finishWin:()=>finishWin(), die:(r)=>die(r||'test'), get FR(){ return FR; }, floorRow:(d)=>floorRow(d), get trophies(){ return H.trophies||{}; }, forgeUnique:(k)=>forgeUnique(k), get streak(){ return streak; }, get streakMul(){ return streakMul(); }, killEnemy:(e)=>killEnemy(e,'hit'), get empowered(){ return empowered; }, get slowMo(){ return slowMo; }, get perfectN(){ return perfectN; }, get lastHit(){ return lastHit; }, perfectDodge:()=>perfectDodge(), makeGear:(k,r)=>makeGear(k,r), affSum:(k)=>affSum(k), statTxt:(it)=>statTxt(it), cleanItem:(it)=>cleanItem(it), recalc:()=>recalc(), damageEnemy:(e,a)=>damageEnemy(e,a,0,0,0,false,'hero'), get camDbg(){ return [+cam.dist.toFixed(1),+(cam.bf||0).toFixed(2),cam.zoomT,boss&&boss.kind,boss&&boss.active,cam.tx,cam.tz]; }, get scene(){ return scene; }, get rdr(){ return renderer; }, get cam3(){ return camera; }, get slowT(){ return slowT; }, get speedScale(){ return slowT>0?0.55:1; }, get drawCalls(){ return perf.calls; }, get hazards(){ return hazards.filter(h=>!h.done).length; }, get bossSt(){ return boss?{kind:boss.kind,st:boss.st,phase2:boss.phase2,hp:boss.hp,max:boss.max,active:boss.active,dead:boss.dead}:null; }, get bossPos(){ return boss?{x:boss.x,z:boss.z,dir:L.pit.dir}:null; }, get traps(){ return W&&W.traps||[]; }, get Lrooms(){ return L.rooms; }, devFloor:(n)=>{ NEWF=true; buildLevel(n); }, toast:(s,t)=>toast(s,t), fireAch:(id)=>{ achQ.push(ACH[id]); }, Audio, audioMode, get scene(){return scene;}, toScreen:(x,y,z)=>{ const v=new THREE.Vector3(x,y,z).project(camera); return [(v.x+1)/2*innerWidth,(1-v.y)/2*innerHeight]; }, get stRows(){return stRows.map(r=>({name:r.name,btn:r.btn,ok:!!r.ok}));}, get stState(){return [stId,stTab];}, get H(){return H;}, get P(){return P;}, get state(){return state;}, get enemies(){return enemies;}, get boss(){return boss;}, get L(){return L;}, get floor(){return floorN;}, get perf(){return perf;}, perfStats, T, cam,
+window.__game={ get edgeN(){ return edge.length; }, actBoss:()=>{ if(boss&&!boss.dead) activateBoss(); }, get hs(){ return {hp:Math.round(H.hp),maxHp:H.maxHp,gold:H.gold,xp:H.xp,lvl:H.lvl,pts:H.pts,potions:H.potions,bombs:H.bombs,w:H.weapon&&(H.weapon.name+'|'+H.weapon.val+'|'+H.weapon.lvl),a:H.armor&&(H.armor.name+'|'+H.armor.val),bag:H.bag.length,mats:{...H.mats},kills:stats.kills,fc:stats.floorsCleared,x:H.x,z:H.z}; }, setH:(o)=>Object.assign(H,o), giveBag:(it)=>H.bag.push(it), get rinfo(){ return {geo:renderer.info.memory.geometries,tex:renderer.info.memory.textures,calls:perf.calls,scene:scene.children.length}; }, get pui(){ const v=id=>{ const e=document.getElementById(id); return !!e&&e.offsetParent!==null; }; const sel=[...document.querySelectorAll('#pause .psel')].map(e=>e.id); return {conf:pConf,sel,acts:v('p-acts'),confVis:v('p-conf'),rst:v('pa-rst'),rstDis:document.getElementById('pa-rst').classList.contains('dis'),paused:document.getElementById('pause').classList.contains('show'),snapN:floorSnap&&floorSnap.n,floorN,boss:!!boss}; }, get audN(){ return Audio.liveN; }, get audMode(){ return Audio.modeNow; }, get saveRaw(){ return localStorage.getItem(SAVE_KEY); }, get heroSel(){ return {...heroSel,female:!!hero.female,visM:heroM.group.visible,visF:heroF?heroF.group.visible:null,glowParent:wGlowRef&&wGlowRef.parent===hero.saw,palCols:heroF?[...heroF.palBase].slice(0,40).map(([m,b])=>[b.src.toString(16),m.color.getHexString()]):null}; }, get sel(){ return charSel?charSel.state():null; }, get minimap(){ return Minimap.info(); }, MINION_PLAN:(n)=>MINION_PLAN(n), LAST_FLOOR, get still(){ return W&&W.still; }, get smokes(){ return smokes.filter(s=>!s.dead).length; }, get META(){ return META; }, bestDmg:(e)=>bestDmg(e), bossesLogged:()=>bossesLogged(), toggleBestiary:(v)=>toggleBestiary(v), flushMeta:()=>flushMeta(), logKill:(k,n)=>logKill(k,n), get hardcore(){ return hardcore; }, get ngLvl(){ return ngLvl; }, get pendingHC(){ return pendingHC; }, meta:()=>loadMeta(), newRunOpt:(o)=>newRun(o), finishWin:()=>finishWin(), die:(r)=>die(r||'test'), get FR(){ return FR; }, floorRow:(d)=>floorRow(d), get trophies(){ return H.trophies||{}; }, forgeUnique:(k)=>forgeUnique(k), get streak(){ return streak; }, get streakMul(){ return streakMul(); }, killEnemy:(e)=>killEnemy(e,'hit'), get empowered(){ return empowered; }, get slowMo(){ return slowMo; }, get perfectN(){ return perfectN; }, get lastHit(){ return lastHit; }, perfectDodge:()=>perfectDodge(), makeGear:(k,r)=>makeGear(k,r), affSum:(k)=>affSum(k), statTxt:(it)=>statTxt(it), cleanItem:(it)=>cleanItem(it), recalc:()=>recalc(), damageEnemy:(e,a)=>damageEnemy(e,a,0,0,0,false,'hero'), get camDbg(){ return [+cam.dist.toFixed(1),+(cam.bf||0).toFixed(2),cam.zoomT,boss&&boss.kind,boss&&boss.active,cam.tx,cam.tz]; }, get scene(){ return scene; }, get rdr(){ return renderer; }, get cam3(){ return camera; }, get slowT(){ return slowT; }, get speedScale(){ return slowT>0?0.55:1; }, get drawCalls(){ return perf.calls; }, get hazards(){ return hazards.filter(h=>!h.done).length; }, get bossSt(){ return boss?{kind:boss.kind,st:boss.st,phase2:boss.phase2,hp:boss.hp,max:boss.max,active:boss.active,dead:boss.dead}:null; }, get bossPos(){ return boss?{x:boss.x,z:boss.z,dir:L.pit.dir}:null; }, get traps(){ return W&&W.traps||[]; }, get Lrooms(){ return L.rooms; }, devFloor:(n)=>{ NEWF=true; buildLevel(n); }, toast:(s,t)=>toast(s,t), fireAch:(id)=>{ achQ.push(ACH[id]); }, Audio, audioMode, get scene(){return scene;}, toScreen:(x,y,z)=>{ const v=new THREE.Vector3(x,y,z).project(camera); return [(v.x+1)/2*innerWidth,(1-v.y)/2*innerHeight]; }, get stRows(){return stRows.map(r=>({name:r.name,btn:r.btn,ok:!!r.ok}));}, get stState(){return [stId,stTab];}, get H(){return H;}, get P(){return P;}, get state(){return state;}, get enemies(){return enemies;}, get boss(){return boss;}, get L(){return L;}, get floor(){return floorN;}, get perf(){return perf;}, perfStats, T, cam,
   touch:TOUCH, get pxScale(){return pxScale;}, start:()=>{ if(loadSave()) continueRun(); else newRun(); }, get inSafe(){return inSafe;}, get depth(){return depth;}, get FR(){return FR;}, get nearStation(){return nearStation;}, get stats(){return stats;}, get matDrops(){return matDrops;}, get props(){return props;}, get caches(){return caches;}, get shop(){return shopStock;}, openStation:(id)=>openStation(id), stationAct:(i)=>stationAct(i), stationTab:(t)=>{ stTab=t; stSel=0; renderStation(); }, buildSafe:(d)=>buildSafe(d,true), buildLevel:(n)=>buildLevel(n), save:()=>saveGame(), loadSave:()=>loadSave(), newRun:()=>newRun(), continueRun:()=>continueRun(), dropMat:(id,n)=>dropMat(H.x+0.8,H.z+0.3,id,n), breakNearestProp:()=>{ let b=null,bd=1e9; for(const p of props){ if(p.dead) continue; const d=Math.hypot(p.x-H.x,p.z-H.z); if(d<bd){bd=d;b=p;} } return b?{x:b.x,z:b.z,kind:b.kind}:null; }, effDmg:()=>effDmg(H.weapon), deploy:()=>deployTurret(), setMove:(x,y)=>{ testMove=x===null?null:[x,y]; }, press:(c)=>edge.push(c), teleport:dbgTeleport, xp:(v)=>gainXP(v), god:(v)=>{H.god=v;}, spawn:(type,x,z)=>spawnEnemy(type,x,z,{hp:1,dmg:1,xp:1}),
   killBoss:()=>{ if(boss&&!boss.dead){ activateBoss(); damageEnemy(boss,boss.hp+1,0,1,0,false,'dbg'); } }, descend, aud:(k)=>aud(k), solid, closeLevel, openLevel, resetPerf:()=>{ perf.fn=0; perf.fi=0; perf.maxSteps=0; perf.simAcc=0; perf.stepAcc=0; perf.renderAcc=0; perf.rn=0; }, hurt:(v)=>{ H.iframe=0; hurtHero(v,H.x+1,H.z); }, cpu:()=>({simMsPerStep:perf.simAcc/Math.max(1,perf.stepAcc),renderCpuMsPerFrame:perf.renderAcc/Math.max(1,perf.rn),steps:perf.stepAcc,frames:perf.rn}) };
 window.__ready=true;

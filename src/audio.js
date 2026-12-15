@@ -12,6 +12,7 @@ function bsrc(){ return src(ctx.createBufferSource()); }
 function stopAll(){ for(const n of live){ try{ n.stop(); }catch(e){} try{ n.disconnect(); }catch(e){} } live.clear(); }
 
 export const Audio={
+  get liveN(){ return live.size; }, get modeNow(){ return mode; },
   get started(){ return !!ctx; }, get muted(){ return muted; },
   get musicVol(){ return vol.music; }, get sfxVol(){ return vol.sfx; },
   setMusicVol(v){ vol.music=Math.min(1,Math.max(0,+v||0)); saveVol(); if(musBus) musBus.gain.setTargetAtTime(vol.music*1.0,ctx.currentTime,0.03); },

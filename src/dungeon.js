@@ -1,15 +1,15 @@
 // Procedural floor: rooms + 3-wide corridors on a 1-unit grid, built with the lookdev room kit.
 import * as THREE from 'three';
-import { TEX, rng } from '../lib/textures.js?v=20261213r';
-import * as M from '../lib/models.js?v=20261213r';
-import { decorate, mergeStatics } from './themes.js?v=20261213r';
-import { decorate2 } from './themes2.js?v=20261213r';
-import { decorate4 } from './themes4.js?v=20261213r';
-import { decorate5 } from './themes5.js?v=20261213r';
-import { decorate3 } from './themes3.js?v=20261213r';
+import { TEX, rng } from '../lib/textures.js?v=20261213s';
+import * as M from '../lib/models.js?v=20261213s';
+import { decorate, mergeStatics } from './themes.js?v=20261213s';
+import { decorate2 } from './themes2.js?v=20261213s';
+import { decorate4 } from './themes4.js?v=20261213s';
+import { decorate5 } from './themes5.js?v=20261213s';
+import { decorate3 } from './themes3.js?v=20261213s';
 const PI=Math.PI;
 export const RARITY={common:0xe8e4da, rare:0x3f86ff, epic:0xb050ff, legendary:0xff8a1e};
-import { N } from './grid.js?v=20261213r';
+import { N } from './grid.js?v=20261213s';
 export { N };
 // Cutaway: walls/pillars between the camera and the hero dissolve (dithered) so the hero is never hidden.
 export const CUT={uHero:{value:new THREE.Vector3(0,1,0)}};
