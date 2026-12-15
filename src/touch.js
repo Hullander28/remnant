@@ -36,7 +36,7 @@ export function setupTouch(hooks){
   // ---- joystick ----
   let sid=null, cx=0, cy=0, R=52;
   const home=()=>{ stick.classList.remove('on'); knob.style.transform='translate(-50%,-50%)'; hooks.move(0,0,0); apply(); };
-  zone.addEventListener('touchstart',e=>{ if(editing) return; e.preventDefault(); hooks.any(e); if(sid!==null) return; const t=e.changedTouches[0]; sid=t.identifier; R=sizeOf('stick')*0.46;
+  zone.addEventListener('touchstart',e=>{ if(editing) return; e.preventDefault(); hooks.any(e); if(sid!==null){ let live=false; for(const q of e.touches) if(q.identifier===sid) live=true; if(live) return; sid=null; home(); } const t=e.changedTouches[0]; sid=t.identifier; R=sizeOf('stick')*0.46;
     if(cfg.joy==='fixed'){ const c=scr('stick'); cx=c.x; cy=c.y; } else { cx=t.clientX; cy=t.clientY; const sz=sizeOf('stick'); stick.style.left=(cx-sz/2)+'px'; stick.style.top=(cy-sz/2)+'px'; }
     stick.classList.add('on'); mv(e); },{passive:false});
   function mv(e){ for(const t of e.changedTouches){ if(t.identifier!==sid) continue; e.preventDefault(); let dx=t.clientX-cx, dy=t.clientY-cy; const d=Math.hypot(dx,dy);
@@ -137,6 +137,8 @@ export function setupTouch(hooks){
   root.addEventListener('touchend',tend,{passive:false}); root.addEventListener('touchcancel',tend,{passive:false});
   fwd('touchmove',onEditMove); fwd('touchend',tend); fwd('touchcancel',tend);
   function haptic(p){ if(cfg.haptics&&canVib){ try{ navigator.vibrate(p); }catch(e){} } }
+  // GD-8: drop every held control (focus loss, page hide, pause, rotation)
+  function reset(){ if(sid!==null){ sid=null; home(); } else { stick.classList.remove('on'); hooks.move(0,0,0); } for(const b of root.querySelectorAll('.tb.down')){ b.classList.remove('down'); hooks.release(b.dataset.b); } }
   addEventListener('resize',()=>{ apply(); if(editing) placePanel(); }); addEventListener('orientationchange',()=>setTimeout(apply,200)); apply();
-  return { root, haptic, openEditor:open, get editing(){ return editing; }, get cfg(){ return cfg; }, setCooldown(id,v){ const n=root.querySelector('#tcd-'+id); if(n) n.style.height=v; }, setPotions(n){ root.querySelector('#tb-potn').textContent=n; }, setStats(n){ root.querySelector('#tb-stats').classList.toggle('glow',n>0); } };
+  return { root, haptic, reset, openEditor:open, get editing(){ return editing; }, get cfg(){ return cfg; }, setCooldown(id,v){ const n=root.querySelector('#tcd-'+id); if(n) n.style.height=v; }, setPotions(n){ root.querySelector('#tb-potn').textContent=n; }, setStats(n){ root.querySelector('#tb-stats').classList.toggle('glow',n>0); } };
 }

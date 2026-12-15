@@ -19,6 +19,10 @@ function build(){ if(root) return;
   vid.addEventListener('error',()=>finish('error'));
   // if playback stalls / never starts, don't soft-lock
   vid.addEventListener('playing',()=>{ if(cur) cur.started=true; });
+  // GD-8: an OS pause (notification shade, app switch, audio focus) must not strand the clip on a frozen frame
+  const resume=()=>{ if(cur&&!cur.card&&vid.paused&&!vid.ended&&!document.hidden){ const p=vid.play(); if(p&&p.catch) p.catch(()=>{}); } };
+  vid.addEventListener('pause',()=>setTimeout(resume,250));
+  document.addEventListener('visibilitychange',resume); addEventListener('pageshow',resume); addEventListener('focus',resume);
 }
 export const Cutscene={
   get enabled(){ return enabled; },

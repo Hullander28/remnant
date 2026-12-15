@@ -1,8 +1,8 @@
 // C3 in-game cel look, ported from artlab/lab.js (look=C3). Clean render (look A) + cel shading, thick outlines, geometry upgrades.
 import * as THREE from 'three';
 import { mergeGeometries } from '../vendor/addons/utils/BufferGeometryUtils.js';
-import { TEX } from '../lib/textures.js?v=20261213t';
-import * as C from '../lib/chars.js?v=20261213t';
+import { TEX } from '../lib/textures.js?v=20261213u';
+import * as C from '../lib/chars.js?v=20261213u';
 const PI=Math.PI; const C3=true, C2=true, CEL=true; const RAW={};
 const Q=new URLSearchParams(location.search);
 let SCARF=[];
@@ -142,7 +142,7 @@ function mergeStatic(actor){ const root=actor.g; const snap=new Map(); if(actor.
   return saved; }
 
 // ---------- public API ----------
-const MATS=new Map();
+const MATS=new WeakMap(); // GD-8: was a Map keyed by per-spawn materials = pinned every enemy/boss ever built (+0.9 MB per floor build)
 export const Cel={ scarf:()=>SCARF, animScarf,
   // apply geometry upgrades for one character; o = object returned by makeHero/makeCompanion/makeGhoul/...
   upgrade(name,o){ const save={hero:RAW.hero,wick:RAW.wick,ghoul:RAW.ghoul,skit:RAW.skit,brute:RAW.brute,warden:RAW.warden};
