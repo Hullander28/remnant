@@ -108,7 +108,10 @@ with sync_playwright() as p:
     pg.reload(); pg.wait_for_function('window.__ready===true',timeout=180000); pg.wait_for_timeout(800)
     pg.evaluate("localStorage.setItem('remnant.intro.seen','1')")
     pg.evaluate(g+'.start()'); pg.wait_for_timeout(1200); pg.evaluate(g+'.god(true)')
-    pg.evaluate(g+'.buildLevel(10)'); pg.wait_for_timeout(1200)  # floor 10 is the season finale now
+    pg.evaluate(g+'.buildLevel(15)'); pg.wait_for_timeout(1500)
+    try: pg.wait_for_function(g+'.cutsceneState().playing',timeout=10000)   # the floor-intro Host card plays first; skip it
+    except Exception: pass
+    if CS()['playing']: skip_and_wait()  # floor 15 is the season finale (stale test used 10)
     pg.evaluate(g+'.descend()'); pg.wait_for_timeout(2500)
     s=CS(); chk('victory_cutscene_on_final_win', s['playing'] and s['name']=='victory' and pg.evaluate(g+'.state')=='cutscene' and not pg.is_visible('#win'), s)
     if name in ('desktop','844'): pg.screenshot(path=os.path.join(ROOT,'shots',f'cutscene_{name}_victory.png'))

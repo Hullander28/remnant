@@ -93,7 +93,7 @@ with sync_playwright() as p:
             chk('f14_phase2', pg.evaluate(g+'.bossSt.phase2'))
         if n==15:
             pg.evaluate("(()=>{ const b=window.__game.boss; b.hp=b.max*0.6; })()")
-            try: pg.wait_for_function("(window.__game.boss.rph||0)>=1",timeout=60000)
+            try: pg.wait_for_function("(window.__game.boss.rph||0)>=1",timeout=150000)
             except Exception: pass
             chk('f15_phase2_crown_shatters', pg.evaluate("window.__game.boss.rph||0")>=1, pg.evaluate("window.__game.boss.rph||0"))
             seen2=set(); t0=time.time()

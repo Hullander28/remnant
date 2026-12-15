@@ -7,12 +7,12 @@ let cur=null;
 const small=()=>Math.min(innerWidth,innerHeight)<600;
 const url=(n)=>'./media/cutscenes/'+(small()?'720p':'1080p')+'/'+n+'.mp4';
 
-let root=null, vid=null, skipBtn=null;
+let root=null, vid=null, skipBtn=null, card=null;
 function build(){ if(root) return;
   root=document.createElement('div'); root.id='cutscene';
   vid=document.createElement('video'); vid.id='cs-video'; vid.setAttribute('playsinline',''); vid.setAttribute('webkit-playsinline',''); vid.preload='auto'; vid.controls=false; vid.disablePictureInPicture=true;
   skipBtn=document.createElement('button'); skipBtn.id='cs-skip'; skipBtn.type='button'; skipBtn.textContent='SKIP ▸';
-  root.append(vid,skipBtn); document.body.appendChild(root);
+  card=document.createElement('div'); card.id='cs-card'; root.append(vid,card,skipBtn); document.body.appendChild(root);
   skipBtn.addEventListener('click',e=>{ e.stopPropagation(); e.preventDefault(); finish('skip'); });
   skipBtn.addEventListener('pointerdown',e=>e.stopPropagation());
   vid.addEventListener('ended',()=>finish('ended'));
@@ -29,8 +29,12 @@ export const Cutscene={
   // preload hint (lazy: only when about to be needed)
   preload(n){ if(!enabled||!NAMES.includes(n)) return; try{ const l=document.createElement('link'); l.rel='preload'; l.as='video'; l.href=url(n); document.head.appendChild(l); }catch(e){} },
   play(name,done,opts={}){
-    if(!enabled||!NAMES.includes(name)||cur){ done&&done('skipped'); return false; }
+    if(!enabled||(!opts.card&&!NAMES.includes(name))||cur){ done&&done('skipped'); return false; }
     build();
+    if(opts.card){ // Host card: a skippable title card (same skip paths as the videos); the game is paused while it shows
+      const k=opts.card; card.textContent=''; for(const [cls,txt] of [['cc-k',k.k],['cc-t',k.t],['cc-s',k.s],['cc-q',k.q?'“'+k.q+'”':'']]){ const d=document.createElement('div'); d.className=cls; d.textContent=txt||''; card.appendChild(d); }
+      cur={name,done,started:true,t0:performance.now(),card:true}; root.classList.add('show','card'); document.body.classList.add('cutscene');
+      cur.hardTimer=setTimeout(()=>finish('ended'),opts.ms||4200); return true; }
     cur={name,done,started:false,t0:performance.now()};
     root.classList.add('show'); document.body.classList.add('cutscene');
     vid.volume=Math.max(0,Math.min(1,opts.volume==null?1:opts.volume)); vid.muted=!!opts.muted;
@@ -44,5 +48,5 @@ export const Cutscene={
 };
 function finish(why){ if(!cur) return; window.__csEndedAt=performance.now(); const c=cur; cur=null; clearTimeout(c.startTimer); clearTimeout(c.hardTimer);
   try{ vid.pause(); }catch(e){} vid.removeAttribute('src'); try{ vid.load(); }catch(e){}
-  root.classList.remove('show'); document.body.classList.remove('cutscene');
+  root.classList.remove('show','card'); document.body.classList.remove('cutscene');
   try{ c.done&&c.done(why); }catch(e){ console.error(e); } }

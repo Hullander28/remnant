@@ -1,6 +1,6 @@
 # Map size (+25% area), mini map and phone draw calls on floors 1-10.
 # usage: python3 test_mapsize.py [desktop|844]
-import sys, time, threading, http.server, functools, json
+import os, sys, time, threading, http.server, functools, json
 from playwright.sync_api import sync_playwright
 SIZE=sys.argv[1] if len(sys.argv)>1 else '844'
 W,H,MOB={'desktop':(1600,900,False),'844':(844,390,True),'667':(667,375,True)}[SIZE]
@@ -19,7 +19,7 @@ with sync_playwright() as p:
     ctx=b.new_context(viewport={'width':W,'height':H},is_mobile=MOB,has_touch=MOB)
     pg=ctx.new_page(); pg.on('pageerror',lambda e: errs.append(str(e))); pg.on('console',lambda m: errs.append(m.text) if m.type=='error' else None)
     pg.goto(f'http://127.0.0.1:{P}/index.html?test=1&seed=11&nocut',timeout=120000); pg.evaluate('localStorage.clear()'); pg.reload(timeout=120000); pg.wait_for_function('window.__ready===true',timeout=240000); pg.wait_for_timeout(800)
-    pg.evaluate(g+'.start()'); pg.wait_for_function(g+".state==='play'",timeout=60000); pg.evaluate(g+'.god(true)')
+    pg.evaluate(g+(os.environ.get('DSC')=='1' and '.newRunOpt({descent:true})' or '.start()')); pg.wait_for_function(g+".state==='play'",timeout=60000); pg.evaluate(g+'.god(true)')
     import os
     FL=[int(x) for x in os.environ.get("FL","1,2,3,4,5,6,7,8,9,10").split(",")]
     for n in FL:

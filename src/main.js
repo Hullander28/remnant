@@ -1,35 +1,37 @@
 // REMNANT — playable slice. Fixed 120 Hz simulation + render interpolation.
 import * as THREE from 'three';
-import { buildTextures, TEX, rng } from '../lib/textures.js?v=20261213s';
-import { buildPBR } from '../lib/pbr.js?v=20261213s';
-import * as M from '../lib/models.js?v=20261213s';
-import * as C from '../lib/chars.js?v=20261213s';
-import { genLayout, buildFloor, bfs, N, RARITY } from './dungeon.js?v=20261213s';
-import { Audio } from './audio.js?v=20261213s';
-import { FLOORHOST, HOST, ACH, itemName, floorRow, MATS, MAT_IDS, BUILDS, BUILD_IDS, WEAPON, BUFFS, MERCHANT } from './content.js?v=20261213s';
-import { safeLayout, buildSafehouse, applySafeUpgrades } from './safehouse.js?v=20261213s';
-import { setupTouch } from './touch.js?v=20261213s';
-import { Cel } from './cel.js?v=20261213s';
-import { Cutscene } from './cutscene.js?v=20261213s';
-import * as B from '../lib/bosses.js?v=20261213s';
+import { buildTextures, TEX, rng } from '../lib/textures.js?v=20261213t';
+import { buildPBR } from '../lib/pbr.js?v=20261213t';
+import * as M from '../lib/models.js?v=20261213t';
+import * as C from '../lib/chars.js?v=20261213t';
+import { genLayout, buildFloor, bfs, N, RARITY } from './dungeon.js?v=20261213t';
+import { Audio } from './audio.js?v=20261213t';
+import { FLOORHOST, HOST, ACH, itemName, floorRow, MATS, MAT_IDS, BUILDS, BUILD_IDS, WEAPON, BUFFS, MERCHANT } from './content.js?v=20261213t';
+import { safeLayout, buildSafehouse, applySafeUpgrades } from './safehouse.js?v=20261213t';
+import { setupTouch } from './touch.js?v=20261213t';
+import { Cel } from './cel.js?v=20261213t';
+import { Cutscene } from './cutscene.js?v=20261213t';
+import * as B from '../lib/bosses.js?v=20261213t';
 import { mergeGeometries } from '../vendor/addons/utils/BufferGeometryUtils.js';
-import { THEMES, buildStatues } from './themes.js?v=20261213s';
-import { THEMES2 } from './themes2.js?v=20261213s';
-import { THEMES3 } from './themes3.js?v=20261213s';
-import * as B3 from '../lib/bosses3.js?v=20261213s';
-import * as MN from '../lib/minions5.js?v=20261213s';
-import { THEMES4 } from './themes4.js?v=20261213s';
-import * as B4 from '../lib/bosses4.js?v=20261213s';
-import { THEMES5 } from './themes5.js?v=20261213s';
-import * as B5 from '../lib/bosses5.js?v=20261213s';
-import * as B2 from '../lib/bosses2.js?v=20261213s';
-import { CUT } from './dungeon.js?v=20261213s';
-import { Minimap } from './minimap.js?v=20261213s';
-import { rigidMerge, phoneLOD, phoneLODScene, flattenStatic, bakeAll } from './rigidmerge.js?v=20261213s';
-import { atkCurve, applyAtkPose } from './heroanim.js?v=20261213s';
-import { SwingTrail } from './swingtrail.js?v=20261213s';
-import { makeHeroF, HEROF_PALETTES } from '../lib/heroF.js?v=20261213s';
-import { createCharSelect, cleanName } from './charselect.js?v=20261213s';
+import { THEMES, buildStatues } from './themes.js?v=20261213t';
+import { THEMES2 } from './themes2.js?v=20261213t';
+import { THEMES3 } from './themes3.js?v=20261213t';
+import * as B3 from '../lib/bosses3.js?v=20261213t';
+import * as MN from '../lib/minions5.js?v=20261213t';
+import { THEMES4 } from './themes4.js?v=20261213t';
+import * as B4 from '../lib/bosses4.js?v=20261213t';
+import { THEMES5 } from './themes5.js?v=20261213t';
+import * as B5 from '../lib/bosses5.js?v=20261213t';
+import * as D from './descent.js?v=20261213t';
+import * as BD from './board.js?v=20261213t';
+import * as B2 from '../lib/bosses2.js?v=20261213t';
+import { CUT } from './dungeon.js?v=20261213t';
+import { Minimap } from './minimap.js?v=20261213t';
+import { rigidMerge, phoneLOD, phoneLODScene, flattenStatic, bakeAll } from './rigidmerge.js?v=20261213t';
+import { atkCurve, applyAtkPose } from './heroanim.js?v=20261213t';
+import { SwingTrail } from './swingtrail.js?v=20261213t';
+import { makeHeroF, HEROF_PALETTES } from '../lib/heroF.js?v=20261213t';
+import { createCharSelect, cleanName } from './charselect.js?v=20261213t';
 const LODD=+(new URLSearchParams(location.search).get('lodd')||0.16); // phone: hide floor decor smaller than this radius (traps/labels/crates exempt)
 const LODR=+(new URLSearchParams(location.search).get('lodr')||0.2); // phone: hide enemy detail meshes smaller than this radius
 globalThis.__CUTCLEAN=true; // C3 clean cutaway (no dither dissolve)
@@ -126,6 +128,7 @@ function moveInput(out){ let x=0,y=0; if(keys.has('KeyA')||keys.has('ArrowLeft')
   const fx=-Math.sin(cam.yaw), fz=-Math.cos(cam.yaw), rx=Math.cos(cam.yaw), rz=-Math.sin(cam.yaw); out.x=rx*x+fx*y; out.z=rz*x+fz*y; out.m=m; if(m>0.001){ lastInput=clock; } return out; }
 let testMove=null;
 // ---------------- state ----------------
+let descent=false, bioN=1, DS=null; // GD-7 THE REMAINDER (Endless Descent)
 let clock=0, simTime=0, state='title', acc=0, hitstop=0, trauma=0, floorN=1, runSeed=+(Q.get('seed')||((Math.random()*1e6)|0));
 let inSafe=false, depth=1, FR={...floorRow(1)}, matDrops=[], props=[], caches=[], turretsOn=[], zaps=[], nearStation=null, shopStock=null, shopRerolls=0;
 let hazards=[];
@@ -162,7 +165,8 @@ function addShake(k){ trauma=Math.min(1,trauma+k); }
 // ---------------- HUD: host, toast, achievements, numbers, labels ----------------
 // The on-screen Host box was removed from the HUD (Steven's request). host() stays as a silent no-op so callers keep working.
 function host(ev,force){}
-function hostToast(k){ const F=FLOORHOST[floorN]; if(!F||!F[k]) return; const a=F[k]; toast('HOST: '+a[(Math.random()*a.length)|0],4); }
+function hostToast(k){} // Dec 15: Host floor lines never show in gameplay any more; they live in skippable cutscene cards (hostCard)
+function hostCard(k,kicker,title,after){ if(!CUT_OK||!Cutscene.enabled||state!=='play'){ after&&after(); return false; } const F=FLOORHOST[bioN]; if(!F||!F[k]||!F[k].length){ after&&after(); return false; } const a=F[k]; playCut('card',after,false,{card:{k:kicker,t:title,s:'THE HOST',q:a[(Math.random()*a.length)|0]},ms:4200}); return true; }
 function updateHost(dt){}
 // top-left stack: notification, then toast, then streak - each sits under whatever is showing above it (measured, so a tall notification never overlaps the toast)
 let _tlk='';
@@ -187,7 +191,7 @@ function updateLabels(dt){ const w=innerWidth,h=innerHeight;
   for(const n of NUMS){ if(n.t>=1.0){ if(n.el.style.display!=='none') n.el.style.display='none'; continue; } n.t+=dt; const y=n.y+n.t*1.6-n.t*n.t*0.9; if(project(n.x+n.vx*n.t,y,n.z)){ n.el.style.transform='translate3d('+((tmpV.x*0.5+0.5)*w|0)+'px,'+((-tmpV.y*0.5+0.5)*h|0)+'px,0) translate(-50%,-50%) scale('+(n.t<0.08?1.6-n.t*7:1)+')'; n.el.style.opacity=n.t>0.7?(1-n.t)/0.3:1; } else n.el.style.display='none'; }
   let k=0; for(const it of loot){ if(k>=LBL.length) break; if(it.dead) continue; const dx=it.x-H.x, dz=it.z-H.z; if(dx*dx+dz*dz>110) continue; if(!project(it.x,0.85,it.z)) continue; const d=LBL[k++]; if(d._t!==it.name){ d._t=it.name; d.textContent=it.name; d.className='lbl '+it.rarity; } d.style.display='block'; d.style.transform='translate3d('+((tmpV.x*0.5+0.5)*w|0)+'px,'+((-tmpV.y*0.5+0.5)*h|0)+'px,0) translate(-50%,-100%)'; }
   for(;k<LBL.length;k++) if(LBL[k].style.display!=='none') LBL[k].style.display='none';
-  if(W&&!(TOUCH&&boss&&boss.active&&!stairsOpen)&&project(W.stairLabel.pos.x,W.stairLabel.pos.y,W.stairLabel.pos.z)){ const txt=inSafe?'DESCEND ▼ FLOOR '+depth:stairsOpen?(floorN>=LAST_FLOOR?'STAIRWELL ▼ END OF SEASON':'STAIRWELL ▼ SAFE HOUSE'):'STAIRWELL · SEALED BY '+(boss?$('boss-name').textContent:'THE WARDEN'); if(stairLbl._t!==txt){ stairLbl._t=txt; stairLbl.textContent=txt; } stairLbl.style.display='block'; { let lx=(tmpV.x*0.5+0.5)*w, ly=(-tmpV.y*0.5+0.5)*h; const hw=stairLbl.offsetWidth/2+6; let rx=w-hw; if(TOUCH&&(inSafe||(boss&&boss.active&&!stairsOpen))){ const bb=document.getElementById('tb-bomb'); if(bb){ const q=bb.getBoundingClientRect(); if(q.width&&ly>q.top-4&&ly-stairLbl.offsetHeight<q.bottom+4) rx=Math.min(rx,q.left-8-hw); } } lx=clamp(lx,hw,Math.max(hw,rx)); ly=Math.max(ly,stairLbl.offsetHeight+6); stairLbl.style.transform='translate3d('+(lx|0)+'px,'+(ly|0)+'px,0) translate(-50%,-100%)'; } } else stairLbl.style.display='none'; }
+  if(W&&!(TOUCH&&boss&&boss.active&&!stairsOpen)&&project(W.stairLabel.pos.x,W.stairLabel.pos.y,W.stairLabel.pos.z)){ const txt=inSafe?(descent?'DESCEND ▼ DEPTH ':'DESCEND ▼ FLOOR ')+depth:stairsOpen?((!descent&&floorN>=LAST_FLOOR)?'STAIRWELL ▼ END OF SEASON':'STAIRWELL ▼ SAFE HOUSE'):'STAIRWELL · SEALED BY '+(boss?$('boss-name').textContent:'THE WARDEN'); if(stairLbl._t!==txt){ stairLbl._t=txt; stairLbl.textContent=txt; } stairLbl.style.display='block'; { let lx=(tmpV.x*0.5+0.5)*w, ly=(-tmpV.y*0.5+0.5)*h; const hw=stairLbl.offsetWidth/2+6; let rx=w-hw; if(TOUCH&&(inSafe||(boss&&boss.active&&!stairsOpen))){ const bb=document.getElementById('tb-bomb'); if(bb){ const q=bb.getBoundingClientRect(); if(q.width&&ly>q.top-4&&ly-stairLbl.offsetHeight<q.bottom+4) rx=Math.min(rx,q.left-8-hw); } } lx=clamp(lx,hw,Math.max(hw,rx)); ly=Math.max(ly,stairLbl.offsetHeight+6); stairLbl.style.transform='translate3d('+(lx|0)+'px,'+(ly|0)+'px,0) translate(-50%,-100%)'; } } else stairLbl.style.display='none'; }
 // audience
 let audV=3, audIdle=0, sponsorReady=false; // audience value still drives gameplay logic silently (no on-screen meter)
 function aud(k){ audV=Math.min(10,audV+k); audIdle=0; if(audV>=10&&!sponsorReady){ sponsorReady=true; } }
@@ -205,6 +209,7 @@ function updateHud(dt){
   setS(el.cdBomb,'cb','height',(H.bombCD>0?H.bombCD/1.2*100:H.bombs<=0?100:0).toFixed(0)+'%'); setT(el.bombN,'bn',H.bombs+''); setS(el.cdDodge,'cdd','height',(Math.max(0,H.dodgeCD)/T.dodgeCD*100).toFixed(0)+'%'); setS(el.cdPot,'cp','height',(H.potCD/1*100).toFixed(0)+'%'); setT(el.potN,'pn',H.potions+'');
   if(boss&&boss.active&&!boss.dead){ setS(el.boss,'bb','display','block'); setS(el.bossFill,'bf','width',(boss.hp/boss.max*100).toFixed(1)+'%'); } else setS(el.boss,'bb','display','none');
   if(toastT>0){ toastT-=dt; if(toastT<=0) el.toast.style.opacity=0; }
+  if(descent&&DS){ const sc=dsScore(), st=D.runStats(DS.cur?DS.log.concat([{...DS.cur}]):DS.log); setS($('dsc'),'dscd','display','block'); setT($('dsc'),'dsct','SCORE '+fmtN(sc.total)+' · KILLS '+fmtN(st.kills)); } else setS($('dsc'),'dscd','display','none');
   layoutTL();
   if(tc){ setS(tcBomb,'tcb','height',el.cdBomb.style.height); setT(tcPot,'tcp',H.potions+''); setT(tcBombN,'tcbn',H.bombs+''); tc.setStats(H.pts); }
   updateMetaHud();
@@ -254,7 +259,7 @@ function buildLevel(n){
   if(scene){ disposeScene(scene); }
   streak=0; streakShown=-1; if(el.streak) el.streak.classList.remove('show');
   toastT=0; el.toast.style.opacity=0; el.toast.textContent=''; // a notice from the previous floor never carries over
-  floorN=n; const seed=runSeed+n*1013; L=genLayout(seed,n); Minimap.reset(L); scene=new THREE.Scene(); const TH=(NEWF&&n>=3)?(n>=13?THEMES5[Math.min(n,15)]:n>=11?THEMES4[Math.min(n,12)]:n>=9?THEMES3[Math.min(n,10)]:n>=6?THEMES2[n]:THEMES[n]):null; curTH=TH; scene.background=new THREE.Color(TH?TH.bg:0x030407); scene.fog=TH?new THREE.Fog(TH.fog[0],TH.fog[1],TH.fog[2]):new THREE.Fog(0x05070c,18,46);
+  const bn=descent?D.bio(n):n; bioN=bn; floorN=n; const seed=runSeed+n*1013; L=genLayout(seed,bn); Minimap.reset(L); scene=new THREE.Scene(); const TH=(NEWF&&bn>=3)?(bn>=13?THEMES5[Math.min(bn,15)]:bn>=11?THEMES4[Math.min(bn,12)]:bn>=9?THEMES3[Math.min(bn,10)]:bn>=6?THEMES2[bn]:THEMES[bn]):null; curTH=TH; scene.background=new THREE.Color(TH?TH.bg:0x030407); scene.fog=TH?new THREE.Fog(TH.fog[0],TH.fog[1],TH.fog[2]):new THREE.Fog(0x05070c,18,46);
   W=buildFloor(scene,L,TH); if(TH) buildStatues(scene,W,B.makeGuard,(root,o)=>Cel.finish('guard',root,(t)=>o.update(t,1/60))); if(TOUCH) W.lodHidden=phoneLODScene(scene,W,LODD); enemies=[]; smokes=[]; bolts=[]; loot=[]; projs=[]; bombs=[]; rings=[]; crates=[]; fxList=[]; boss=null; stairsOpen=false; hazards=[];
   scene.add(TH?new THREE.HemisphereLight(TH.hemi[0],TH.hemi[1],TH.hemi[2]):new THREE.HemisphereLight(0x3a4a7c,0x120b09,0.5));
   moon=new THREE.DirectionalLight(TH?TH.moon[0]:0xa9bbff,TH?TH.moon[1]:0.75); moon.castShadow=true; moon.shadow.mapSize.set(TOUCH?512:1024,TOUCH?512:1024); const sc=moon.shadow.camera; sc.left=-13; sc.right=13; sc.top=13; sc.bottom=-13; sc.near=1; sc.far=60; moon.shadow.bias=-0.00025; moon.shadow.normalBias=0.045; moon.shadow.radius=3; moon.shadow.mapSize.set(TOUCH?1024:2048,TOUCH?1024:2048); scene.add(moon,moon.target);
@@ -269,22 +274,26 @@ function buildLevel(n){
   inSafe=false; nearStation=null; FR=frow(n); depth=n; H.buffsActive=H.buffs||{}; H.buffs={}; const f={hp:FR.hp,dmg:FR.dmg,xp:FR.xp,atk:FR.atk}; const R=rng(seed+5); matDrops=[]; props=[]; caches=[]; turretsOn=[]; zaps=[];
   for(const r of W.spawns){ const pick=R(); const list=pick<0.35?['ghoul','ghoul',R()<0.5?'ghoul':null]:pick<0.6?['skitter','skitter','skitter',R()<0.6?'skitter':null]:pick<0.85?['brute','ghoul',R()<0.5?'ghoul':null]:['ghoul','skitter','skitter'];
     let lst=list.filter(Boolean); if(TH){ const v=TH.id==='reliquary'?'acolyte':TH.id==='foundry'?'slagger':TH.id==='bramble'?'wretch':TH.id==='frost'?'sentinel':TH.id==='observatory'?'wisp':TH.id==='archive'?'scribe':TH.id==='tithe'?'penitent':TH.id==='orchard'?'revenant':TH.id==='clock'?'automaton':TH.id==='mirror'?'mirrorling':TH.id==='storm'?'conduit':TH.id==='throne'?'oathbound':'guard'; lst=lst.map(t=>t==='brute'?v:(t==='ghoul'&&R()<0.35)?v:(t==='skitter'&&TH.id==='foundry')?v:t); }  // foundry: slag crawlers replace the 107-part centipedes (phone draw-call budget) if(FR.pack<1){ lst=lst.filter((t,i)=>i===0||R()<FR.pack); } else if(R()<FR.pack-1) lst.push(R()<0.5?'skitter':'ghoul');
-    if(MINION_PLAN(n).length&&R()<0.45){ const P_=MINION_PLAN(n); const t=P_[(R()*P_.length)|0]; lst.push(t); if(t==='shacklehound') lst.push(t); const nm=t==='shacklehound'?2:1; for(let q=0;q<nm;q++){ let j=lst.indexOf('skitter'); if(j<0&&lst.filter(u=>!NEWMIN.has(u)).length>2) j=lst.findIndex(u=>!NEWMIN.has(u)); if(j>=0) lst.splice(j,1); } }  // new minions (approved Dec 14) replace regulars (skitters first) so phone draw calls stay in budget
+    if(MINION_PLAN(bn).length&&R()<0.45){ const P_=MINION_PLAN(bn); const t=P_[(R()*P_.length)|0]; lst.push(t); if(t==='shacklehound') lst.push(t); const nm=t==='shacklehound'?2:1; for(let q=0;q<nm;q++){ let j=lst.indexOf('skitter'); if(j<0&&lst.filter(u=>!NEWMIN.has(u)).length>2) j=lst.findIndex(u=>!NEWMIN.has(u)); if(j>=0) lst.splice(j,1); } }  // new minions (approved Dec 14) replace regulars (skitters first) so phone draw calls stay in budget
     for(const t of lst){ f.elite=R()<FR.elite; for(let k=0;k<20;k++){ const x=r.x+1.5+R()*(r.w-3), z=r.z+1.5+R()*(r.h-3); if(cellFree(x,z)&&cellFree(x+0.6,z)&&cellFree(x-0.6,z)&&cellFree(x,z+0.6)&&cellFree(x,z-0.6)){ spawnEnemy(t,x,z,f); break; } } }
     spawnProps(r,R); }
   f.elite=false; placeCaches(R);
   for(const c of W.crates) spawnCrate(c.x,c.z,c.rarity);
-  spawnBoss(n);
+  spawnBoss(bn);
+  if(descent) dsBegin(n);
   floorTimer=FR.timer+(H.buffsActive.oil?120:0); flowT=0; computeFlow();
-  setT(el.floorN,'fn','FLOOR '+n+modeTag()); setT(el.floorSub,'fs',(n===1?'The Ossuary Antechamber':n===2?'The Drowned Cellars':TH?TH.title:'The Lower Dark')+' · stairwell seals at zero');
+  const ftitle=(bn===1?'The Ossuary Antechamber':bn===2?'The Drowned Cellars':TH?TH.title:'The Lower Dark');
+  if(descent){ const th=n>15?D.threat(n,floorRow):0; setT(el.floorN,'fn','DEPTH '+n); setT(el.floorSub,'fs',ftitle+(TOUCH?' · C'+D.cycleOf(n)+(th>1.004?' · ×'+th.toFixed(1):''):' · cycle '+D.cycleOf(n)+(th>1.004?' · threat ×'+th.toFixed(1):''))); }
+  else { setT(el.floorN,'fn','FLOOR '+n+modeTag()); setT(el.floorSub,'fs',ftitle+' · stairwell seals at zero'); }
   
-  if(FLOORHOST[n]) setTimeout(()=>{ if(floorN===n&&!inSafe&&state==='play') hostToast('start'); },1600);
+  if(FLOORHOST[bn]&&(!descent||n<=15)) setTimeout(()=>{ if(floorN===n&&!inSafe&&state==='play') hostCard('start',descent?'DEPTH '+n+' · CYCLE '+D.cycleOf(n):'FLOOR '+n,ftitle.toUpperCase()); },700);
   window.__sceneTris=undefined; }
 let moon,stairL,flashL,bossFill,curTH=null;
 // ---------------- boss ----------------
 function spawnBoss(n){ const TH=curTH; const V=n>1; let o,sc,hp,nm,fill=null,vr=V; const bn=TH?(n===3?'cantor':n===4?'smelter':n===5?'king':n===6?'briar':n===7?'rime':n===8?'astro':n===9?'archivist':n===10?'prelate':n===11?'gardener':n===12?'horologist':n===13?'vanity':n===14?'conductor':'remnant'):'warden';
   if(TH){ o=n===3?B.makeCantor():n===4?B.makeSmelter():n===5?B.makeKing():n===6?B2.makeBriar():n===7?B2.makeRimefang():n===8?B2.makeAstronomer():n===9?B3.makeArchivist():n===10?B3.makePrelate():n===11?B4.makeGardener():n===12?B4.makeHorologist():n===13?B5.makeVanity():n===14?B5.makeConductor():B5.makeSovereign(); sc=n===3?0.4:n===4?0.44:n===5?0.42:n===6?0.35:n===7?0.37:n===8?0.31:n===9?0.36:n===10?0.34:n===11?0.48:n===12?0.47:n===13?0.56:n===14?0.58:0.6; hp=n===3?1700:n===4?2100:n===5?2600:n===6?2950:n===7?3300:n===8?3700:n===9?4100:n===10?4600:n===11?5000:n===12?5500:n===13?6000:n===14?6500:7600; nm=TH.boss.toUpperCase(); fill=TH.bossFill; vr=false; }
   else { o=C.makeBoss(); Cel.upgrade('warden',o); sc=V?0.46:0.42; hp=V?1400:800; nm=V?'THE DROWNED WARDEN':'THE WARDEN'; }
+  if(descent&&floorN>15) hp=Math.max(hp,D.BOSS_BASE_MIN);
   hp=Math.round(hp*(FR.boss||1)); const root=new THREE.Group(); o.group.scale.setScalar(sc); root.add(o.group); root.scale.setScalar(1.1); Cel.finish(bn,root,(t)=>o.update(t,1/60)); scene.add(root);
   const x=L.pit.cx-L.pit.dir*4.2, z=L.pit.cz; root.position.set(x,0,z);
   boss={o,root,x,z,px:x,pz:z,vx:0,vz:0,rot:-L.pit.dir*PI/2,prot:0,r:1.3,hp,max:hp,variant:vr,sc,st:'dormant',t:0,pattern:0,active:false,dead:false,dieT:0,flash:0,waves:0,phase2:false,tele:makeTele(),lean:0,ph:0,kind:bn};
@@ -327,7 +336,7 @@ function damageEnemy(e,amt,dirx,dirz,kb,crit,src){ if(e.dead) return; if(e.varia
   if(!heavy&&e.st!=='strike'&&src!=='dot'){ e.st='hurt'; e.t=0.22; e.tele.g.visible=false; }
   e.awake=true; if(e===boss&&!boss.active) activateBoss();
   if(e.hp<=0) killEnemy(e,src); }
-function killEnemy(e,src){ if(e!==boss) logKill(e.elite?'elite':(NEWMIN.has(e.variant)&&e.variant!=='mite'?e.variant:e.variant==='mite'?'ossuarytick':e.type)); e.dead=true; e.st='die'; e.dieT=0; e.tele.g.visible=false; stats.kills++; Audio.play('death');
+function killEnemy(e,src){ if(e!==boss) logKill(e.elite?'elite':(NEWMIN.has(e.variant)&&e.variant!=='mite'?e.variant:e.variant==='mite'?'ossuarytick':e.type)); e.dead=true; e.st='die'; e.dieT=0; e.tele.g.visible=false; stats.kills++; if(descent) dsKill(e); Audio.play('death');
   if(e===boss){ bossDeath(); return; }
   if(e.variant==='ossuarytick'&&!e.mite){ for(const sd of [-1,1]){ let mx=e.x+sd*0.6, mz=e.z+0.3; if(!cellFree(mx,mz)){ mx=e.x; mz=e.z; } if(cellFree(mx,mz)){ const m=spawnEnemy('mite',mx,mz,{hp:FR.hp,dmg:FR.dmg,xp:FR.xp,atk:FR.atk}); m.awake=true; m.st='chase'; } } }
   streak++; gainXP(Math.round(e.xp*streakMul())); updateStreak(); aud(e.type==='brute'?1.0:0.5); if(!got.has('firstKill')){ achieve('firstKill'); host('firstKill',true); } else if(Math.random()<0.15) host('kill');
@@ -342,13 +351,13 @@ function updateStreak(){ const e=el.streak; if(!e) return; const show=streak>=5&
 function breakStreak(){ if(streak>=5){ dmgNum(H.x,2.4,H.z,'STREAK LOST','style'); } streak=0; updateStreak(); }
 function gainXP(v){ H.xp+=v; while(H.xp>=xpNeed(H.lvl)){ H.xp-=xpNeed(H.lvl); H.lvl++; H.pts+=3; recalc(); H.hp=H.maxHp; Audio.play('levelup'); buzz([30,40,30,40,70]); host('levelUp',true); achieve('level'); burst(H.x,1,H.z,0xffd070,2.2,0.5); pendingLevel=true; } }
 let pendingLevel=false;
-function hurtHero(amt,fromx,fromz,kb=6){ if(H.god||H.iframe>0||H.hp<=0) return false; breakStreak(); const red=amt*100/(100+armorVal()*3)*(1-Math.min(40,affSum('ward'))/100); H.hp-=red; H.hurtT=0.3; H.iframe=0.4; addShake(0.35); hitstop=Math.max(hitstop,0.04); Audio.play('hurt'); buzz([45]);
+function hurtHero(amt,fromx,fromz,kb=6){ if(H.god||H.iframe>0||H.hp<=0) return false; breakStreak(); const red=amt*100/(100+armorVal()*3)*(1-Math.min(40,affSum('ward'))/100); H.hp-=red; if(descent&&DS&&DS.cur) DS.cur.h++; H.hurtT=0.3; H.iframe=0.4; addShake(0.35); hitstop=Math.max(hitstop,0.04); Audio.play('hurt'); buzz([45]);
   const dx=H.x-fromx, dz=H.z-fromz, d=Math.hypot(dx,dz)||1; H.vx+=dx/d*kb; H.vz+=dz/d*kb; dmgNum(H.x,2.2,H.z,Math.round(red),'hero'); audIdle=0; audV=Math.max(0,audV-0.4);
   if(H.hp<H.maxHp*0.3&&clock-lowHpT>20){ lowHpT=clock; host('lowHealth',true); }
   if(H.hp<=0){ H.hp=0; die('death'); } return true; }
 let lowHpT=-99;
-function activateBoss(){ if(boss.active||bossScenePending) return; if(boss.kind==='warden'&&CUT_OK&&Cutscene.enabled&&!bossSceneShown[boss.variant?'d':'w']&&state==='play'){ bossSceneShown[boss.variant?'d':'w']=1; bossScenePending=true; const b=boss; playCut(b.variant?'drowned_warden':'warden',()=>{ bossScenePending=false; if(boss===b) activateBoss(); }); return; } boss.active=true; boss.st='intro'; boss.t=1.4; Audio.play('roar'); host('bossIntro',true); if(boss.kind!=='warden') hostToast('boss'); addShake(0.5); }
-function bossDeath(){ logKill('b:'+(boss.kind==='warden'&&boss.variant?'wardenV':boss.kind),$('boss-name').textContent); flushMeta(); recalc(); boss.dieT=0; addShake(1); hitstop=0.25; gainXP(boss.kind==='cantor'?900:boss.kind==='smelter'?1100:boss.kind==='king'?1400:boss.kind==='briar'?1600:boss.kind==='rime'?1800:boss.kind==='astro'?2100:boss.kind==='archivist'?2400:boss.kind==='prelate'?2800:boss.kind==='gardener'?3200:boss.kind==='horologist'?3600:boss.kind==='vanity'?4000:boss.kind==='conductor'?4400:boss.kind==='remnant'?5200:boss.variant?700:400); aud(4); achieve('boss'); host('bossDead',true); if(boss.kind!=='warden') hostToast('dead'); if(boss.arc){ boss.arc.visible=false; boss.line.visible=false; } if(boss.kind==='remnant'){ addShake(2.2); hitstop=0.5; const bx={x:boss.x,z:boss.z}; for(let i=0;i<14;i++){ const an=i/14*Math.PI*2; setTimeout(()=>{ if(state==='play') burst(bx.x+Math.cos(an)*1.6,1+Math.random()*2.2,bx.z+Math.sin(an)*1.6,i%2?0xffc070:0xff5a2a,0.6,0.9); },i*70); } setTimeout(()=>toast('THE THRONE IS EMPTY · SEASON COMPLETE',3.6),600); } /* finale moment */ boss.dashing=false; stairsOpen=true; Audio.sting('clear'); boss.tele.g.visible=false;
+function activateBoss(){ if(boss.active||bossScenePending) return; if(boss.kind==='warden'&&CUT_OK&&Cutscene.enabled&&!bossSceneShown[boss.variant?'d':'w']&&state==='play'){ bossSceneShown[boss.variant?'d':'w']=1; bossScenePending=true; const b=boss; playCut(b.variant?'drowned_warden':'warden',()=>{ bossScenePending=false; if(boss===b) activateBoss(); }); return; } boss.active=true; boss.st='intro'; boss.t=1.4; Audio.play('roar'); host('bossIntro',true); addShake(0.5); if(boss.kind!=='warden'&&(!descent||floorN<=15)) hostCard('boss','BOSS',$('boss-name').textContent,null); }
+function bossDeath(){ logKill('b:'+(boss.kind==='warden'&&boss.variant?'wardenV':boss.kind),$('boss-name').textContent); flushMeta(); recalc(); boss.dieT=0; addShake(1); hitstop=0.25; gainXP(boss.kind==='cantor'?900:boss.kind==='smelter'?1100:boss.kind==='king'?1400:boss.kind==='briar'?1600:boss.kind==='rime'?1800:boss.kind==='astro'?2100:boss.kind==='archivist'?2400:boss.kind==='prelate'?2800:boss.kind==='gardener'?3200:boss.kind==='horologist'?3600:boss.kind==='vanity'?4000:boss.kind==='conductor'?4400:boss.kind==='remnant'?5200:boss.variant?700:400); aud(4); achieve('boss'); host('bossDead',true); if(boss.arc){ boss.arc.visible=false; boss.line.visible=false; } if(boss.kind==='remnant'){ addShake(2.2); hitstop=0.5; const bx={x:boss.x,z:boss.z}; for(let i=0;i<14;i++){ const an=i/14*Math.PI*2; setTimeout(()=>{ if(state==='play') burst(bx.x+Math.cos(an)*1.6,1+Math.random()*2.2,bx.z+Math.sin(an)*1.6,i%2?0xffc070:0xff5a2a,0.6,0.9); },i*70); } setTimeout(()=>toast('THE THRONE IS EMPTY · SEASON COMPLETE',3.6),600); } /* finale moment */ boss.dashing=false; stairsOpen=true; Audio.sting('clear'); boss.tele.g.visible=false;
   { const tk=TROPHY[boss.kind]?boss.kind:'warden'; H.trophies=H.trophies||{}; H.trophies[tk]=(H.trophies[tk]||0)+1; setTimeout(()=>toast('TROPHY: '+TROPHY[tk].name.toUpperCase()+' — bring it to Ossian Fell',3),1200); dmgNum(boss.x,3.6,boss.z,'TROPHY','crit'); }
   dropLoot(boss.x,boss.z,0.5,'weapon'); dropLoot(boss.x+1,boss.z,0.35); dropLoot(boss.x-1,boss.z,0.35,'potion');
   W.stairFx.beamMat.color.set(0x4fe0c8).multiplyScalar(0.22); W.stairFx.rune.color.set(0x6ff5dc).multiplyScalar(2); stairL.color.set(0x5fe8d0); stairL.intensity=12; toast('THE STAIRWELL IS OPEN',3); }
@@ -374,7 +383,7 @@ function aimDir(){ // returns world dir for attacks/bombs
 let _safeX=0,_safeZ=0;
 function sim(dt){ if(Number.isFinite(H.x)&&Number.isFinite(H.z)){ _safeX=H.x; _safeZ=H.z; } else { H.x=H.px=_safeX; H.z=H.pz=_safeZ; H.vx=H.vz=0; } // guard: a zero-length push-out can never poison the camera
   simTime+=dt; if(hitstop>0){ hitstop-=dt; return; }
-  stats.time+=dt; if(!inSafe){ floorTimer-=dt; if(floorTimer<=120&&floorTimer+dt>120) host('timer',true); if(floorTimer<=0){ floorTimer=0; die('sealed'); return; } }
+  stats.time+=dt; if(descent&&DS){ if(!inSafe&&DS.cur) DS.cur.ms+=dt*1000; if((H.god||debugOn)&&!(TEST&&Q.has('notaint'))) DS.taint=true; } if(!inSafe){ floorTimer-=dt; if(floorTimer<=120&&floorTimer+dt>120) host('timer',true); if(floorTimer<=0){ floorTimer=0; die('sealed'); return; } }
   for(const k in act) if(act[k]>0) act[k]-=dt;
   moveInput(mv);
   // --- hero ---
@@ -584,7 +593,7 @@ function updateHazards(dt){ for(const h of hazards){ if(h.done) continue; h.t+=d
     const life=h.t-h.tele; h.cd-=dt; if(dh<h.r*0.85&&h.cd<=0&&H.st!=='dodge'){ h.cd=0.6; hurtHero(h.tick,h.x,h.z,1); }
     if(life>h.life-0.8) h.m.material.opacity=0.85*Math.max(0,(h.life-life)/0.8); if(life>h.life){ h.done=true; scene.remove(h.m,h.ring); h.m.material.dispose(); h.ring.material.dispose(); } } }
   if(hazards.length>24) hazards=hazards.filter(h=>!h.done); }
-function bossX(b,dt,d,dx,dz,face,spd){ let tvx=0,tvz=0; const P2=b.phase2, dm=(floorN>=5?1.2:floorN===4?1.1:1)*(FR.boss||1); const phi=Math.atan2(-dz,dx); const K=b.kind;
+function bossX(b,dt,d,dx,dz,face,spd){ let tvx=0,tvz=0; const P2=b.phase2, dm=(bioN>=5?1.2:bioN===4?1.1:1)*(FR.boss||1); const phi=Math.atan2(-dz,dx); const K=b.kind;
   if(!b.arc){ b.arc=sectorMesh(2.6); b.line=lineMesh(); }
   const tele=(x,z,s,u)=>{ b.tele.g.visible=true; b.tele.g.position.set(x,0.05,z); b.tele.g.scale.setScalar(s); b.tele.disk.scale.setScalar(u); };
   const recover=(t)=>{ b.st='recover'; b.t=t; b.tele.g.visible=false; b.arc.visible=false; b.line.visible=false; b.dashing=false; };
@@ -620,7 +629,7 @@ function bossX(b,dt,d,dx,dz,face,spd){ let tvx=0,tvz=0; const P2=b.phase2, dm=(f
   }
   return [tvx,tvz]; }
 // ---------------- floor 6-8 boss AI: Briar Matron (roots, spore rings, seed fans), Rimefang (frost lunge, icicle rain, breath), The Astronomer (meteors, star novas, gravity pull, blink) ----------------
-function bossY(b,dt,d,dx,dz,face,spd){ let tvx=0,tvz=0; const P2=b.phase2, dm=(1.3+0.05*(floorN-6))*(FR.boss||1); const phi=Math.atan2(-dz,dx); const K=b.kind;
+function bossY(b,dt,d,dx,dz,face,spd){ let tvx=0,tvz=0; const P2=b.phase2, dm=(1.3+0.05*(bioN-6))*(FR.boss||1); const phi=Math.atan2(-dz,dx); const K=b.kind;
   if(!b.arc){ b.arc=sectorMesh(2.6); b.line=lineMesh(); } if(b.kind==='remnant'&&!b.arcR){ b.arcR=true; b.arc.geometry.dispose(); b.arc.geometry=new THREE.RingGeometry(0.36,1,40,1,-1.3,2.6); }  /* finale: sweep warning leaves the Sovereign himself uncovered */
   const tele=(x,z,s,u)=>{ b.tele.g.visible=true; b.tele.g.position.set(x,0.05,z); b.tele.g.scale.setScalar(s); b.tele.disk.scale.setScalar(u); };
   const recover=(t)=>{ b.st='recover'; b.t=t; b.tele.g.visible=false; b.arc.visible=false; b.line.visible=false; b.dashing=false; };
@@ -691,7 +700,7 @@ function bossY(b,dt,d,dx,dz,face,spd){ let tvx=0,tvz=0; const P2=b.phase2, dm=(1
   return [tvx,tvz]; }
 
 function simBoss(dt){ const b=boss; if(b.dead){ b.dieT+=dt; return; } b.flash=Math.max(0,b.flash-dt*5); if(!b.active) return; const dx=H.x-b.x, dz=H.z-b.z, d=Math.hypot(dx,dz); b.t-=dt*((b.st==='recover'||b.st==='walk')?1/(FR.bossCd||1):1); const BK=FR.boss||1;
-  if(!b.phase2&&b.hp<b.max*0.5){ b.phase2=true; if(b.o.setPhase&&b.kind!=='remnant') b.o.setPhase(1); host('bossPhase',true); if(b.kind!=='warden') hostToast('phase'); Audio.play('roar'); addShake(0.4); }
+  if(!b.phase2&&b.hp<b.max*0.5){ b.phase2=true; if(b.o.setPhase&&b.kind!=='remnant') b.o.setPhase(1); host('bossPhase',true); Audio.play('roar'); addShake(0.4); }
   const spd=1.1*(b.phase2?1.9:1.4)*(b.variant?1.25:1)*(b.kind==='king'&&b.phase2?1.2:1); let tvx=0,tvz=0; const face=Math.atan2(dx,dz);
   if(b.kind!=='warden'){ const v=(b.kind==='briar'||b.kind==='rime'||b.kind==='astro'||b.kind==='archivist'||b.kind==='prelate'||b.kind==='gardener'||b.kind==='horologist'||b.kind==='vanity'||b.kind==='conductor'||b.kind==='remnant')?bossY(b,dt,d,dx,dz,face,spd):bossX(b,dt,d,dx,dz,face,spd); tvx=v[0]; tvz=v[1]; } else switch(b.st){
     case 'intro': if(b.t<=0){ b.st='walk'; b.t=1.5; } break;
@@ -718,6 +727,7 @@ function simPet(dt){ P.cd-=dt; P.t-=dt; let tx,tz;
 
 // ---------------- states: death, descend, level panel ----------------
 function die(reason){ if(state==='dead'||state==='cutscene') return; if(CUT_OK&&Cutscene.enabled&&!reason.cs){ playCut('death',()=>die({cs:1,r:reason})); return; } if(reason&&reason.cs) reason=reason.r; state='dead'; Audio.play('death'); Audio.sting('death'); achieve('death');
+  if(descent){ descentOver(reason); return; }
   const pool=HOST[reason==='sealed'?'sealed':'death']; el.deadTxt.textContent='“'+pool[(Math.random()*pool.length)|0]+'”';
   flushMeta(); if(hardcore){ try{ localStorage.removeItem(SAVE_KEY); }catch(e){} }
   el.deadStats.textContent=(hardcore?'☠ HARDCORE RUN OVER — the save is gone. ':'')+'Floor '+floorN+' · Level '+H.lvl+' · '+stats.kills+' kills · '+Math.round(stats.dmg)+' damage · '+H.gold+' gold'; el.dead.classList.add('show'); refreshTitle(); }
@@ -726,29 +736,29 @@ let fadeT=0, fadeCb=null;
 function fadeTo(cb){ fadeT=0.0001; fadeCb=cb; el.fade.style.opacity=1; }
 let wonSceneDone=false;
 function finishWin(){ if(CUT_OK&&Cutscene.enabled&&!wonSceneDone){ wonSceneDone=true; playCut('victory',()=>finishWin()); return; } state='won'; Audio.sting('clear'); el.winTxt.textContent='“'+HOST.seasonDone[0]+'”';
-  { const m=META; m.wins++; if(hardcore) m.hcWins++; m.ng=Math.min(9,Math.max(m.ng,ngLvl+1)); m.carry={weapon:cleanItem(H.weapon),armor:cleanItem(H.armor),trinket:cleanItem(H.trinket),lvl:H.lvl,str:H.str,dex:H.dex,con:H.con,pts:H.pts}; saveMeta(m); el.winTxt.textContent+='  NEW GAME+'+m.ng+' UNLOCKED — your gear and level carry over.'+(hardcore?' Hardcore clear!':''); } el.win.classList.add('show'); }
+  { const m=META; m.wins++; m.dsc=1; if(hardcore) m.hcWins++; m.ng=Math.min(9,Math.max(m.ng,ngLvl+1)); m.carry={weapon:cleanItem(H.weapon),armor:cleanItem(H.armor),trinket:cleanItem(H.trinket),lvl:H.lvl,str:H.str,dex:H.dex,con:H.con,pts:H.pts}; saveMeta(m); el.winTxt.textContent+='  NEW GAME+'+m.ng+' UNLOCKED — your gear and level carry over. THE REMAINDER (ENDLESS DESCENT) UNLOCKED.'+(hardcore?' Hardcore clear!':''); } el.win.classList.add('show'); }
 function descend(){ if(fadeCb) return; Audio.play('stairs');
-  if(inSafe){ if(stairScenePending) return; if(!stairSceneShown&&CUT_OK&&Cutscene.enabled){ stairSceneShown=true; stairScenePending=true; playCut('stairwell',()=>{ stairScenePending=false; descend(); }); return; } const d=depth; fadeTo(()=>{ buildLevel(d); nearStairsSaid=false; }); return; }
-  stats.floorsCleared++;
-  if(floorN<LAST_FLOOR){ const nx=floorN+1; fadeTo(()=>{ if(nx===2) achieve('floor2'); if(SKIPSAFE) buildLevel(nx); else buildSafe(nx,true); nearStairsSaid=false; }); }
+  if(inSafe){ if(stairScenePending) return; if(!stairSceneShown&&CUT_OK&&Cutscene.enabled){ stairSceneShown=true; stairScenePending=true; playCut('stairwell',()=>{ stairScenePending=false; descend(); }); return; } const d=depth; if(descent) dsTicketRetry(); fadeTo(()=>{ buildLevel(d); nearStairsSaid=false; }); return; }
+  stats.floorsCleared++; if(descent) dsClear();
+  if(descent||floorN<LAST_FLOOR){ const nx=floorN+1; fadeTo(()=>{ if(nx===2) achieve('floor2'); if(SKIPSAFE) buildLevel(nx); else buildSafe(nx,true); nearStairsSaid=false; }); }
   else finishWin(); }
 const LAST_FLOOR=15; // PREVIEW season: floors 1-15, victory after the Sovereign Remnant
-function newRun(opt){ opt=opt||{}; if(opt.hero) setHeroSel(opt.hero.id,opt.hero.name,opt.hero.pal); else if(!opt.keepHero){ if(TEST&&(Q.get('hero')==='f'||Q.get('hero')==='m')) setHeroSel(Q.get('hero'),Q.get('hname')||'',+(Q.get('hpal')||0)); else setHeroSel('m','',0); } hardcore=opt.hc!==undefined?!!opt.hc:pendingHC; ngLvl=Math.max(0,opt.ng|0); runSeed=TEST&&Q.get('seed')?+Q.get('seed'):(Math.random()*1e6)|0; Object.assign(H,{hp:100,trophies:{},maxHp:100,en:100,lvl:1,xp:0,pts:0,str:0,dex:0,con:0,potions:3,gold:0,bag:[],trinket:null,weapon:{name:'Trusty Saw-Pipe',kind:'weapon',rarity:'common',val:12,lvl:1},armor:{name:'Hazard Vest',kind:'armor',rarity:'common',val:6},heal:0,iframe:0,hurtT:0,
+function newRun(opt){ opt=opt||{}; if(opt.hero) setHeroSel(opt.hero.id,opt.hero.name,opt.hero.pal); else if(!opt.keepHero){ if(TEST&&(Q.get('hero')==='f'||Q.get('hero')==='m')) setHeroSel(Q.get('hero'),Q.get('hname')||'',+(Q.get('hpal')||0)); else setHeroSel('m','',0); } descent=!!opt.descent; hardcore=descent?false:(opt.hc!==undefined?!!opt.hc:pendingHC); ngLvl=descent?0:Math.max(0,opt.ng|0); DS=descent?dsNew():null; runSeed=TEST&&Q.get('seed')?+Q.get('seed'):(Math.random()*1e6)|0; Object.assign(H,{hp:100,trophies:{},maxHp:100,en:100,lvl:1,xp:0,pts:0,str:0,dex:0,con:0,potions:3,gold:0,bag:[],trinket:null,weapon:{name:'Trusty Saw-Pipe',kind:'weapon',rarity:'common',val:12,lvl:1},armor:{name:'Hazard Vest',kind:'armor',rarity:'common',val:6},heal:0,iframe:0,hurtT:0,
     mats:{scrap:0,bone:0,cloth:0,gear:0,core:0},bombs:3,bombMax:3,potMax:3,turrets:0,upg:{},stash:[],buffs:{},buffsActive:{},st:'free'});
   Object.assign(stats,{kills:0,dmg:0,time:0,crates:0,floorsCleared:0}); got.clear(); audV=3; nearStairsSaid=false; if(ngLvl){ const c=META.carry, item=it=>it&&it.kind&&it.name?{kind:it.kind,rarity:RMUL[it.rarity]?it.rarity:'common',name:String(it.name),val:isFinite(it.val)?+it.val:1,lvl:1,aff:Array.isArray(it.aff)?it.aff.filter(a=>a&&AFFIX[a.k]&&isFinite(a.v)).map(a=>({k:a.k,v:+a.v})):[],...(it.unique?{unique:String(it.unique)}:{})}:null;
     if(c){ for(const k of ['weapon','armor','trinket']){ const it=item(c[k]); if(it) H[k]=it; } for(const k of ['lvl','str','dex','con','pts']) if(isFinite(c[k])) H[k]=Math.max(k==='lvl'?1:0,c[k]|0); } H.gold=150*ngLvl; }
   applyUpgrades(); recalc(); H.hp=H.maxHp;
   stairSceneShown=false; bossSceneShown={}; wonSceneDone=false;
-  Minimap.init(); if(SKIPSAFE) buildLevel(1); else buildSafe(1,true); goPlay(); if(hardcore||ngLvl) setTimeout(()=>toast((hardcore?'☠ HARDCORE — ONE LIFE. DEATH ERASES THE RUN. ':'')+(ngLvl?'NEW GAME+'+ngLvl+' — THE DARK REMEMBERS YOU':''),3),900); host(SKIPSAFE?'floorStart':'safeEnter',true); if(!TEST||Q.has('cutscenes')) maybeIntro(()=>{}); }
-function goPlay(){ state='play'; for(const s of [el.dead,el.win,el.title]) s.classList.remove('show'); Audio.start(); lastInput=clock; }
+  Minimap.init(); if(descent) dsRunStart(); if(SKIPSAFE) buildLevel(1); else buildSafe(1,true); goPlay(); if(hardcore||ngLvl) setTimeout(()=>toast((hardcore?'☠ HARDCORE — ONE LIFE. DEATH ERASES THE RUN. ':'')+(ngLvl?'NEW GAME+'+ngLvl+' — THE DARK REMEMBERS YOU':''),3),900); host(SKIPSAFE?'floorStart':'safeEnter',true); if(!TEST||Q.has('cutscenes')) maybeIntro(()=>{}); }
+function goPlay(){ state='play'; for(const id of ['dres','rem','lb']) $(id).classList.remove('show'); for(const s of [el.dead,el.win,el.title]) s.classList.remove('show'); Audio.start(); lastInput=clock; }
 function continueRun(){ const s=loadSave(); if(!s){ newRun(); return; } applySave(s); buildSafe(depth,false); goPlay(); host('safeEnter',true); toast('WELCOME BACK · FLOOR '+depth+' AHEAD',2); }
 // GD-5 character select: shown before real new runs and NG+ (not in TEST unless ?charsel). Continue keeps the saved hero.
 let charSel=null, selPending=null;
 const SEL_ON=()=>!TEST||Q.has('charsel');
 function openSelect(mode,opt){ if(!charSel){ charSel=createCharSelect({ onStart:(r,m)=>{ const p=loadHeroPref(); p.hero=r.hero; p.names=r.names; p.pals=r.pals; saveHeroPref(p);
       setHeroSel(r.hero,r.name,r.pal); const o=selPending||{}; selPending=null; state='title'; newRun({...o,hero:{id:r.hero,name:r.name,pal:r.pal}}); },
-    onBack:()=>{ state='title'; el.title.classList.add('show'); refreshTitle(); } }); }
-  selPending=opt||{}; state='charsel'; for(const sc of [el.title,el.dead,el.win,el.pause]) sc.classList.remove('show');
+    onBack:()=>{ state='title'; descent=false; DS=null; el.title.classList.add('show'); refreshTitle(); } }); }
+  selPending=opt||{}; state='charsel'; for(const sc of [el.title,el.dead,el.win,el.pause,$('rem'),$('dres')]) sc.classList.remove('show');
   const p=loadHeroPref(); if(opt&&opt.ng&&heroSel) p.hero=heroSel.id; charSel.show(mode,{hero:p.hero,names:p.names,pals:p.pals}); }
 function maybeSelect(mode,opt){ if(SEL_ON()) openSelect(mode,opt); else newRun(opt); }
 let lvlSel=0;
@@ -769,39 +779,39 @@ const SNAP_NUM=['hp','en','lvl','xp','pts','str','dex','con','potions','gold','b
 const SNAP_DEEP=['mats','weapon','armor','trinket','bag','stash','upg','buffs','trophies'];
 const jclone=o=>o===undefined?undefined:JSON.parse(JSON.stringify(o));
 // hero state as they ENTER a floor (HP, gear, gold, XP, potions, bombs, mats...), so Restart can't be used to farm or dodge costs
-function takeFloorSnap(n){ const s={n,H:{},stats:{...stats},got:[...got]}; for(const k of SNAP_NUM) s.H[k]=H[k]; for(const k of SNAP_DEEP) s.H[k]=jclone(H[k]); floorSnap=s; }
-function restoreFloorSnap(s){ for(const k of SNAP_NUM) H[k]=s.H[k]; for(const k of SNAP_DEEP) H[k]=jclone(s.H[k]); H.trophies=H.trophies||{};
+function takeFloorSnap(n){ const s={n,H:{},stats:{...stats},got:[...got],dl:(descent&&DS)?jclone(DS.log):null}; for(const k of SNAP_NUM) s.H[k]=H[k]; for(const k of SNAP_DEEP) s.H[k]=jclone(H[k]); floorSnap=s; }
+function restoreFloorSnap(s){ if(descent&&DS&&s.dl) DS.log=jclone(s.dl); for(const k of SNAP_NUM) H[k]=s.H[k]; for(const k of SNAP_DEEP) H[k]=jclone(s.H[k]); H.trophies=H.trophies||{};
   for(const k in stats) if(!(k in s.stats)) stats[k]=0; Object.assign(stats,s.stats); got.clear(); for(const g of s.got) got.add(g);
   Object.assign(H,{heal:0,iframe:0,hurtT:0,st:'free',combo:0,atkT:0,hitDone:false,dodgeT:0,dodgeCD:0,bombCD:0,potCD:0,comboCount:0,perfect:false,vx:0,vz:0});
   applyUpgrades(); recalc(); H.hp=Math.min(H.maxHp,s.H.hp); H.en=Math.min(H.maxEn,s.H.en); }
 function clearTransient(){ fadeCb=null; fadeT=0; el.fade.style.opacity=0; pendingLevel=false; slowMo=0; empowered=false; hitstop=0; trauma=0; acc=0; touchHold.attack=false; act.attack=act.bomb=act.dodge=act.potion=0; keys.clear(); streak=0; streakShown=-1; if(el.streak) el.streak.classList.remove('show'); toastT=0; el.toast.style.opacity=0; el.toast.textContent=''; }
-function pauseGate(){ const rs=$('pa-rst'), small=rs.querySelector('small'); rs.style.display=inSafe?'none':''; const dis=!inSafe&&hardcore; rs.classList.toggle('dis',dis); rs.setAttribute('aria-disabled',dis?'true':'false'); small.textContent=dis?'DISABLED IN HARDCORE':''; small.style.display=dis?'block':'none'; }
-function pauseItems(){ return pConf?['pc-yes','pc-no']:['pa-res','pa-rst','pa-quit'].filter(id=>$(id).style.display!=='none'); }
+function pauseGate(){ const ab=$('pa-aband'); if(ab) ab.style.display=descent?'':'none'; const rs=$('pa-rst'), small=rs.querySelector('small'); rs.style.display=(inSafe||descent)?'none':''; const dis=!inSafe&&hardcore; rs.classList.toggle('dis',dis); rs.setAttribute('aria-disabled',dis?'true':'false'); small.textContent=dis?'DISABLED IN HARDCORE':''; small.style.display=dis?'block':'none'; }
+function pauseItems(){ return pConf?['pc-yes','pc-no']:['pa-res','pa-rst','pa-aband','pa-quit'].filter(id=>$(id).style.display!=='none'); }
 function pauseRender(){ pauseGate(); const it=pauseItems(); pSel=Math.max(0,Math.min(it.length-1,pSel)); $('p-acts').classList.toggle('off',!!pConf); $('p-conf').classList.toggle('on',!!pConf);
-  if(pConf) $('pc-msg').innerHTML=pConf==='restart'?'RESTART THIS FLOOR?<small>You start it again exactly as you first entered.</small>':'QUIT TO TITLE?<small>'+(inSafe?'Progress is saved.':'Progress is saved at the start of this floor.')+'</small>';
-  for(const id of ['pa-res','pa-rst','pa-quit','pc-yes','pc-no']) $(id).classList.toggle('psel',id===it[pSel]); }
+  if(pConf) $('pc-msg').innerHTML=pConf==='aband'?'ABANDON THIS DESCENT?<small>The run ends here and your score so far is submitted.</small>':pConf==='restart'?'RESTART THIS FLOOR?<small>You start it again exactly as you first entered.</small>':'QUIT TO TITLE?<small>'+(inSafe?'Progress is saved.':'Progress is saved at the start of this floor.')+'</small>';
+  for(const id of ['pa-res','pa-rst','pa-aband','pa-quit','pc-yes','pc-no']) $(id).classList.toggle('psel',id===it[pSel]); }
 function pauseOpen(){ state='pause'; pConf=null; pSel=0; pauseRender(); el.pause.classList.add('show'); try{ if(document.activeElement&&document.activeElement.blur) document.activeElement.blur(); }catch(e){} }
 function resumeGame(){ pConf=null; state='play'; el.pause.classList.remove('show'); toggleBestiary(false); }
-function pauseAsk(kind){ if(kind==='restart'){ if(inSafe) return; if(hardcore){ Audio.play('ui'); toast('RESTART IS DISABLED IN HARDCORE — ONE LIFE',2.2); return; } } pConf=kind; pSel=1; pauseRender(); }  // default focus on NO
+function pauseAsk(kind){ if(kind==='restart'&&descent) return; if(kind==='restart'){ if(inSafe) return; if(hardcore){ Audio.play('ui'); toast('RESTART IS DISABLED IN HARDCORE — ONE LIFE',2.2); return; } } pConf=kind; pSel=1; pauseRender(); }  // default focus on NO
 function pauseKey(c){ if($('best').classList.contains('show')) return false;
   const it=pauseItems();
-  if(c==='PRestart'){ pauseAsk('restart'); return true; } if(c==='PQuit'){ pauseAsk('quit'); return true; }
+  if(c==='PRestart'){ pauseAsk('restart'); return true; } if(c==='PQuit'){ pauseAsk('quit'); return true; } if(c==='PAband'){ pauseAsk('aband'); return true; }
   if(c==='PYes'){ pauseDo(); return true; }
   if(c==='PNo'){ pConf=null; pSel=0; pauseRender(); return true; }
-  if(pConf&&(c==='Escape'||c==='Pad1'||c==='Pad9')){ const k=pConf; pConf=null; pSel=k==='restart'?1:2; pauseRender(); return true; }
+  if(pConf&&(c==='Escape'||c==='Pad1'||c==='Pad9')){ const k=pConf; pConf=null; pSel=k==='quit'?2:1; pauseRender(); return true; }
   if(c==='ArrowLeft'||c==='ArrowUp'||c==='KeyA'||c==='KeyW'||c==='Pad14'||c==='Pad12'){ pSel=(pSel+it.length-1)%it.length; pauseRender(); Audio.play('ui'); return true; }
   if(c==='ArrowRight'||c==='ArrowDown'||c==='KeyD'||c==='KeyS'||c==='Pad15'||c==='Pad13'){ pSel=(pSel+1)%it.length; pauseRender(); Audio.play('ui'); return true; }
-  if(c==='Enter'||c==='Space'||c==='Pad0'){ const id=it[pSel]; Audio.play('ui'); if(id==='pa-res') resumeGame(); else if(id==='pa-rst') pauseAsk('restart'); else if(id==='pa-quit') pauseAsk('quit'); else if(id==='pc-yes') pauseDo(); else if(id==='pc-no'){ pConf=null; pSel=0; pauseRender(); } return true; }
+  if(c==='Enter'||c==='Space'||c==='Pad0'){ const id=it[pSel]; Audio.play('ui'); if(id==='pa-res') resumeGame(); else if(id==='pa-rst') pauseAsk('restart'); else if(id==='pa-quit') pauseAsk('quit'); else if(id==='pa-aband') pauseAsk('aband'); else if(id==='pc-yes') pauseDo(); else if(id==='pc-no'){ pConf=null; pSel=0; pauseRender(); } return true; }
   return false; }
-function pauseDo(){ const k=pConf; pConf=null; if(k==='restart') restartFloor(); else if(k==='quit') quitToTitle(); }
+function pauseDo(){ const k=pConf; pConf=null; if(k==='restart') restartFloor(); else if(k==='quit') quitToTitle(); else if(k==='aband') abandonRun(); }
 for(const b of document.querySelectorAll('#pause .pa')){ b.addEventListener('pointermove',()=>{ if(state!=='pause') return; const i=pauseItems().indexOf(b.id); if(i>=0&&i!==pSel){ pSel=i; pauseRender(); } }); b.addEventListener('click',()=>b.blur()); }
-function restartFloor(){ if(!floorSnap||inSafe||hardcore){ resumeGame(); return; } const n=floorSnap.n, snap=floorSnap;
+function restartFloor(){ if(!floorSnap||inSafe||hardcore||descent){ resumeGame(); return; } const n=floorSnap.n, snap=floorSnap;
   el.pause.classList.remove('show'); toggleBestiary(false); clearTransient(); restoreFloorSnap(snap); state='play';
   buildLevel(n); nearStairsSaid=false; lastInput=clock; el.fade.style.opacity=1; fadeT=0.0001; Audio.play('stairs'); toast('FLOOR '+n+' RESTARTED',2); }
 function quitToTitle(){ clearTransient(); el.pause.classList.remove('show'); toggleBestiary(false); pConf=null;
   // save the way the game already does: safe house = as is; mid-floor = the state the floor was entered with (so Continue resumes in the safe house before this floor)
-  if(!inSafe&&floorSnap) restoreFloorSnap(floorSnap); saveGame();
-  Audio.setMode('none'); state='title'; hardcore=false; ngLvl=0; H.upg={}; H.turrets=0; H.buffs={}; H.buffsActive={}; H.heal=0; H.st='free';
+  if(!inSafe&&floorSnap) restoreFloorSnap(floorSnap); saveGame(); toTitleScreen(); }
+function toTitleScreen(){ Audio.setMode('none'); state='title'; descent=false; DS=null; for(const id of ['dres','rem','lb']) $(id).classList.remove('show'); hardcore=false; ngLvl=0; H.upg={}; H.turrets=0; H.buffs={}; H.buffsActive={}; H.heal=0; H.st='free';
   buildSafe(1,false); for(const s of [el.dead,el.win,el.lvl,el.inv]) if(s) s.classList.remove('show'); el.title.classList.add('show'); refreshTitle(); updateHeroLabels(); cam.tx=H.x; cam.tz=H.z; window.__sceneTris=undefined; lastInput=clock; newConfirmT=-99; }
 function handleEdges(){ for(const c of edge){
   // a gamepad press that skipped a cutscene must not also act on the screen that follows (e.g. retry on the win screen)
@@ -813,7 +823,8 @@ function handleEdges(){ for(const c of edge){
   if(state==='custom') continue;
   if(c==='KeyM'){ toast(Audio.toggleMute()?'SOUND OFF':'SOUND ON',1.2); continue; }
   if(c==='Backquote'||c==='F1'){ el.dbg.classList.toggle('show'); continue; }
-  if(state==='title'){ if(c==='Enter'||c==='Space'||c==='Mouse0'||c==='Pad0'||c==='Pad9'){ if(loadSave()) continueRun(); else maybeSelect('new',{}); } else if(c==='Continue') continueRun(); else if(c==='Mode'||c==='KeyH'){ pendingHC=!pendingHC; refreshTitle(); } else if(c==='NGPlus'||c==='KeyG'){ const m=META; if(m.ng>0) maybeSelect('ng',{ng:m.ng}); } else if(c==='NewRun'||c==='KeyN'||c==='Pad2'){ if(loadSave()&&clock-newConfirmT>3){ newConfirmT=clock; refreshTitle(); } else maybeSelect('new',{}); } continue; }
+  if(state==='rem'){ remKey(c); continue; } if(state==='lb'){ lbKey(c); continue; } if(state==='dead'&&descent){ dresKey(c); continue; }
+  if(state==='title'){ if(c==='Remainder'){ openRem(); continue; } if(c==='Enter'||c==='Space'||c==='Mouse0'||c==='Pad0'||c==='Pad9'){ if(loadSave()) continueRun(); else maybeSelect('new',{}); } else if(c==='Continue') continueRun(); else if(c==='Mode'||c==='KeyH'){ pendingHC=!pendingHC; refreshTitle(); } else if(c==='NGPlus'||c==='KeyG'){ const m=META; if(m.ng>0) maybeSelect('ng',{ng:m.ng}); } else if(c==='NewRun'||c==='KeyN'||c==='Pad2'){ if(loadSave()&&clock-newConfirmT>3){ newConfirmT=clock; refreshTitle(); } else maybeSelect('new',{}); } continue; }
   if(state==='dead'||state==='won'){ if(c==='Retry'||((c==='Enter'||c==='Pad0'||c==='Pad9'||c==='KeyR')&&loadSave())) continueRun(); else if(c==='NewRun'||c==='KeyN'||c==='Pad2'||c==='Enter'||c==='Pad0'||c==='Pad9'||c==='KeyR') maybeSelect('new',{}); continue; }
   if(state==='station'){ stationKey(c); continue; }
   if(state==='pause'){ if(c==='Bestiary'||c==='KeyB'||c==='Pad3'){ toggleBestiary(); continue; } if((c==='Escape'||c==='Pad1')&&$('best').classList.contains('show')){ toggleBestiary(false); continue; } if(pauseKey(c)) continue; if(c==='Escape'||c==='Pad9'||c==='Pad1'||(c==='Enter'&&$('best').classList.contains('show'))) resumeGame(); continue; }
@@ -935,16 +946,16 @@ function render(dt,a){ const t0=performance.now();
 const CUT_OK=(!TEST||Q.has('cutscenes')) && !Q.has('nocut');
 let csPadTimer=0, csPadPrev={}; let stairScenePending=false; let csPrev=null, stairSceneShown=false, bossSceneShown={}, bossScenePending=false;
 function csVolume(){ return Audio.muted?0:Audio.musicVol; }
-function playCut(name,after,fromTitle){ if(!CUT_OK||!Cutscene.enabled){ after&&after(); return; }
+function playCut(name,after,fromTitle,extra){ if(!CUT_OK||!Cutscene.enabled){ after&&after(); return; }
   csPrev=state; state='cutscene'; Audio.setMode('none'); keys.clear(); edge.length=0;
   // gamepad skip (A / B / Start): polled on a timer so it works even if rendering is slow
   try{ const pads=navigator.getGamepads?navigator.getGamepads():[]; for(const q of pads) if(q&&q.connected) for(const i of [0,1,9]) csPadPrev[i]=!!(q.buttons[i]&&q.buttons[i].pressed); }catch(e){}
   clearInterval(csPadTimer); csPadTimer=setInterval(()=>{ if(state!=='cutscene'){ clearInterval(csPadTimer); return; } try{ const pads=navigator.getGamepads?navigator.getGamepads():[]; for(const q of pads) if(q&&q.connected) for(const i of [0,1,9]){ const d=!!(q.buttons[i]&&q.buttons[i].pressed); if(d&&!csPadPrev[i]){ csPadPrev[i]=true; Cutscene.skip(); } else if(!d) csPadPrev[i]=false; } }catch(e){} },60);
-  const ok=Cutscene.play(name,()=>{ const back=csPrev; csPrev=null; if(fromTitle){ state='title'; } else if(state==='cutscene'){ state=back==='cutscene'?'play':back; } after&&after(); edge.length=0; },{volume:csVolume(),muted:Audio.muted});
+  const ok=Cutscene.play(name,()=>{ const back=csPrev; csPrev=null; if(fromTitle){ state='title'; } else if(state==='cutscene'){ state=back==='cutscene'?'play':back; } after&&after(); edge.length=0; },{volume:csVolume(),muted:Audio.muted,...(extra||{})});
   if(!ok){ state=csPrev; csPrev=null; after&&after(); } }
 function maybeIntro(after){ let seen=false; try{ seen=localStorage.getItem('remnant.intro.seen')==='1'; }catch(e){}
   if(seen){ after(); return; } try{ localStorage.setItem('remnant.intro.seen','1'); }catch(e){} playCut('intro',after); }
-function audioMode(){ if(state==='cutscene'||state==='title'||state==='pause'||state==='dead'||state==='won'||state==='custom') return 'none'; if(inSafe) return 'safe'; if(boss&&boss.active&&!stairsOpen) return 'boss'; return floorN>=10?'floor10':floorN===9?'floor9':floorN>=8?'floor8':floorN===7?'floor7':floorN===6?'floor6':floorN>=5?'floor5':floorN===4?'floor4':floorN===3?'floor3':floorN>=2?'floor2':'floor1'; }
+function audioMode(){ if(state==='cutscene'||state==='title'||state==='pause'||state==='dead'||state==='won'||state==='custom') return 'none'; if(inSafe) return 'safe'; if(boss&&boss.active&&!stairsOpen) return 'boss'; return bioN>=10?'floor10':bioN===9?'floor9':bioN>=8?'floor8':bioN===7?'floor7':bioN===6?'floor6':bioN>=5?'floor5':bioN===4?'floor4':bioN===3?'floor3':bioN>=2?'floor2':'floor1'; }
 // Music / SFX sliders (title + pause). Saved to localStorage by Audio.
 for(const inp of document.querySelectorAll('.snd input')){ const m=inp.dataset.vol==='music'; inp.value=Math.round((m?Audio.musicVol:Audio.sfxVol)*100);
   inp.addEventListener('input',()=>{ if(m) Audio.setMusicVol(inp.value/100); else Audio.setSfxVol(inp.value/100); });
@@ -988,7 +999,7 @@ function affSum(k){ let s=0; for(const it of [H.weapon,H.armor,H.trinket]) if(it
 let wpnRerolls=0;
 // Run modes: Hardcore (one life, save wiped on death, +25% gold/xp) and New Game+ (carry gear/level, tougher dungeon)
 const META_KEY='remnant.meta.v1';
-function loadMeta(){ try{ const m=JSON.parse(localStorage.getItem(META_KEY)||'null')||{}; return {ng:Math.max(0,Math.min(9,m.ng|0)),carry:m.carry&&typeof m.carry==='object'?m.carry:null,hcWins:m.hcWins|0,wins:m.wins|0,best:m.best||{}}; }catch(e){ return {ng:0,carry:null,hcWins:0,wins:0,best:{}}; } }
+function loadMeta(){ try{ const m=JSON.parse(localStorage.getItem(META_KEY)||'null')||{}; return {ng:Math.max(0,Math.min(9,m.ng|0)),carry:m.carry&&typeof m.carry==='object'?m.carry:null,hcWins:m.hcWins|0,wins:m.wins|0,best:m.best||{},dsc:m.dsc?1:0,dseen:m.dseen?1:0,druns:m.druns|0,dbest:(m.dbest&&typeof m.dbest==='object')?{score:m.dbest.score|0,depth:m.dbest.depth|0,t:+m.dbest.t||0}:null}; }catch(e){ return {ng:0,carry:null,hcWins:0,wins:0,best:{},dsc:0,dseen:0,druns:0,dbest:null}; } }
 function saveMeta(m){ try{ localStorage.setItem(META_KEY,JSON.stringify(m)); }catch(e){} }
 let hardcore=false, ngLvl=0, pendingHC=false;
 // GD-5 hero identity: which hero, the player's name, palette. Saved with the run (old saves -> male Flintlock).
@@ -1023,7 +1034,7 @@ function malePalColor(c,src,pal){ const h={}; c.getHSL(h);
 function maleLook(){ if(!heroMPal){ heroMPal=new Map(); for(const [o,hex] of heroSrc){ const mt=o.material; if(mt&&mt.color&&!heroMPal.has(mt)) heroMPal.set(mt,{src:hex,cel:mt.color.clone()}); } }
   for(const [mt,b] of heroMPal){ mt.color.copy(b.cel); if(heroSel.pal>0) malePalColor(mt.color,b.src,heroSel.pal); } }
 function setHeroSel(id,name,pal){ heroSel={id:id==='f'?'f':'m',name:cleanName(name,id),pal:Math.max(0,Math.min(2,pal|0))}; applyHeroLook(); }
-function updateHeroLabels(){ const nm=heroSel.name.toUpperCase(); for(const id of ['p-hero','d-hero','w-hero']){ const e=document.getElementById(id); if(e) e.textContent=nm+(heroSel.id==='f'?' · THE LANTERN VIGIL':' · THE SCRAPPER'); } const t=document.getElementById('t-hero'); if(t){ const sv=loadSave(); t.textContent=sv&&sv.hero?'SAVED HERO: '+cleanName(sv.hero.name,sv.hero.id).toUpperCase():''; } }
+function updateHeroLabels(){ const nm=heroSel.name.toUpperCase(); for(const id of ['p-hero','d-hero','w-hero','dr-hero']){ const e=document.getElementById(id); if(e) e.textContent=nm+(heroSel.id==='f'?' · THE LANTERN VIGIL':' · THE SCRAPPER'); } const t=document.getElementById('t-hero'); if(t){ const sv=loadSave(); t.textContent=sv&&sv.hero?'SAVED HERO: '+cleanName(sv.hero.name,sv.hero.id).toUpperCase():''; } }
 
 // Bestiary: lifetime kill log kept across runs (meta). Studied (25) / Mastered (100) minions add damage vs that kind; each boss logged adds +3% max HP; a full log adds +10% gold/XP.
 const META=loadMeta();
@@ -1042,7 +1053,7 @@ function logKill(k,name){ META.best[k]=Math.min(1e6,bestN(k)+1); if(name) (META.
 function flushMeta(){ if(metaDirty){ metaDirty=false; saveMeta(META); } }
 function renderBestiary(){ const box=$('best-list'); if(!box) return; const rows=BEAST.map(b=>{ const n=bestN(b.k), known=n>0, nm=known?(b.n||(META.names&&META.names[b.k])||b.k.slice(2)):'???'; const tier=b.boss?(known?'LOGGED · +3% max HP':'unseen boss'):(n>=100?'MASTERED · +10% dmg':n>=25?'STUDIED · +5% dmg · '+n+'/100':known?n+'/25 to study':'not yet met'); return '<div class="brow'+(known?'':' unk')+(b.boss?' boss':'')+'"><b>'+nm+'</b><span>'+(b.boss?'':'×'+n+' · ')+tier+'</span>'+(known&&b.d?'<i>'+b.d+'</i>':'')+'</div>'; }); const done=BEAST.filter(b=>bestN(b.k)>0).length; $('best-sum').textContent=done+' / '+BEAST.length+' ENTRIES · BOSSES '+bossesLogged()+'/'+BEAST.filter(b=>b.boss).length+' (+'+bossesLogged()*3+'% max HP)'+(bestComplete()?' · COMPLETE: +10% GOLD & XP':' · complete it for +10% gold & XP'); box.innerHTML=rows.join(''); }
 function toggleBestiary(on){ const p=$('best'); if(!p) return; const v=on===undefined?!p.classList.contains('show'):on; p.classList.toggle('show',v); if(v) renderBestiary(); }
-function frow(d){ const r={...floorRow(d)}; const g=1+(hardcore?0.25:0)+ngLvl*0.25+(bestComplete()?0.10:0); if(ngLvl){ r.hp*=1+0.5*ngLvl; r.dmg*=1+0.3*ngLvl; r.boss*=1+0.5*ngLvl; } r.gold*=g; r.xp*=g; return r; }
+function frow(d){ const r={...(descent?D.descentRow(d,floorRow):floorRow(d))}; const g=1+(hardcore?0.25:0)+ngLvl*0.25+(bestComplete()?0.10:0); if(ngLvl){ r.hp*=1+0.5*ngLvl; r.dmg*=1+0.3*ngLvl; r.boss*=1+0.5*ngLvl; } if(descent&&d>15) r.hp*=D.rosterMul(d); r.gold*=g; r.xp*=g; return r; }
 function modeTag(){ return (hardcore?' · ☠ HARDCORE':'')+(ngLvl?' · NG+'+ngLvl:''); }
 // Boss trophies: every boss drops one; Ossian Fell forges each into a unique Relic with signature affixes.
 const TROPHY={
@@ -1066,7 +1077,7 @@ function temperWeapon(w,nx){ w.val=Math.round(w.val*RMUL[nx]/RMUL[w.rarity]); w.
 function makeGear(kind,rar){ const base=kind==='weapon'?(10+depth*4):kind==='armor'?(6+depth*4):4; return {kind,rarity:rar,name:itemName(kind,rar,Math.random),val:Math.round(base*RMUL[rar]*(0.9+Math.random()*0.25)),lvl:1,aff:rollAffixes(rar)}; }
 function applyUpgrades(){ const U=H.upg; H.potMax=[3,5,7][U.pouch||0]; H.bombMax=[3,5,7][U.bombs||0]; H.potions=Math.min(H.potions,H.potMax); lamp.distance=LAMP0.d*(1+0.25*(U.lantern||0)); lamp.intensity=LAMP0.i*(1+0.18*(U.lantern||0)); }
 // ---- safe house scene ----
-function buildSafe(d,doSave){ floorSnap=null; if(scene) disposeScene(scene); inSafe=true; depth=d; floorN=d; FR=frow(d); L=safeLayout(); scene=new THREE.Scene(); scene.background=new THREE.Color(0x050405); scene.fog=new THREE.Fog(0x0a0807,18,46);
+function buildSafe(d,doSave){ floorSnap=null; if(scene) disposeScene(scene); inSafe=true; depth=d; floorN=d; bioN=descent?D.bio(d):d; FR=frow(d); L=safeLayout(); scene=new THREE.Scene(); scene.background=new THREE.Color(0x050405); scene.fog=new THREE.Fog(0x0a0807,18,46);
   W=buildSafehouse(scene,L); hazards=[]; enemies=[]; smokes=[]; bolts=[]; loot=[]; projs=[]; bombs=[]; rings=[]; crates=[]; fxList=[]; matDrops=[]; props=[]; caches=[]; turretsOn=[]; zaps=[]; boss=null; stairsOpen=true; nearStation=null;
   scene.add(new THREE.HemisphereLight(0x6a5a52,0x1a100c,0.9));
   moon=new THREE.DirectionalLight(0xd8c8b8,0.45); moon.castShadow=true; moon.shadow.mapSize.set(TOUCH?512:1024,TOUCH?512:1024); const sc=moon.shadow.camera; sc.left=-13; sc.right=13; sc.top=13; sc.bottom=-13; sc.near=1; sc.far=60; moon.shadow.bias=-0.00025; moon.shadow.normalBias=0.045; moon.shadow.radius=3; moon.shadow.mapSize.set(TOUCH?1024:2048,TOUCH?1024:2048); scene.add(moon,moon.target);
@@ -1075,7 +1086,7 @@ function buildSafe(d,doSave){ floorSnap=null; if(scene) disposeScene(scene); inS
   scene.add(heroRoot,pet.group,drone.group);
   H.x=H.px=L.start.cx; H.z=H.pz=L.start.cz; H.vx=H.vz=0; H.rot=H.prot=PI*0.75; H.st='free'; P.x=P.px=H.x-1; P.z=P.pz=H.z+1; P.vx=P.vz=0; trail.length=0;
   H.buffsActive={}; shopStock=null; shopRerolls=0; wpnRerolls=0; floorTimer=0; flowT=0; computeFlow(); applyUpgrades(); applySafeUpgrades(W,H.upg,H.turrets);
-  setT(el.floorN,'fn','SAFE HOUSE'); setT(el.floorSub,'fs','Rest · trade · build — the stairwell leads to Floor '+d);
+  setT(el.floorN,'fn','SAFE HOUSE'); setT(el.floorSub,'fs','Rest · trade · build — the stairwell leads to '+(descent?'Depth ':'Floor ')+d);
   if(doSave&&saveGame()) toast('PROGRESS SAVED',1.8); window.__sceneTris=undefined; }
 // ---- materials ----
 const MAT_GEO={scrap:new THREE.DodecahedronGeometry(0.13,0),bone:new THREE.CylinderGeometry(0.035,0.035,0.34,5),cloth:new THREE.BoxGeometry(0.26,0.05,0.2),gear:new THREE.TorusGeometry(0.1,0.04,4,8),core:new THREE.IcosahedronGeometry(0.12,0)}; for(const k in MAT_GEO) MAT_GEO[k].userData.keep=true;
@@ -1194,18 +1205,128 @@ function stationKey(c){ if(c==='Escape'||c==='Pad1'||c==='KeyE'||c==='Interact'|
 $('station').addEventListener('click',e=>{ const t=e.target.closest&&e.target.closest('[data-tab],[data-act],[data-act2],.srow'); if(!t||state!=='station') return; if(t.dataset.tab!==undefined){ stTab=+t.dataset.tab; stSel=0; renderStation(); Audio.play('ui'); return; }
   if(t.dataset.act!==undefined){ stSel=+t.dataset.act; stationAct(stSel); return; } if(t.dataset.act2!==undefined){ stSel=+t.dataset.act2; stationAct(stSel,true); return; } if(t.dataset.i!==undefined){ stSel=+t.dataset.i; renderStation(); } });
 // ---- save / load ----
-function saveGame(){ flushMeta(); try{ const s={v:1,depth,runSeed,t:Date.now(),hero:{id:heroSel.id,name:heroSel.name,pal:heroSel.pal},mode:{hc:hardcore,ng:ngLvl},H:{maxHp:H.maxHp,lvl:H.lvl,xp:H.xp,pts:H.pts,str:H.str,dex:H.dex,con:H.con,potions:H.potions,bombs:H.bombs,gold:H.gold,mats:{...H.mats},weapon:cleanItem(H.weapon),armor:cleanItem(H.armor),trinket:cleanItem(H.trinket),bag:H.bag.map(cleanItem),stash:H.stash.map(cleanItem),upg:{...H.upg},turrets:H.turrets,buffs:{...H.buffs},trophies:{...(H.trophies||{})}},stats:{...stats},got:[...got]};
-  localStorage.setItem(SAVE_KEY,JSON.stringify(s)); return true; }catch(e){ return false; } }
-function loadSave(){ try{ const s=JSON.parse(localStorage.getItem(SAVE_KEY)||'null'); if(!s||s.v!==1||!s.H||!(s.depth>=1)) return null; return s; }catch(e){ return null; } }
+function saveGame(){ flushMeta(); try{ const s={v:1,depth,runSeed,t:Date.now(),hero:{id:heroSel.id,name:heroSel.name,pal:heroSel.pal},mode:{hc:hardcore,ng:ngLvl,dsc:descent},H:{maxHp:H.maxHp,lvl:H.lvl,xp:H.xp,pts:H.pts,str:H.str,dex:H.dex,con:H.con,potions:H.potions,bombs:H.bombs,gold:H.gold,mats:{...H.mats},weapon:cleanItem(H.weapon),armor:cleanItem(H.armor),trinket:cleanItem(H.trinket),bag:H.bag.map(cleanItem),stash:H.stash.map(cleanItem),upg:{...H.upg},turrets:H.turrets,buffs:{...H.buffs},trophies:{...(H.trophies||{})}},stats:{...stats},got:[...got],ds:(descent&&DS)?{tk:DS.tk,dev:DS.dev,t0:DS.t0,log:DS.log,taint:!!DS.taint}:undefined};
+  localStorage.setItem(descent?DSAVE_KEY:SAVE_KEY,JSON.stringify(s)); return true; }catch(e){ return false; } }
+function loadSave(key){ try{ const s=JSON.parse(localStorage.getItem(key||SAVE_KEY)||'null'); if(!s||s.v!==1||!s.H||!(s.depth>=1)) return null; return s; }catch(e){ return null; } }
 function applySave(s){ const h=s.H, num=(v,d)=>isFinite(v)?+v:d, item=it=>it&&it.kind&&it.name?{kind:it.kind,rarity:RMUL[it.rarity]?it.rarity:'common',name:String(it.name),val:num(it.val,1),lvl:clamp(num(it.lvl,1)|0,1,10),aff:Array.isArray(it.aff)?it.aff.filter(a=>a&&AFFIX[a.k]&&isFinite(a.v)).slice(0,4).map(a=>({k:a.k,v:+a.v})):[],...(it.unique?{unique:String(it.unique)}:{})}:null;
   { const h0=s.hero&&typeof s.hero==='object'?s.hero:null; setHeroSel(h0&&h0.id==='f'?'f':'m',h0?h0.name:'',h0?h0.pal:0); }
-  depth=Math.max(1,s.depth|0); runSeed=num(s.runSeed,1); hardcore=!!(s.mode&&s.mode.hc); ngLvl=s.mode?Math.max(0,Math.min(9,s.mode.ng|0)):0;
+  depth=Math.max(1,s.depth|0); runSeed=num(s.runSeed,1); hardcore=!!(s.mode&&s.mode.hc); ngLvl=s.mode?Math.max(0,Math.min(9,s.mode.ng|0)):0; descent=!!(s.mode&&s.mode.dsc); DS=descent?dsFromSave(s.ds):null; if(descent){ hardcore=false; ngLvl=0; }
   Object.assign(H,{lvl:num(h.lvl,1),xp:num(h.xp,0),pts:num(h.pts,0),str:num(h.str,0),dex:num(h.dex,0),con:num(h.con,0),potions:num(h.potions,3),bombs:num(h.bombs,3),gold:num(h.gold,0),mats:{scrap:0,bone:0,cloth:0,gear:0,core:0},weapon:item(h.weapon)||{name:'Trusty Saw-Pipe',kind:'weapon',rarity:'common',val:12,lvl:1},armor:item(h.armor),trinket:item(h.trinket),bag:(h.bag||[]).map(item).filter(Boolean).slice(0,BAG_MAX),stash:(h.stash||[]).map(item).filter(Boolean).slice(0,24),upg:{},turrets:clamp(num(h.turrets,0),0,3),buffs:{},buffsActive:{},heal:0,iframe:0,hurtT:0,st:'free'});
   for(const m of MAT_IDS) H.mats[m]=Math.max(0,num(h.mats&&h.mats[m],0)|0); for(const k of BUILD_IDS.concat(['turretBuilt'])) if(h.upg&&isFinite(h.upg[k])) H.upg[k]=h.upg[k]|0; for(const k in BUFFS) if(h.buffs&&h.buffs[k]) H.buffs[k]=true; H.trophies={}; for(const k in TROPHY) if(h.trophies&&h.trophies[k]>0) H.trophies[k]=Math.min(99,h.trophies[k]|0);
   Object.assign(stats,s.stats||{}); got.clear(); for(const g of (s.got||[])) got.add(g); applyUpgrades(); recalc(); H.hp=H.maxHp; H.en=H.maxEn; }
 let newConfirmT=-99;
-function refreshTitle(){ const s=loadSave(); const c=$('t-cont'), n=$('t-new'), i=$('t-save'); if(!c) return; c.style.display=s?'':'none'; i.textContent=s?'SAVED · FLOOR '+s.depth+' AHEAD · LV '+s.H.lvl+' · '+s.H.gold+' GOLD':''; n.textContent=s&&clock-newConfirmT<3?'ERASE SAVE? PRESS AGAIN':(s?'NEW RUN':'ENTER THE DUNGEON'); const r=$('d-retry'); if(r) r.style.display=s?'':'none'; const md=$('t-mode'), ng=$('t-ng'), m=META; if(md){ md.textContent=pendingHC?'☠ HARDCORE: ON':'HARDCORE: OFF'; md.classList.toggle('hc',pendingHC); } if(ng){ ng.style.display=m.ng>0?'':'none'; ng.textContent='NEW GAME+'+m.ng; } }
+function refreshTitle(){ const s=loadSave(); const c=$('t-cont'), n=$('t-new'), i=$('t-save'); if(!c) return; c.style.display=s?'':'none'; i.textContent=s?'SAVED · FLOOR '+s.depth+' AHEAD · LV '+s.H.lvl+' · '+s.H.gold+' GOLD':''; n.textContent=s&&clock-newConfirmT<3?'ERASE SAVE? PRESS AGAIN':(s?'NEW RUN':'ENTER THE DUNGEON'); const r=$('d-retry'); if(r) r.style.display=s?'':'none'; const md=$('t-mode'), ng=$('t-ng'), m=META; if(md){ md.textContent=pendingHC?'☠ HARDCORE: ON':'HARDCORE: OFF'; md.classList.toggle('hc',pendingHC); } if(ng){ ng.style.display=m.ng>0?'':'none'; ng.textContent='NEW GAME+'+m.ng; } remTitle(); }
 setInterval(()=>{ if(state==='title'||state==='dead') refreshTitle(); },500);
+// ================= GD-7 · THE REMAINDER (Endless Descent) =================
+// Rules live in descent.js (shared with the server). Network + offline queue live in board.js. Nothing here may throw into the game loop.
+const DSAVE_KEY='remnant.descent.v1';
+BD.config(TEST?{test:Q.has('boardtest'),url:Q.has('boardtest')?(Q.get('board')||undefined):'off'}:{test:false,url:undefined});
+const fmtN=(n)=>Math.round(n||0).toLocaleString('en-US');
+const fmtT=(sec)=>{ sec=Math.max(0,Math.round(sec)); const h=sec/3600|0, mi=(sec%3600)/60|0, s=sec%60; return (h?h+':'+String(mi).padStart(2,'0'):String(mi).padStart(2,'0'))+':'+String(s).padStart(2,'0'); };
+const remUnlocked=()=>!!(META.dsc||META.wins>0);
+function dsNew(){ return {tk:null,dev:BD.devId(),t0:Date.now(),log:[],cur:null,taint:false,result:null,sent:false}; }
+function dsFromSave(o){ const d=dsNew(); if(o&&typeof o==='object'){ if(typeof o.tk==='string'&&o.tk.length<600) d.tk=o.tk; if(typeof o.dev==='string'&&/^[a-f0-9]{16,40}$/.test(o.dev)) d.dev=o.dev; d.t0=isFinite(o.t0)?+o.t0:d.t0; d.taint=!!o.taint; d.log=(Array.isArray(o.log)?o.log:[]).slice(0,600).map(x=>({d:x.d|0,c:x.c?1:0,left:x.left|0,g:x.g|0,m:x.m|0,e:x.e|0,b:x.b|0,h:x.h|0,ms:x.ms|0,lvl:x.lvl|0})); } return d; }
+function dsBegin(n){ if(!DS) return; DS.cur={d:n,c:0,left:0,g:0,m:0,e:0,b:0,h:0,ms:0,lvl:H.lvl}; }
+function dsEntry(c){ const x=DS.cur; return {d:x.d,c:c?1:0,left:c?Math.max(0,Math.floor(floorTimer)):0,g:x.g,m:x.m,e:x.e,b:x.b,h:x.h,ms:Math.round(x.ms),lvl:H.lvl}; }
+function dsClear(){ if(!DS||!DS.cur) return; DS.log.push(dsEntry(1)); DS.cur=null; }
+function dsKill(e){ if(!DS||!DS.cur) return; if(e===boss) DS.cur.b++; else if(e.elite) DS.cur.e++; else if(e.variant==='mite') return; else if(NEWMIN.has(e.variant)) DS.cur.m++; else DS.cur.g++; }
+function dsHasCur(){ return !!(DS&&DS.cur&&(DS.cur.ms>0||DS.cur.g+DS.cur.m+DS.cur.e+DS.cur.b>0)); }
+function dsScore(){ return D.scoreRun(dsHasCur()?DS.log.concat([dsEntry(0)]):DS.log); }
+function dsPatchSaveTicket(){ try{ const s=JSON.parse(localStorage.getItem(DSAVE_KEY)||'null'); if(s&&s.ds&&DS){ s.ds.tk=DS.tk; localStorage.setItem(DSAVE_KEY,JSON.stringify(s)); } }catch(e){} }
+function dsGetTicket(then){ const run=DS; BD.ticket(heroSel.id).then(r=>{ if(DS!==run) return; if(r&&r.ok&&r.tk){ run.tk=r.tk; dsPatchSaveTicket(); } if(then) then(!!run.tk); }).catch(()=>{ if(then) then(false); }); }
+function dsRunStart(){ if(!DS) return; DS.taint=false; if(TEST&&!Q.has('boardtest')) return; dsGetTicket((ok)=>{ if(!ok&&descent&&DS) toast('LEADERBOARD OFFLINE · WILL RETRY BEFORE YOU DESCEND',3.6); }); setTimeout(()=>{ if(descent&&state==='play') toast('THE REMAINDER · ONE LIFE · HOW DEEP CAN YOU GO?',3); },900); }
+function dsTicketRetry(){ if(!DS||DS.tk||DS.log.length||(TEST&&!Q.has('boardtest'))) return; dsGetTicket((ok)=>{ if(!ok&&descent&&DS&&!DS.tk) toast('LEADERBOARD OFFLINE · THIS RUN WILL BE UNRANKED',3.6); }); }
+// ---- run end ----
+function abandonRun(){ el.pause.classList.remove('show'); toggleBestiary(false); pConf=null; clearTransient(); if(!descent||!DS){ resumeGame(); return; } state='dead'; Audio.sting('death'); descentOver('abandon'); }
+function descentOver(reason){
+  const why=reason==='sealed'?'sealed':reason==='abandon'?'abandon':'death';
+  flushMeta(); try{ localStorage.removeItem(DSAVE_KEY); }catch(e){}
+  if(dsHasCur()) DS.log.push(dsEntry(0)); DS.cur=null;
+  const res=D.scoreRun(DS.log), st=D.runStats(DS.log), old=META.dbest?META.dbest.score:0, pb=DS.log.length>0&&res.total>old;
+  if(pb) META.dbest={score:res.total,depth:st.depth,t:Date.now()}; META.druns=(META.druns|0)+1; saveMeta(META);
+  const pool=HOST[why==='sealed'?'sealed':'death'];
+  DS.result={total:res.total,floors:res.floors,killPts:res.kills,speed:res.speed,...st,pb,why,timeSec:stats.time,quote:why==='abandon'?'You walked away from the stairs. They will wait.':pool[(Math.random()*pool.length)|0],rank:null};
+  el.dead.classList.remove('show'); renderResults(); $('dres').classList.add('show'); dresSel=0; dresRender(); refreshTitle();
+  dsSend();
+}
+function renderResults(){ const R=DS.result; $('dr-title').textContent=R.why==='sealed'?'TIME RAN OUT':R.why==='abandon'?'DESCENT ABANDONED':'YOU DIED'; updateHeroLabels();
+  $('dr-quote').textContent='“'+R.quote+'”'; $('dr-score').textContent=fmtN(R.total);
+  $('dr-stats').innerHTML='<div>DEPTH<b>'+R.depth+'</b></div><div>KILLS<b>'+fmtN(R.kills)+'</b></div><div>ELITES<b>'+fmtN(R.elites)+'</b></div><div>TIME<b>'+fmtT(R.timeSec)+'</b></div>';
+  $('dr-brk').innerHTML='FLOORS <b>'+fmtN(R.floors)+'</b> · KILLS <b>'+fmtN(R.killPts)+'</b> · SPEED <b>'+fmtN(R.speed)+'</b>';
+  $('dr-rank').innerHTML=R.pb?'NEW PERSONAL BEST':'SCORE'; $('dr-sub').className='mk-ok'; $('dr-sub').textContent=''; }
+function dsRankLine(r){ const R=DS.result; let s='RANK <i>#'+r.rank+'</i>'+(r.pct?' · TOP '+r.pct+'% THIS WEEK':''); if(R.pb) s+=' · NEW PERSONAL BEST'; return s; }
+async function dsSend(){
+  const R=DS.result, run=DS, sub=$('dr-sub'), rk=$('dr-rank'); const say=(t,cls)=>{ if(DS!==run) return; sub.className='mk-ok'+(cls?' '+cls:''); sub.textContent=t; };
+  if(!DS.log.length){ say('NO FLOORS PLAYED · NOTHING TO SUBMIT','warn'); return; }
+  if(DS.taint){ say('UNRANKED RUN · DEBUG TOOLS WERE USED','warn'); return; }
+  if(!DS.tk){ say('UNRANKED RUN · THE BOARD WAS OFFLINE WHEN YOU DESCENDED','warn'); return; }
+  const p={tk:DS.tk,dev:DS.dev,name:D.cleanName(heroSel.name,heroSel.id),hero:heroSel.id,log:DS.log.map(x=>({...x})),claim:R.total,taint:0,v:BD.VERSION};
+  say('SUBMITTING SCORE…','');
+  let r; try{ r=await BD.submit(p); }catch(e){ r={ok:false,err:'offline'}; }
+  if(DS!==run) return;
+  if(r.ok){ R.rank=r.rank; if(r.rank){ rk.innerHTML=dsRankLine(r); say('✓ SCORE SUBMITTED',''); } else say('✓ SCORE RECEIVED · NOT LISTED','warn'); }
+  else if(r.status&&[400,403,409,410,413].includes(r.status)){ say('SCORE COULD NOT BE SUBMITTED ('+(r.err||r.status)+')','warn'); }
+  else { BD.enqueue(p); say('BOARD OFFLINE · SCORE SAVED, IT WILL BE SENT NEXT TIME YOU ARE ONLINE','warn'); }
+}
+// ---- results screen buttons ----
+let dresSel=0;
+const dresItems=()=>['dr-again','dr-lb','dr-title-btn'];
+function dresRender(){ dresItems().forEach((id,i)=>$(id).classList.toggle('psel',i===dresSel)); }
+function dresKey(c){ const n=dresItems().length;
+  if(c==='ArrowLeft'||c==='KeyA'||c==='Pad14'||c==='ArrowUp'||c==='Pad12'){ dresSel=(dresSel+n-1)%n; dresRender(); Audio.play('ui'); return; }
+  if(c==='ArrowRight'||c==='KeyD'||c==='Pad15'||c==='ArrowDown'||c==='Pad13'){ dresSel=(dresSel+1)%n; dresRender(); Audio.play('ui'); return; }
+  if(c==='DescAgain'||c==='KeyR'){ startDescent(); return; } if(c==='RemLb'||c==='KeyL'||c==='Pad3'){ openLb('dead'); return; } if(c==='DescTitle'||c==='Escape'||c==='Pad1'){ descToTitle(); return; }
+  if(c==='Enter'||c==='Space'||c==='Pad0'||c==='Pad9'){ const id=dresItems()[dresSel]; if(id==='dr-again') startDescent(); else if(id==='dr-lb') openLb('dead'); else descToTitle(); } }
+function descToTitle(){ clearTransient(); toTitleScreen(); el.title.classList.add('show'); refreshTitle(); updateHeroLabels(); cam.tx=H.x; cam.tz=H.z; window.__sceneTris=undefined; lastInput=clock; newConfirmT=-99; flushBoardUI(); }
+function startDescent(){ $('dres').classList.remove('show'); $('rem').classList.remove('show'); $('lb').classList.remove('show'); state='title'; maybeSelect('new',{descent:true}); }
+function continueDescent(){ const s=loadSave(DSAVE_KEY); if(!s||!remUnlocked()){ startDescent(); return; } applySave(s); descent=true; if(!DS) DS=dsNew(); buildSafe(depth,false); goPlay(); toast('WELCOME BACK · DEPTH '+depth+' AHEAD',2.4); if(!DS.tk&&!DS.log.length) dsTicketRetry(); }
+// ---- title button + mode card ----
+function remTitle(){ const rm=$('t-rem'); if(!rm) return; const un=remUnlocked(); rm.classList.toggle('lock',!un); const sub=$('t-rem-sub'); sub.textContent=un?('ENDLESS DESCENT'+(META.dbest&&META.dbest.depth?' · BEST DEPTH '+META.dbest.depth:'')):'LOCKED · BEAT FLOOR 15 TO UNLOCK'; $('t-rem-new').style.display=(un&&!META.dseen)?'':'none'; }
+let remSel=0, remConfirm=false, lastFlush=null;
+const remItems=()=>['rem-cont','rem-go','rem-lb','rem-back'].filter(id=>!$(id).classList.contains('off'));
+function remRender(){ const un=remUnlocked(), sv=un?loadSave(DSAVE_KEY):null;
+  $('rem-cont').classList.toggle('off',!sv); $('rem-go').classList.toggle('off',!un); $('rem-go').textContent=sv?(remConfirm?'ERASE RUN? PRESS AGAIN':'NEW DESCENT'):'DESCEND';
+  $('rem-go').classList.toggle('mk-primary',!sv);
+  $('rem-best').textContent=META.dbest&&META.dbest.score?('YOUR BEST · DEPTH '+META.dbest.depth+' · '+fmtN(META.dbest.score)):(un?'NO DESCENT YET · BE THE FIRST TO REACH THE BOTTOM':'');
+  const q=BD.queue().length; $('rem-note').textContent=!un?'LOCKED · BEAT FLOOR 15 (SEASON COMPLETE) TO UNLOCK':sv?('SAVED DESCENT · DEPTH '+sv.depth+' · LV '+sv.H.lvl):(lastFlush?lastFlush:(q?q+' SCORE'+(q>1?'S':'')+' WAITING TO BE SENT':''));
+  const it=remItems(); remSel=Math.max(0,Math.min(it.length-1,remSel)); for(const id of ['rem-cont','rem-go','rem-lb','rem-back']) $(id).classList.toggle('psel',id===it[remSel]); }
+function openRem(){ if(state!=='title') return; state='rem'; remConfirm=false; remSel=0; if(remUnlocked()&&!META.dseen){ META.dseen=1; saveMeta(META); } $('rem').classList.add('show'); remRender(); Audio.play('ui'); }
+function closeRem(){ $('rem').classList.remove('show'); state='title'; remConfirm=false; refreshTitle(); }
+function remKey(c){ const it=remItems(), n=it.length;
+  if(c==='RemBack'||c==='Escape'||c==='Pad1'){ closeRem(); return; }
+  if(c==='ArrowLeft'||c==='ArrowUp'||c==='KeyA'||c==='KeyW'||c==='Pad14'||c==='Pad12'){ remSel=(remSel+n-1)%n; remConfirm=false; remRender(); Audio.play('ui'); return; }
+  if(c==='ArrowRight'||c==='ArrowDown'||c==='KeyD'||c==='KeyS'||c==='Pad15'||c==='Pad13'){ remSel=(remSel+1)%n; remConfirm=false; remRender(); Audio.play('ui'); return; }
+  let id=null; if(c==='RemGo') id='rem-go'; else if(c==='RemCont') id='rem-cont'; else if(c==='RemLb') id='rem-lb'; else if(c==='Enter'||c==='Space'||c==='Pad0'||c==='Pad9') id=it[remSel];
+  if(!id) return; Audio.play('ui');
+  if(id==='rem-lb'){ openLb('rem'); return; }
+  if(id==='rem-cont'){ continueDescent(); return; }
+  if(id==='rem-go'){ if(!remUnlocked()) return; if(loadSave(DSAVE_KEY)&&!remConfirm){ remConfirm=true; remRender(); return; } startDescent(); } }
+for(const id of ['rem-cont','rem-go','rem-lb','rem-back']) $(id).addEventListener('pointermove',()=>{ if(state!=='rem') return; const i=remItems().indexOf(id); if(i>=0&&i!==remSel){ remSel=i; remRender(); } });
+// ---- leaderboard screen ----
+let lbPer='week', lbHero='a', lbFrom='title', lbReq=0, lbSel=0;
+const HNAME={m:'FLINTLOCK',f:'VESPER'};
+function lbRender(rows,me,msg,foot){ const own=(x)=>me&&x.r===me.r&&x.n===me.n&&x.s===me.s; const row=(x,pin)=>'<tr class="'+(own(x)?'me ':'')+'r'+(pin?0:x.r)+'"><td>#'+x.r+'</td><td class="n"><span class="pf '+x.h+'"></span>'+escapeHtml(x.n)+(own(x)?' <small class="mk-ember">◀ YOU</small>':'')+'</td><td>'+(HNAME[x.h]||'')+'</td><td class="num">'+x.d+'</td><td class="num">'+fmtN(x.s)+'</td><td class="dt">'+new Date(x.t).toLocaleDateString('en-US',{month:'short',day:'numeric'})+'</td></tr>';
+  const head='<tr><th>RANK</th><th>NAME</th><th>HERO</th><th class="num">DEPTH</th><th class="num">SCORE</th><th class="dt">DATE</th></tr>';
+  $('lb-table').innerHTML=head+(rows||[]).map(x=>row(x)).join(''); $('lb-pin').innerHTML=(me&&rows&&me.r>rows.length)?row(me,1):''; $('lb-msg').textContent=msg||''; $('lb-foot').textContent=foot||''; }
+const escapeHtml=(s)=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function lbTabs(){ $('lb-wk').classList.toggle('on',lbPer==='week'); $('lb-all').classList.toggle('on',lbPer==='all'); for(const [id,h] of [['lb-ha','a'],['lb-hm','m'],['lb-hf','f']]) $(id).classList.toggle('on',lbHero===h); }
+async function lbReload(){ const my=++lbReq; lbTabs(); lbRender([],null,'LOADING…',''); let r; try{ r=await BD.top(lbPer,lbHero); }catch(e){ r={ok:false}; } if(my!==lbReq||state!=='lb') return;
+  if(!r.ok){ lbRender([],null,'LEADERBOARD OFFLINE · TRY AGAIN LATER',''); return; }
+  const foot=(lbPer==='week'?fmtN(r.total)+' DESCENTS THIS WEEK · RESETS MON 12:00 AM ET':fmtN(r.total)+' RANKED DESCENTS ALL TIME');
+  lbRender(r.rows,r.me,r.cached?'OFFLINE · SHOWING THE LAST SAVED BOARD':(r.rows.length?'':'NO DESCENTS YET — BE THE FIRST'),foot); if(r.me&&!r.cached){ const el_=$('lb-scroll'); const t=$('lb-table').querySelector('tr.me'); if(t) setTimeout(()=>{ try{ t.scrollIntoView({block:'nearest'}); }catch(e){} },30); } }
+function openLb(from){ lbFrom=from||'title'; state='lb'; lbPer='week'; lbHero='a'; lbSel=0; $('rem').classList.remove('show'); $('lb').classList.add('show'); lbReload(); Audio.play('ui'); }
+function closeLb(){ $('lb').classList.remove('show'); lbReq++; if(lbFrom==='dead'&&descent&&DS&&DS.result){ state='dead'; } else if(lbFrom==='rem'){ state='rem'; $('rem').classList.add('show'); remRender(); } else { state='title'; refreshTitle(); } }
+function lbKey(c){
+  if(c==='LbBack'||c==='Escape'||c==='Pad1'||c==='Enter'||c==='Pad0'||c==='Pad9'||c==='Space'){ closeLb(); return; }
+  const H3=['a','m','f'];
+  if(c==='LbWeek'){ lbPer='week'; lbReload(); return; } if(c==='LbAll'){ lbPer='all'; lbReload(); return; }
+  if(c==='LbHeroA'){ lbHero='a'; lbReload(); return; } if(c==='LbHeroM'){ lbHero='m'; lbReload(); return; } if(c==='LbHeroF'){ lbHero='f'; lbReload(); return; }
+  if(c==='ArrowLeft'||c==='ArrowRight'||c==='KeyA'||c==='KeyD'||c==='Pad14'||c==='Pad15'){ lbPer=lbPer==='week'?'all':'week'; Audio.play('ui'); lbReload(); return; }
+  if(c==='ArrowUp'||c==='ArrowDown'||c==='KeyW'||c==='KeyS'||c==='Pad12'||c==='Pad13'){ const d=(c==='ArrowUp'||c==='KeyW'||c==='Pad12')?-1:1; lbHero=H3[(H3.indexOf(lbHero)+d+3)%3]; Audio.play('ui'); lbReload(); return; } }
+// ---- offline queue ----
+function flushBoardUI(){ if(!BD.enabled()||!BD.queue().length) return; BD.flush().then(r=>{ if(r&&r.sent&&r.last){ lastFlush='SCORE SUBMITTED · '+(r.last.rank?'RANK #'+r.last.rank+' THIS WEEK':'RECEIVED'); if(state==='rem') remRender(); } }).catch(()=>{}); }
+setTimeout(flushBoardUI,2500); addEventListener('online',()=>flushBoardUI());
+
 // ---------------- boot ----------------
 const tcBomb=tc?tc.root.querySelector('#tcd-bomb'):null, tcPot=tc?tc.root.querySelector('#tb-potn'):null;
 if(TOUCH&&!Q.get('px')&&Math.min(innerWidth,innerHeight)<500){ pxScale=2; resize(); }
@@ -1213,7 +1334,7 @@ if(SKIPSAFE) buildLevel(1); else buildSafe(1,false); el.title.classList.add('sho
 // test / debug API (used by the headless test; harmless in normal play)
 // switch the music the moment a level is built (don't wait for the next frame)
 { const _bl=buildLevel, _bs=buildSafe; buildLevel=function(...a){ const r=_bl(...a); try{ Audio.setMode(audioMode()); }catch(e){} return r; }; buildSafe=function(...a){ const r=_bs(...a); try{ Audio.setMode(audioMode()); }catch(e){} return r; }; }
-window.__game={ get edgeN(){ return edge.length; }, actBoss:()=>{ if(boss&&!boss.dead) activateBoss(); }, get hs(){ return {hp:Math.round(H.hp),maxHp:H.maxHp,gold:H.gold,xp:H.xp,lvl:H.lvl,pts:H.pts,potions:H.potions,bombs:H.bombs,w:H.weapon&&(H.weapon.name+'|'+H.weapon.val+'|'+H.weapon.lvl),a:H.armor&&(H.armor.name+'|'+H.armor.val),bag:H.bag.length,mats:{...H.mats},kills:stats.kills,fc:stats.floorsCleared,x:H.x,z:H.z}; }, setH:(o)=>Object.assign(H,o), giveBag:(it)=>H.bag.push(it), get rinfo(){ return {geo:renderer.info.memory.geometries,tex:renderer.info.memory.textures,calls:perf.calls,scene:scene.children.length}; }, get pui(){ const v=id=>{ const e=document.getElementById(id); return !!e&&e.offsetParent!==null; }; const sel=[...document.querySelectorAll('#pause .psel')].map(e=>e.id); return {conf:pConf,sel,acts:v('p-acts'),confVis:v('p-conf'),rst:v('pa-rst'),rstDis:document.getElementById('pa-rst').classList.contains('dis'),paused:document.getElementById('pause').classList.contains('show'),snapN:floorSnap&&floorSnap.n,floorN,boss:!!boss}; }, get audN(){ return Audio.liveN; }, get audMode(){ return Audio.modeNow; }, get saveRaw(){ return localStorage.getItem(SAVE_KEY); }, get heroSel(){ return {...heroSel,female:!!hero.female,visM:heroM.group.visible,visF:heroF?heroF.group.visible:null,glowParent:wGlowRef&&wGlowRef.parent===hero.saw,palCols:heroF?[...heroF.palBase].slice(0,40).map(([m,b])=>[b.src.toString(16),m.color.getHexString()]):null}; }, get sel(){ return charSel?charSel.state():null; }, get minimap(){ return Minimap.info(); }, MINION_PLAN:(n)=>MINION_PLAN(n), LAST_FLOOR, get still(){ return W&&W.still; }, get smokes(){ return smokes.filter(s=>!s.dead).length; }, get META(){ return META; }, bestDmg:(e)=>bestDmg(e), bossesLogged:()=>bossesLogged(), toggleBestiary:(v)=>toggleBestiary(v), flushMeta:()=>flushMeta(), logKill:(k,n)=>logKill(k,n), get hardcore(){ return hardcore; }, get ngLvl(){ return ngLvl; }, get pendingHC(){ return pendingHC; }, meta:()=>loadMeta(), newRunOpt:(o)=>newRun(o), finishWin:()=>finishWin(), die:(r)=>die(r||'test'), get FR(){ return FR; }, floorRow:(d)=>floorRow(d), get trophies(){ return H.trophies||{}; }, forgeUnique:(k)=>forgeUnique(k), get streak(){ return streak; }, get streakMul(){ return streakMul(); }, killEnemy:(e)=>killEnemy(e,'hit'), get empowered(){ return empowered; }, get slowMo(){ return slowMo; }, get perfectN(){ return perfectN; }, get lastHit(){ return lastHit; }, perfectDodge:()=>perfectDodge(), makeGear:(k,r)=>makeGear(k,r), affSum:(k)=>affSum(k), statTxt:(it)=>statTxt(it), cleanItem:(it)=>cleanItem(it), recalc:()=>recalc(), damageEnemy:(e,a)=>damageEnemy(e,a,0,0,0,false,'hero'), get camDbg(){ return [+cam.dist.toFixed(1),+(cam.bf||0).toFixed(2),cam.zoomT,boss&&boss.kind,boss&&boss.active,cam.tx,cam.tz]; }, get scene(){ return scene; }, get rdr(){ return renderer; }, get cam3(){ return camera; }, get slowT(){ return slowT; }, get speedScale(){ return slowT>0?0.55:1; }, get drawCalls(){ return perf.calls; }, get hazards(){ return hazards.filter(h=>!h.done).length; }, get bossSt(){ return boss?{kind:boss.kind,st:boss.st,phase2:boss.phase2,hp:boss.hp,max:boss.max,active:boss.active,dead:boss.dead}:null; }, get bossPos(){ return boss?{x:boss.x,z:boss.z,dir:L.pit.dir}:null; }, get traps(){ return W&&W.traps||[]; }, get Lrooms(){ return L.rooms; }, devFloor:(n)=>{ NEWF=true; buildLevel(n); }, toast:(s,t)=>toast(s,t), fireAch:(id)=>{ achQ.push(ACH[id]); }, Audio, audioMode, get scene(){return scene;}, toScreen:(x,y,z)=>{ const v=new THREE.Vector3(x,y,z).project(camera); return [(v.x+1)/2*innerWidth,(1-v.y)/2*innerHeight]; }, get stRows(){return stRows.map(r=>({name:r.name,btn:r.btn,ok:!!r.ok}));}, get stState(){return [stId,stTab];}, get H(){return H;}, get P(){return P;}, get state(){return state;}, get enemies(){return enemies;}, get boss(){return boss;}, get L(){return L;}, get floor(){return floorN;}, get perf(){return perf;}, perfStats, T, cam,
+window.__game={ D, get edgeN(){ return edge.length; }, actBoss:()=>{ if(boss&&!boss.dead) activateBoss(); }, get hs(){ return {hp:Math.round(H.hp),maxHp:H.maxHp,gold:H.gold,xp:H.xp,lvl:H.lvl,pts:H.pts,potions:H.potions,bombs:H.bombs,w:H.weapon&&(H.weapon.name+'|'+H.weapon.val+'|'+H.weapon.lvl),a:H.armor&&(H.armor.name+'|'+H.armor.val),bag:H.bag.length,mats:{...H.mats},kills:stats.kills,fc:stats.floorsCleared,x:H.x,z:H.z}; }, setH:(o)=>Object.assign(H,o), giveBag:(it)=>H.bag.push(it), get rinfo(){ return {geo:renderer.info.memory.geometries,tex:renderer.info.memory.textures,calls:perf.calls,scene:scene.children.length}; }, get pui(){ const v=id=>{ const e=document.getElementById(id); return !!e&&e.offsetParent!==null; }; const sel=[...document.querySelectorAll('#pause .psel')].map(e=>e.id); return {conf:pConf,sel,acts:v('p-acts'),confVis:v('p-conf'),rst:v('pa-rst'),rstDis:document.getElementById('pa-rst').classList.contains('dis'),paused:document.getElementById('pause').classList.contains('show'),snapN:floorSnap&&floorSnap.n,floorN,boss:!!boss}; }, get audN(){ return Audio.liveN; }, get audMode(){ return Audio.modeNow; }, get saveRaw(){ return localStorage.getItem(SAVE_KEY); }, get heroSel(){ return {...heroSel,female:!!hero.female,visM:heroM.group.visible,visF:heroF?heroF.group.visible:null,glowParent:wGlowRef&&wGlowRef.parent===hero.saw,palCols:heroF?[...heroF.palBase].slice(0,40).map(([m,b])=>[b.src.toString(16),m.color.getHexString()]):null}; }, get sel(){ return charSel?charSel.state():null; }, get minimap(){ return Minimap.info(); }, MINION_PLAN:(n)=>MINION_PLAN(n), LAST_FLOOR, get still(){ return W&&W.still; }, get smokes(){ return smokes.filter(s=>!s.dead).length; }, get META(){ return META; }, bestDmg:(e)=>bestDmg(e), bossesLogged:()=>bossesLogged(), toggleBestiary:(v)=>toggleBestiary(v), flushMeta:()=>flushMeta(), logKill:(k,n)=>logKill(k,n), get hardcore(){ return hardcore; }, get ngLvl(){ return ngLvl; }, get pendingHC(){ return pendingHC; }, meta:()=>loadMeta(), newRunOpt:(o)=>newRun(o), finishWin:()=>finishWin(), die:(r)=>die(r||'test'), get FR(){ return FR; }, floorRow:(d)=>floorRow(d), get trophies(){ return H.trophies||{}; }, forgeUnique:(k)=>forgeUnique(k), get streak(){ return streak; }, get streakMul(){ return streakMul(); }, killEnemy:(e)=>killEnemy(e,'hit'), get empowered(){ return empowered; }, get slowMo(){ return slowMo; }, get perfectN(){ return perfectN; }, get lastHit(){ return lastHit; }, perfectDodge:()=>perfectDodge(), makeGear:(k,r)=>makeGear(k,r), affSum:(k)=>affSum(k), statTxt:(it)=>statTxt(it), cleanItem:(it)=>cleanItem(it), recalc:()=>recalc(), damageEnemy:(e,a)=>damageEnemy(e,a,0,0,0,false,'hero'), get camDbg(){ return [+cam.dist.toFixed(1),+(cam.bf||0).toFixed(2),cam.zoomT,boss&&boss.kind,boss&&boss.active,cam.tx,cam.tz]; }, get scene(){ return scene; }, get rdr(){ return renderer; }, get cam3(){ return camera; }, get slowT(){ return slowT; }, get speedScale(){ return slowT>0?0.55:1; }, get drawCalls(){ return perf.calls; }, get hazards(){ return hazards.filter(h=>!h.done).length; }, get bossSt(){ return boss?{kind:boss.kind,st:boss.st,phase2:boss.phase2,hp:boss.hp,max:boss.max,active:boss.active,dead:boss.dead}:null; }, get bossPos(){ return boss?{x:boss.x,z:boss.z,dir:L.pit.dir}:null; }, get traps(){ return W&&W.traps||[]; }, get Lrooms(){ return L.rooms; }, devFloor:(n)=>{ NEWF=true; buildLevel(n); }, toast:(s,t)=>toast(s,t), fireAch:(id)=>{ achQ.push(ACH[id]); }, Audio, audioMode, get scene(){return scene;}, toScreen:(x,y,z)=>{ const v=new THREE.Vector3(x,y,z).project(camera); return [(v.x+1)/2*innerWidth,(1-v.y)/2*innerHeight]; }, get stRows(){return stRows.map(r=>({name:r.name,btn:r.btn,ok:!!r.ok}));}, get stState(){return [stId,stTab];}, get H(){return H;}, get P(){return P;}, get state(){return state;}, get enemies(){return enemies;}, get boss(){return boss;}, get L(){return L;}, get floor(){return floorN;}, get descent(){return descent;}, get DS(){return DS;}, get bioN(){return bioN;}, D, BD, remUnlocked:()=>remUnlocked(), openRem:()=>openRem(), openLb:(f)=>openLb(f), dsScore:()=>dsScore(), descentOver:(r)=>descentOver(r), frow:(d)=>frow(d), setMeta:(o)=>{ Object.assign(META,o); saveMeta(META); refreshTitle(); }, get perf(){return perf;}, perfStats, T, cam,
   touch:TOUCH, get pxScale(){return pxScale;}, start:()=>{ if(loadSave()) continueRun(); else newRun(); }, get inSafe(){return inSafe;}, get depth(){return depth;}, get FR(){return FR;}, get nearStation(){return nearStation;}, get stats(){return stats;}, get matDrops(){return matDrops;}, get props(){return props;}, get caches(){return caches;}, get shop(){return shopStock;}, openStation:(id)=>openStation(id), stationAct:(i)=>stationAct(i), stationTab:(t)=>{ stTab=t; stSel=0; renderStation(); }, buildSafe:(d)=>buildSafe(d,true), buildLevel:(n)=>buildLevel(n), save:()=>saveGame(), loadSave:()=>loadSave(), newRun:()=>newRun(), continueRun:()=>continueRun(), dropMat:(id,n)=>dropMat(H.x+0.8,H.z+0.3,id,n), breakNearestProp:()=>{ let b=null,bd=1e9; for(const p of props){ if(p.dead) continue; const d=Math.hypot(p.x-H.x,p.z-H.z); if(d<bd){bd=d;b=p;} } return b?{x:b.x,z:b.z,kind:b.kind}:null; }, effDmg:()=>effDmg(H.weapon), deploy:()=>deployTurret(), setMove:(x,y)=>{ testMove=x===null?null:[x,y]; }, press:(c)=>edge.push(c), teleport:dbgTeleport, xp:(v)=>gainXP(v), god:(v)=>{H.god=v;}, spawn:(type,x,z)=>spawnEnemy(type,x,z,{hp:1,dmg:1,xp:1}),
   killBoss:()=>{ if(boss&&!boss.dead){ activateBoss(); damageEnemy(boss,boss.hp+1,0,1,0,false,'dbg'); } }, descend, aud:(k)=>aud(k), solid, closeLevel, openLevel, resetPerf:()=>{ perf.fn=0; perf.fi=0; perf.maxSteps=0; perf.simAcc=0; perf.stepAcc=0; perf.renderAcc=0; perf.rn=0; }, hurt:(v)=>{ H.iframe=0; hurtHero(v,H.x+1,H.z); }, cpu:()=>({simMsPerStep:perf.simAcc/Math.max(1,perf.stepAcc),renderCpuMsPerFrame:perf.renderAcc/Math.max(1,perf.rn),steps:perf.stepAcc,frames:perf.rn}) };
 window.__ready=true;
