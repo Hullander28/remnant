@@ -1,38 +1,39 @@
 // REMNANT — playable slice. Fixed 120 Hz simulation + render interpolation.
 import * as THREE from 'three';
-import { buildTextures, TEX, rng } from '../lib/textures.js?v=20261213v';
-import { buildPBR } from '../lib/pbr.js?v=20261213v';
-import * as M from '../lib/models.js?v=20261213v';
-import * as C from '../lib/chars.js?v=20261213v';
-import { genLayout, buildFloor, bfs, N, RARITY } from './dungeon.js?v=20261213v';
-import { Audio } from './audio.js?v=20261213v';
-import { FLOORHOST, HOST, ACH, itemName, floorRow, MATS, MAT_IDS, BUILDS, BUILD_IDS, WEAPON, BUFFS, MERCHANT } from './content.js?v=20261213v';
-import { safeLayout, buildSafehouse, applySafeUpgrades } from './safehouse.js?v=20261213v';
-import { setupTouch } from './touch.js?v=20261213v';
-import { Cel } from './cel.js?v=20261213v';
-import { Cutscene } from './cutscene.js?v=20261213v';
-import { createEpow, pickPowers, roomCap, EP, EP_IDS, EP_FL } from './epow.js?v=20261213v';
-import * as B from '../lib/bosses.js?v=20261213v';
+import { buildTextures, TEX, rng } from '../lib/textures.js?v=20261213w';
+import { buildPBR } from '../lib/pbr.js?v=20261213w';
+import * as M from '../lib/models.js?v=20261213w';
+import * as C from '../lib/chars.js?v=20261213w';
+import { genLayout, buildFloor, bfs, N, RARITY } from './dungeon.js?v=20261213w';
+import { Audio } from './audio.js?v=20261213w';
+import { FLOORHOST, HOST, ACH, itemName, floorRow, MATS, MAT_IDS, BUILDS, BUILD_IDS, WEAPON, BUFFS, MERCHANT } from './content.js?v=20261213w';
+import { safeLayout, buildSafehouse, applySafeUpgrades } from './safehouse.js?v=20261213w';
+import { setupTouch } from './touch.js?v=20261213w';
+import { Cel } from './cel.js?v=20261213w';
+import { Cutscene } from './cutscene.js?v=20261213w';
+import { createEpow, pickPowers, roomCap, EP, EP_IDS, EP_FL } from './epow.js?v=20261213w';
+import { createRunes, cleanRunes, RUNES, RUNE_IDS, RCOST, rv, sockOpen } from './runes.js?v=20261213w';
+import * as B from '../lib/bosses.js?v=20261213w';
 import { mergeGeometries } from '../vendor/addons/utils/BufferGeometryUtils.js';
-import { THEMES, buildStatues } from './themes.js?v=20261213v';
-import { THEMES2 } from './themes2.js?v=20261213v';
-import { THEMES3 } from './themes3.js?v=20261213v';
-import * as B3 from '../lib/bosses3.js?v=20261213v';
-import * as MN from '../lib/minions5.js?v=20261213v';
-import { THEMES4 } from './themes4.js?v=20261213v';
-import * as B4 from '../lib/bosses4.js?v=20261213v';
-import { THEMES5 } from './themes5.js?v=20261213v';
-import * as B5 from '../lib/bosses5.js?v=20261213v';
-import * as D from './descent.js?v=20261213v';
-import * as BD from './board.js?v=20261213v';
-import * as B2 from '../lib/bosses2.js?v=20261213v';
-import { CUT } from './dungeon.js?v=20261213v';
-import { Minimap } from './minimap.js?v=20261213v';
-import { rigidMerge, phoneLOD, phoneLODScene, flattenStatic, bakeAll } from './rigidmerge.js?v=20261213v';
-import { atkCurve, applyAtkPose } from './heroanim.js?v=20261213v';
-import { SwingTrail } from './swingtrail.js?v=20261213v';
-import { makeHeroF, HEROF_PALETTES } from '../lib/heroF.js?v=20261213v';
-import { createCharSelect, cleanName } from './charselect.js?v=20261213v';
+import { THEMES, buildStatues } from './themes.js?v=20261213w';
+import { THEMES2 } from './themes2.js?v=20261213w';
+import { THEMES3 } from './themes3.js?v=20261213w';
+import * as B3 from '../lib/bosses3.js?v=20261213w';
+import * as MN from '../lib/minions5.js?v=20261213w';
+import { THEMES4 } from './themes4.js?v=20261213w';
+import * as B4 from '../lib/bosses4.js?v=20261213w';
+import { THEMES5 } from './themes5.js?v=20261213w';
+import * as B5 from '../lib/bosses5.js?v=20261213w';
+import * as D from './descent.js?v=20261213w';
+import * as BD from './board.js?v=20261213w';
+import * as B2 from '../lib/bosses2.js?v=20261213w';
+import { CUT } from './dungeon.js?v=20261213w';
+import { Minimap } from './minimap.js?v=20261213w';
+import { rigidMerge, phoneLOD, phoneLODScene, flattenStatic, bakeAll } from './rigidmerge.js?v=20261213w';
+import { atkCurve, applyAtkPose } from './heroanim.js?v=20261213w';
+import { SwingTrail } from './swingtrail.js?v=20261213w';
+import { makeHeroF, HEROF_PALETTES } from '../lib/heroF.js?v=20261213w';
+import { createCharSelect, cleanName } from './charselect.js?v=20261213w';
 const LODD=+(new URLSearchParams(location.search).get('lodd')||0.16); // phone: hide floor decor smaller than this radius (traps/labels/crates exempt)
 const LODR=+(new URLSearchParams(location.search).get('lodr')||0.2); // phone: hide enemy detail meshes smaller than this radius
 globalThis.__CUTCLEAN=true; // C3 clean cutaway (no dither dissolve)
@@ -275,7 +276,7 @@ function spawnEnemy(type,x,z,f){ const S=SPEC[type]; const o=S.make(); if(TOUCH&
   enemies.push(e); return e; }
 function spawnCrate(x,z,rarity){ const g=M.makeCrate(RARITY[rarity]); g.scale.setScalar(rarity==='legendary'?1.05:0.85); g.position.set(x,0.45,z); scene.add(g); const c={x,z,rarity,g,hp:1,dead:false,bob:Math.random()*6}; crates.push(c); return c; }
 function buildLevel(n){
-  Ep.reset(); takeFloorSnap(n);
+  Ep.reset(); Rn.reset(); takeFloorSnap(n);
   if(scene){ disposeScene(scene,sceneKey!==null&&thKeyOf(n)!==sceneKey); }
   streak=0; streakShown=-1; if(el.streak) el.streak.classList.remove('show');
   toastT=0; el.toast.style.opacity=0; el.toast.textContent=''; // a notice from the previous floor never carries over
@@ -343,7 +344,7 @@ function dropLoot(x,z,bias=0,forceKind){ const rar=rollRarity(bias); const r=Mat
   const beam=new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.14,h,8,1,true),new THREE.MeshBasicMaterial({color:new THREE.Color(col).multiplyScalar(0.34),map:TEX.beam,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide})); beam.position.set(it.x,h/2,it.z); scene.add(beam); it.beam=beam;
   loot.push(it); return it; }
 function pickup(it){ it.dead=true; scene.remove(it.g); scene.remove(it.beam); it.beam.geometry.dispose();
-  if(it.kind==='gold'){ if(H.buffsActive.teeth) it.val=Math.round(it.val*1.5); { const gr=affSum('greed'); it.val=Math.round(it.val*(1+gr/100)*streakMul()); } H.gold+=it.val; Audio.play('gold'); toast('+'+it.val+' GOLD',1.2); return; }
+  if(it.kind==='gold'){ if(H.buffsActive.teeth) it.val=Math.round(it.val*1.5); { const gr=affSum('greed'); it.val=Math.round(it.val*(1+gr/100)*streakMul()*Rn.goldMul()); } H.gold+=it.val; Audio.play('gold'); toast('+'+it.val+' GOLD',1.2); return; }
   if(it.kind==='potion'){ if(H.potions>=H.potMax){ const g=10; H.gold+=g; toast('POUCH FULL · +'+g+' GOLD',1.2); Audio.play('gold'); return; } H.potions++; Audio.play('pickup'); toast('+1 POTION',1.2); return; }
   Audio.play('pickup'); const slot=it.kind; const cur=H[slot]; H.bag.push(it);
   const ci=cleanItem(it); H.bag.pop(); if(!cur||gearScore(ci)>gearScore(cur)){ if(cur) stow(cur); H[slot]=ci; toast('EQUIPPED: '+itemLabel(ci).toUpperCase()+' ('+statTxt(ci)+')',2.6); recalc(); }
@@ -351,12 +352,12 @@ function pickup(it){ it.dead=true; scene.remove(it.g); scene.remove(it.beam); it
 function recalc(){ const old=H.maxHp; H.maxHp=Math.round((100+H.con*12+(H.lvl-1)*6+affSum('vigor'))*(1+0.03*bossesLogged())); H.hp=Math.min(H.maxHp,H.hp+Math.max(0,H.maxHp-old)); }
 const critCh=()=>0.05+H.dex*0.01+(H.trinket?H.trinket.val/100:0)+affSum('crit')/100;
 // ---------------- combat ----------------
-function damageEnemy(e,amt,dirx,dirz,kb,crit,src){ if(e.dead||e.ghost) return; if(e.tb) amt*=0.5; if(e.shell&&(src==='hit'||src==='combo2')) Ep.reflect(e,amt); if(e.variant==='oathbound'&&src!=='trap'){ const hx=H.x-e.x, hz=H.z-e.z, hd=Math.hypot(hx,hz)||1; if((Math.sin(e.rot)*hx+Math.cos(e.rot)*hz)/hd>0.35){ amt*=0.25; kb*=0.2; e.blocks=(e.blocks||0)+1; if(!e.blockT||clock-e.blockT>0.35){ e.blockT=clock; burst(e.x+hx/hd*0.5,1.0,e.z+hz/hd*0.5,0xffd080,0.6,0.2); } } }  /* Oathbound: tower shield turns frontal blows */ if(src!=='trap'){ if(e!==boss) amt*=bestDmg(e); const fu=affSum('fury'); if(fu) amt*=1+fu/100; const le=affSum('leech'); if(le&&H.hp>0) H.hp=Math.min(H.maxHp,H.hp+amt*le/100); } e.hp-=amt; stats.dmg+=amt; e.flash=1; dmgNum(e.x,e===boss?3.2:e.type==='brute'?2.6:e.type==='skitter'?1.0:1.9,e.z,Math.round(amt)+(crit?'!':''),crit?'crit':'');
+function damageEnemy(e,amt,dirx,dirz,kb,crit,src){ if(e.dead||e.ghost) return; if(e.tb) amt*=0.5; if(e.shell&&(src==='hit'||src==='combo2')) Ep.reflect(e,amt); if(e.variant==='oathbound'&&src!=='trap'){ const hx=H.x-e.x, hz=H.z-e.z, hd=Math.hypot(hx,hz)||1; if((Math.sin(e.rot)*hx+Math.cos(e.rot)*hz)/hd>0.35){ amt*=0.25; kb*=0.2; e.blocks=(e.blocks||0)+1; if(!e.blockT||clock-e.blockT>0.35){ e.blockT=clock; burst(e.x+hx/hd*0.5,1.0,e.z+hz/hd*0.5,0xffd080,0.6,0.2); } } }  /* Oathbound: tower shield turns frontal blows */ if(src!=='trap'){ if(e!==boss) amt*=bestDmg(e); const fu=affSum('fury'); if(fu) amt*=1+fu/100; const le=affSum('leech'); if(le&&H.hp>0) H.hp=Math.min(H.maxHp,H.hp+amt*le/100); } amt*=Rn.dmgMul(e,src); e.hp-=amt; stats.dmg+=amt; Rn.afterDmg(e,amt,src); e.flash=1; dmgNum(e.x,e===boss?3.2:e.type==='brute'?2.6:e.type==='skitter'?1.0:1.9,e.z,Math.round(amt)+(crit?'!':''),crit?'crit':'');
   const heavy=e===boss||e.type==='brute'; const k=heavy?(e===boss?0.04:0.25):1; e.vx+=dirx*kb*k; e.vz+=dirz*kb*k;
   if(!heavy&&e.st!=='strike'&&src!=='dot'){ e.st='hurt'; e.t=0.22; e.tele.g.visible=false; }
   e.awake=true; if(e===boss&&!boss.active) activateBoss();
   if(e.hp<=0) killEnemy(e,src); }
-function killEnemy(e,src){ if(e.kid){ e.dead=true; e.st='die'; e.dieT=0; e.tele.g.visible=false; Audio.play('death'); return; } if(e!==boss) logKill(e.elite?'elite':(NEWMIN.has(e.variant)&&e.variant!=='mite'?e.variant:e.variant==='mite'?'ossuarytick':e.type)); e.dead=true; e.st='die'; e.dieT=0; e.tele.g.visible=false; if(e.pw) Ep.onDeath(e); stats.kills++; if(descent) dsKill(e); Audio.play('death');
+function killEnemy(e,src){ if(e.kid){ e.dead=true; e.st='die'; e.dieT=0; e.tele.g.visible=false; Audio.play('death'); return; } if(e!==boss) logKill(e.elite?'elite':(NEWMIN.has(e.variant)&&e.variant!=='mite'?e.variant:e.variant==='mite'?'ossuarytick':e.type)); e.dead=true; e.st='die'; e.dieT=0; e.tele.g.visible=false; if(e.pw){ Ep.onDeath(e); Rn.eliteReward(e); } Rn.onKill(e,src); stats.kills++; if(descent) dsKill(e); Audio.play('death');
   if(e===boss){ bossDeath(); return; }
   if(e.variant==='ossuarytick'&&!e.mite){ for(const sd of [-1,1]){ let mx=e.x+sd*0.6, mz=e.z+0.3; if(!cellFree(mx,mz)){ mx=e.x; mz=e.z; } if(cellFree(mx,mz)){ const m=spawnEnemy('mite',mx,mz,{hp:FR.hp,dmg:FR.dmg,xp:FR.xp,atk:FR.atk}); m.awake=true; m.st='chase'; } } }
   streak++; gainXP(Math.round(e.xp*streakMul())); updateStreak(); aud(e.type==='brute'?1.0:0.5); if(!got.has('firstKill')){ achieve('firstKill'); host('firstKill',true); } else if(Math.random()<0.15) host('kill');
@@ -378,6 +379,7 @@ function hurtHero(amt,fromx,fromz,kb=6){ if(H.god||H.iframe>0||H.hp<=0) return f
 let lowHpT=-99;
 function activateBoss(){ if(boss.active||bossScenePending) return; if(boss.kind==='warden'&&CUT_OK&&Cutscene.enabled&&!bossSceneShown[boss.variant?'d':'w']&&state==='play'){ bossSceneShown[boss.variant?'d':'w']=1; bossScenePending=true; const b=boss; playCut(b.variant?'drowned_warden':'warden',()=>{ bossScenePending=false; if(boss===b) activateBoss(); }); return; } boss.active=true; boss.st='intro'; boss.t=1.4; Audio.play('roar'); host('bossIntro',true); addShake(0.5); if(boss.kind!=='warden'&&(!descent||floorN<=15)) hostCard('boss','BOSS',$('boss-name').textContent,null); }
 function bossDeath(){ logKill('b:'+(boss.kind==='warden'&&boss.variant?'wardenV':boss.kind),$('boss-name').textContent); flushMeta(); recalc(); boss.dieT=0; addShake(1); hitstop=0.25; gainXP(boss.kind==='cantor'?900:boss.kind==='smelter'?1100:boss.kind==='king'?1400:boss.kind==='briar'?1600:boss.kind==='rime'?1800:boss.kind==='astro'?2100:boss.kind==='archivist'?2400:boss.kind==='prelate'?2800:boss.kind==='gardener'?3200:boss.kind==='horologist'?3600:boss.kind==='vanity'?4000:boss.kind==='conductor'?4400:boss.kind==='remnant'?5200:boss.variant?700:400); aud(4); achieve('boss'); host('bossDead',true); if(boss.arc){ boss.arc.visible=false; boss.line.visible=false; } if(boss.kind==='remnant'){ addShake(2.2); hitstop=0.5; const bx={x:boss.x,z:boss.z}; for(let i=0;i<14;i++){ const an=i/14*Math.PI*2; setTimeout(()=>{ if(state==='play') burst(bx.x+Math.cos(an)*1.6,1+Math.random()*2.2,bx.z+Math.sin(an)*1.6,i%2?0xffc070:0xff5a2a,0.6,0.9); },i*70); } setTimeout(()=>toast('THE THRONE IS EMPTY · SEASON COMPLETE',3.6),600); } /* finale moment */ boss.dashing=false; stairsOpen=true; Audio.sting('clear'); boss.tele.g.visible=false;
+  { const dd=descent?depth:depth; setTimeout(()=>{ if(state!=='title') Rn.bossReward(dd); },2600); }
   { const tk=TROPHY[boss.kind]?boss.kind:'warden'; H.trophies=H.trophies||{}; H.trophies[tk]=(H.trophies[tk]||0)+1; setTimeout(()=>toast('TROPHY: '+TROPHY[tk].name.toUpperCase()+' — bring it to Ossian Fell',3),1200); dmgNum(boss.x,3.6,boss.z,'TROPHY','crit'); }
   dropLoot(boss.x,boss.z,0.5,'weapon'); dropLoot(boss.x+1,boss.z,0.35); dropLoot(boss.x-1,boss.z,0.35,'potion');
   W.stairFx.beamMat.color.set(0x4fe0c8).multiplyScalar(0.22); W.stairFx.rune.color.set(0x6ff5dc).multiplyScalar(2); stairL.color.set(0x5fe8d0); stairL.intensity=12; toast('THE STAIRWELL IS OPEN',3); }
@@ -408,10 +410,14 @@ const Ep=createEpow({ H, TOUCH, Audio, labels:el.labels, scene:()=>scene, enemie
   damageEnemy:(e,a,dx,dz,kb,c,src)=>damageEnemy(e,a,dx,dz,kb,c,src), burst:(x,y,z,c,r,t)=>burst(x,y,z,c,r,t), addShake:(v)=>addShake(v), dmgNum:(x,y,z,v,c)=>dmgNum(x,y,z,v,c), boltFx:(x,z)=>boltFx(x,z), faceToward:(a,b,c,d)=>faceToward(a,b,c,d),
   kidCount:()=>enemies.filter(q=>q.kid&&!q.dead).length,
   spawnKid:(x,z)=>{ const k=spawnEnemy('skitter',x,z,{hp:FR.hp*0.4,dmg:FR.dmg*0.7,xp:0,atk:FR.atk}); k.kid=true; k.awake=true; k.st='chase'; k.o.group.scale.multiplyScalar(0.75); k.r*=0.8; return k; },
-  dropShard:(x,z,n)=>{ for(let i=0;i<n;i++) dropMat(x,z,'shard',1); },
+  dropShard:(x,z,n)=>{ n+=Rn.shardBonus(); for(let i=0;i<n;i++) dropMat(x,z,'shard',1); },
   epKill:(ids)=>{ for(const id of ids) META.best['ep:'+id]=Math.min(1e6,bestN('ep:'+id)+1); metaDirty=true; },
   epSeen:(id)=>{ if(!bestN('eps:'+id)){ META.best['eps:'+id]=1; metaDirty=true; toast('ELITE POWER — '+EP[id].n.toUpperCase()+': '+EP[id].eff,3.2); } },
   project:(x,y,z)=>{ tmpV.set(x,y,z).project(camera); return (tmpV.z<1&&Math.abs(tmpV.x)<1.1&&Math.abs(tmpV.y)<1.1)?[(tmpV.x*0.5+0.5)*innerWidth,(-tmpV.y*0.5+0.5)*innerHeight]:null; } });
+// GD-10 weapon runes (src/runes.js)
+const Rn=createRunes({ H, Audio, scene:()=>scene, enemies:()=>enemies, boss:()=>boss, cellFree:(x,z)=>cellFree(x,z), damageEnemy:(e,a,dx,dz,kb,c,src)=>damageEnemy(e,a,dx,dz,kb,c,src), burst:(x,y,z,c,r,t)=>burst(x,y,z,c,r,t), addShake:(v)=>addShake(v), dmgNum:(x,y,z,v,c)=>dmgNum(x,y,z,v,c), toast:(m,t)=>toast(m,t), explode:(x,z,m,e)=>explode(x,z,m,e), baseDmg:()=>effDmg(H.weapon)*(1+H.str*0.06) });
+function openRunes(){ state='runes'; Rn.openUI(); }
+function closeRunes(){ Rn.closeUI(); if(state==='runes') state='play'; }
 function sim(dt){ if(Number.isFinite(H.x)&&Number.isFinite(H.z)){ _safeX=H.x; _safeZ=H.z; } else { H.x=H.px=_safeX; H.z=H.pz=_safeZ; H.vx=H.vz=0; } // guard: a zero-length push-out can never poison the camera
   simTime+=dt; if(hitstop>0){ hitstop-=dt; return; }
   stats.time+=dt; if(descent&&DS){ if(!inSafe&&DS.cur) DS.cur.ms+=dt*1000; if((H.god||debugOn)&&!(TEST&&Q.has('notaint'))) DS.taint=true; } if(!inSafe){ floorTimer-=dt; if(floorTimer<=120&&floorTimer+dt>120) host('timer',true); if(floorTimer<=0){ floorTimer=0; die('sealed'); return; } }
@@ -443,7 +449,7 @@ function sim(dt){ if(Number.isFinite(H.x)&&Number.isFinite(H.z)){ _safeX=H.x; _s
   // flow field refresh
   flowT-=dt; if(flowT<=0){ flowT=0.2; computeFlow(); }
   // --- enemies ---
-  for(const e of enemies){ if(e.dead){ e.dieT+=dt; continue; } simEnemy(e,dt); } Ep.tick(dt);
+  for(const e of enemies){ if(e.dead){ e.dieT+=dt; continue; } simEnemy(e,dt); } Ep.tick(dt); Rn.tick(dt);
   // separation
   for(let a=0;a<enemies.length;a++){ const A=enemies[a]; if(A.dead||!A.awake) continue; for(let b=a+1;b<enemies.length;b++){ const B=enemies[b]; if(B.dead) continue; const dx=B.x-A.x, dz=B.z-A.z, rr=A.r+B.r, d2=dx*dx+dz*dz; if(d2<rr*rr&&d2>1e-6){ const d=Math.sqrt(d2), p=(rr-d)*0.5; A.x-=dx/d*p; A.z-=dz/d*p; B.x+=dx/d*p; B.z+=dz/d*p; } } 
     const dx=H.x-A.x, dz=H.z-A.z, rr=A.r+0.38, d2=dx*dx+dz*dz; if(d2<rr*rr&&d2>1e-6&&H.st!=='dodge'){ const d=Math.sqrt(d2), p=(rr-d); H.x+=dx/d*p*0.6; H.z+=dz/d*p*0.6; A.x-=dx/d*p*0.4; A.z-=dz/d*p*0.4; } }
@@ -473,21 +479,23 @@ let nearStairsSaid=false, sealT=-9, idleSaid=false;
 const atkSpd=()=>1+H.dex*0.03;
 function doHit(c){ const reach=T.atkReach[c]+((H.weapon.lvl||1)>=5&&c===2?1.3:0), arc=T.atkArc[c]; if((H.weapon.lvl||1)>=5&&c===2) burst(H.x,0.4,H.z,0xfff0c0,reach,0.22); let hits=0; const base=effDmg(H.weapon)*(1+H.str*0.06)*T.atkMul[c]*(H.buffsActive.courage?1.2:1); const wl=H.weapon.lvl||1; let chained=false; const emp=empowered;
   const tryHit=(e)=>{ const dx=e.x-H.x, dz=e.z-H.z, d=Math.hypot(dx,dz); if(d>reach+e.r) return; const ang=Math.acos(clamp((dx*H.aimX+dz*H.aimZ)/(d||1),-1,1)); if(ang>arc&&d>e.r+0.3) return;
-    const crit=emp||Math.random()<critCh(); const amt=base*(crit?1.8:1)*(emp?1.6:1)*(0.9+Math.random()*0.2); lastHit={amt,emp}; if(emp){ empowered=false; burst(e.x,1,e.z,0x9ff6ff,0.6,0.2); } damageEnemy(e,amt,dx/(d||1),dz/(d||1),T.atkKB[c],crit,c===2?'combo2':'hit'); hits++; if(SWING2) burst(e.x-dx/(d||1)*e.r*0.6,1.0,e.z-dz/(d||1)*e.r*0.6,0xfff4d8,c===2?0.75:0.5,0.09); weaponFx(e,base,wl,chained); if(wl>=10) chained=true; };
+    const crit=emp||Math.random()<critCh(); const amt=base*(crit?1.8:1)*(emp?1.6:1)*rmul*(0.9+Math.random()*0.2); lastHit={amt,emp}; if(emp){ empowered=false; burst(e.x,1,e.z,0x9ff6ff,0.6,0.2); } damageEnemy(e,amt,dx/(d||1),dz/(d||1),T.atkKB[c],crit,c===2?'combo2':'hit'); Rn.onHit(e,amt,c,base); hits++; if(SWING2) burst(e.x-dx/(d||1)*e.r*0.6,1.0,e.z-dz/(d||1)*e.r*0.6,0xfff4d8,c===2?0.75:0.5,0.09); weaponFx(e,base,wl,chained); if(wl>=10) chained=true; };
+  const inArc=(e)=>{ const dx=e.x-H.x, dz=e.z-H.z, d=Math.hypot(dx,dz); if(d>reach+e.r) return false; const ang=Math.acos(clamp((dx*H.aimX+dz*H.aimZ)/(d||1),-1,1)); return !(ang>arc&&d>e.r+0.3); };
+  let nT=0; for(const e of enemies) if(!e.dead&&!e.ghost&&inArc(e)) nT++; if(boss&&!boss.dead&&boss.active&&inArc(boss)) nT++; const rmul=nT?Rn.swingMul(c,nT):1;
   for(const e of enemies) if(!e.dead) tryHit(e); if(boss&&!boss.dead&&boss.active) tryHit(boss);
   for(const cr of crates){ if(cr.dead) continue; const dx=cr.x-H.x, dz=cr.z-H.z, d=Math.hypot(dx,dz); if(d<reach+0.5) openCrate(cr); }
   for(const pr of props){ if(pr.dead) continue; const dx=pr.x-H.x, dz=pr.z-H.z, d=Math.hypot(dx,dz); if(d<reach+pr.r) breakProp(pr); }
   if(hits){ hitstop=Math.max(hitstop,T.atkStop[c]+(hits>2?0.02:0)); addShake(T.atkShake[c]); Audio.play(c===2?'heavy':'hit',1); buzz(c===2?32:14); aud(0.12*hits+(c===2?0.3:0)); H.lastHitT=clock; } }
 function openCrate(cr){ cr.dead=true; scene.remove(cr.g); stats.crates++; Audio.play('crate'); achieve('crate'); if(Math.random()<0.5||cr.sponsor) host('crate'); burst(cr.x,0.6,cr.z,RARITY[cr.rarity],1.2,0.3);
   const n={common:1,rare:2,epic:3,legendary:4}[cr.rarity]; const bias={common:0,rare:0.15,epic:0.3,legendary:0.45}[cr.rarity]; for(let i=0;i<n;i++) dropLoot(cr.x,cr.z,bias,i===0&&cr.rarity!=='common'?(Math.random()<0.5?'weapon':'armor'):undefined); }
-function explode(x,z){ Audio.play('bomb'); addShake(0.5); hitstop=Math.max(hitstop,0.05); burst(x,0.6,z,0xffa040,2.8,0.4); flashL.position.set(x,1.5,z); flashL.intensity=40; let kills=0;
-  const dmg=45*(1+H.str*0.06)*(1+0.15*(depth-1)); const hitE=e=>{ const dx=e.x-x, dz=e.z-z, d=Math.hypot(dx,dz); if(d<2.8+e.r){ const was=e.dead; damageEnemy(e,dmg*(1-d/4),dx/(d||1),dz/(d||1),8,false,'bomb'); if(!was&&e.dead) kills++; } };
+function explode(x,z,mul=1,echo=false){ Audio.play('bomb'); addShake(0.5); hitstop=Math.max(hitstop,0.05); burst(x,0.6,z,0xffa040,2.8,0.4); flashL.position.set(x,1.5,z); flashL.intensity=40; let kills=0;
+  const dmg=45*(1+H.str*0.06)*(1+0.15*(depth-1))*mul; if(echo){ burst(x,1.4,z,0xffd890,2.2,0.3); Audio.play('levelup'); } const hitE=e=>{ const dx=e.x-x, dz=e.z-z, d=Math.hypot(dx,dz); if(d<2.8+e.r){ const was=e.dead; damageEnemy(e,dmg*(1-d/4),dx/(d||1),dz/(d||1),8,false,'bomb'); if(!was&&e.dead) kills++; } };
   for(const e of enemies) if(!e.dead) hitE(e); if(boss&&!boss.dead) hitE(boss); for(const cr of crates) if(!cr.dead&&Math.hypot(cr.x-x,cr.z-z)<2.8) openCrate(cr); for(const pr of props) if(!pr.dead&&Math.hypot(pr.x-x,pr.z-z)<2.8) breakProp(pr);
-  if(kills>=2){ achieve('bomb2'); aud(0.3*kills); } }
+  if(kills>=2){ achieve('bomb2'); aud(0.3*kills); } Rn.onExplode(x,z,echo); }
 // Perfect dodge: rolling through an attack within the first ~0.22 s of the roll (i.e. a late roll) = brief slow-mo + an empowered next hit.
 let slowMo=0, empowered=false, perfectN=0, lastHit=null;
 function perfectDodge(){ if(H.perfect) return; H.perfect=true; aud(0.8); achieve('dodge'); if(Math.random()<0.3) host('dodge');
-  if(H.st==='dodge'&&H.dodgeT<=0.22){ perfectN++; slowMo=0.55; empowered=true; dmgNum(H.x,2.5,H.z,'PERFECT!','crit'); burst(H.x,1,H.z,0x9ff6ff,0.7,0.25); addShake(0.2); Audio.play('levelup'); buzz([20,30,60]); toast('PERFECT DODGE — next hit empowered',1.6); document.body.classList.add('slowmo'); setTimeout(()=>document.body.classList.remove('slowmo'),550); }
+  if(H.st==='dodge'&&H.dodgeT<=0.22){ perfectN++; slowMo=0.55; empowered=true; Rn.onPerfect(); dmgNum(H.x,2.5,H.z,'PERFECT!','crit'); burst(H.x,1,H.z,0x9ff6ff,0.7,0.25); addShake(0.2); Audio.play('levelup'); buzz([20,30,60]); toast('PERFECT DODGE — next hit empowered',1.6); document.body.classList.add('slowmo'); setTimeout(()=>document.body.classList.remove('slowmo'),550); }
   else dmgNum(H.x,2.3,H.z,'DODGE!','style'); }
 function simEnemy(e,dt){ if(e.pw&&e.awake&&Ep.sim(e,dt)) return; if(NEWMIN.has(e.variant)&&e.st!=='hurt'){ if(simMinion(e,dt)) return; } const S=e.S; const dx=H.x-e.x, dz=H.z-e.z, d=Math.hypot(dx,dz); const pd=flow[Math.floor(e.z)*N+Math.floor(e.x)];
   if(!e.awake){ if(pd<11&&d<12) { e.awake=true; e.st='chase'; } }
@@ -770,7 +778,7 @@ let fadeT=0, fadeCb=null;
 function fadeTo(cb){ fadeT=0.0001; fadeCb=cb; el.fade.style.opacity=1; }
 let wonSceneDone=false;
 function finishWin(){ if(CUT_OK&&Cutscene.enabled&&!wonSceneDone){ wonSceneDone=true; playCut('victory',()=>finishWin()); return; } state='won'; Audio.sting('clear'); el.winTxt.textContent='“'+HOST.seasonDone[0]+'”';
-  { const m=META; m.wins++; m.dsc=1; if(hardcore) m.hcWins++; m.ng=Math.min(9,Math.max(m.ng,ngLvl+1)); m.carry={weapon:cleanItem(H.weapon),armor:cleanItem(H.armor),trinket:cleanItem(H.trinket),lvl:H.lvl,str:H.str,dex:H.dex,con:H.con,pts:H.pts}; saveMeta(m); el.winTxt.textContent+='  NEW GAME+'+m.ng+' UNLOCKED — your gear and level carry over. THE REMAINDER (ENDLESS DESCENT) UNLOCKED.'+(hardcore?' Hardcore clear!':''); } el.win.classList.add('show'); }
+  { const m=META; m.wins++; m.dsc=1; if(hardcore) m.hcWins++; m.ng=Math.min(9,Math.max(m.ng,ngLvl+1)); m.carry={weapon:cleanItem(H.weapon),armor:cleanItem(H.armor),trinket:cleanItem(H.trinket),lvl:H.lvl,str:H.str,dex:H.dex,con:H.con,pts:H.pts,runes:cleanRunes(H.runes)}; saveMeta(m); el.winTxt.textContent+='  NEW GAME+'+m.ng+' UNLOCKED — your gear and level carry over. THE REMAINDER (ENDLESS DESCENT) UNLOCKED.'+(hardcore?' Hardcore clear!':''); } el.win.classList.add('show'); }
 function descend(){ if(fadeCb) return; Audio.play('stairs');
   if(inSafe){ if(stairScenePending) return; if(!stairSceneShown&&CUT_OK&&Cutscene.enabled){ stairSceneShown=true; stairScenePending=true; playCut('stairwell',()=>{ stairScenePending=false; descend(); }); return; } const d=depth; if(descent) dsTicketRetry(); fadeTo(()=>{ buildLevel(d); nearStairsSaid=false; }); return; }
   stats.floorsCleared++; if(descent) dsClear();
@@ -778,9 +786,9 @@ function descend(){ if(fadeCb) return; Audio.play('stairs');
   else finishWin(); }
 const LAST_FLOOR=15; // PREVIEW season: floors 1-15, victory after the Sovereign Remnant
 function newRun(opt){ opt=opt||{}; if(opt.hero) setHeroSel(opt.hero.id,opt.hero.name,opt.hero.pal); else if(!opt.keepHero){ if(TEST&&(Q.get('hero')==='f'||Q.get('hero')==='m')) setHeroSel(Q.get('hero'),Q.get('hname')||'',+(Q.get('hpal')||0)); else setHeroSel('m','',0); } descent=!!opt.descent; hardcore=descent?false:(opt.hc!==undefined?!!opt.hc:pendingHC); ngLvl=descent?0:Math.max(0,opt.ng|0); DS=descent?dsNew():null; runSeed=TEST&&Q.get('seed')?+Q.get('seed'):(Math.random()*1e6)|0; Object.assign(H,{hp:100,trophies:{},maxHp:100,en:100,lvl:1,xp:0,pts:0,str:0,dex:0,con:0,potions:3,gold:0,bag:[],trinket:null,weapon:{name:'Trusty Saw-Pipe',kind:'weapon',rarity:'common',val:12,lvl:1},armor:{name:'Hazard Vest',kind:'armor',rarity:'common',val:6},heal:0,iframe:0,hurtT:0,
-    mats:{scrap:0,bone:0,cloth:0,gear:0,core:0},shards:0,bombs:3,bombMax:3,potMax:3,turrets:0,upg:{},stash:[],buffs:{},buffsActive:{},st:'free'});
+    mats:{scrap:0,bone:0,cloth:0,gear:0,core:0},shards:0,runes:cleanRunes(null),bombs:3,bombMax:3,potMax:3,turrets:0,upg:{},stash:[],buffs:{},buffsActive:{},st:'free'});
   Object.assign(stats,{kills:0,dmg:0,time:0,crates:0,floorsCleared:0}); got.clear(); audV=3; nearStairsSaid=false; if(ngLvl){ const c=META.carry, item=it=>it&&it.kind&&it.name?{kind:it.kind,rarity:RMUL[it.rarity]?it.rarity:'common',name:String(it.name),val:isFinite(it.val)?+it.val:1,lvl:1,aff:Array.isArray(it.aff)?it.aff.filter(a=>a&&AFFIX[a.k]&&isFinite(a.v)).map(a=>({k:a.k,v:+a.v})):[],...(it.unique?{unique:String(it.unique)}:{})}:null;
-    if(c){ for(const k of ['weapon','armor','trinket']){ const it=item(c[k]); if(it) H[k]=it; } for(const k of ['lvl','str','dex','con','pts']) if(isFinite(c[k])) H[k]=Math.max(k==='lvl'?1:0,c[k]|0); } H.gold=150*ngLvl; }
+    if(c){ for(const k of ['weapon','armor','trinket']){ const it=item(c[k]); if(it) H[k]=it; } for(const k of ['lvl','str','dex','con','pts']) if(isFinite(c[k])) H[k]=Math.max(k==='lvl'?1:0,c[k]|0); if(c.runes){ H.runes=cleanRunes(c.runes); H.runes.boss={}; } } H.gold=150*ngLvl; }
   applyUpgrades(); recalc(); H.hp=H.maxHp;
   stairSceneShown=false; bossSceneShown={}; wonSceneDone=false;
   Minimap.init(); if(descent) dsRunStart(); if(SKIPSAFE) buildLevel(1); else buildSafe(1,true); goPlay(); if(hardcore||ngLvl) setTimeout(()=>toast((hardcore?'☠ HARDCORE — ONE LIFE. DEATH ERASES THE RUN. ':'')+(ngLvl?'NEW GAME+'+ngLvl+' — THE DARK REMEMBERS YOU':''),3),900); host(SKIPSAFE?'floorStart':'safeEnter',true); if(!TEST||Q.has('cutscenes')) maybeIntro(()=>{}); }
@@ -865,6 +873,9 @@ function handleEdges0(){ for(const c of edge){
   if(state==='dead'||state==='won'){ if(c==='Retry'||((c==='Enter'||c==='Pad0'||c==='Pad9'||c==='KeyR')&&loadSave())) continueRun(); else if(c==='NewRun'||c==='KeyN'||c==='Pad2'||c==='Enter'||c==='Pad0'||c==='Pad9'||c==='KeyR') maybeSelect('new',{}); continue; }
   if(state==='station'){ stationKey(c); continue; }
   if(state==='pause'){ if(c==='Bestiary'||c==='KeyB'||c==='Pad3'){ toggleBestiary(); continue; } if((c==='Escape'||c==='Pad1')&&$('best').classList.contains('show')){ toggleBestiary(false); continue; } if($('best').classList.contains('show')&&bestKey(c)) continue; if(pauseKey(c)) continue; if(c==='Escape'||c==='Pad9'||c==='Pad1'||(c==='Enter'&&$('best').classList.contains('show'))) resumeGame(); continue; }
+  if(state==='runes'){ const r=Rn.key(c); if(r==='close') closeRunes(); else if(r==='stats'){ closeRunes(); openLevel(); } continue; }
+  if(state==='levelup'&&(c==='Tab'||c==='Pad5'||c==='Pad4'||c==='HsRunes'||c==='KeyR')){ closeLevel(); openRunes(); continue; }
+  if(state==='levelup'&&c==='HsStats') continue;
   if(state==='levelup'){ if(c==='Digit1')spend(0); if(c==='Digit2')spend(1); if(c==='Digit3')spend(2); if(c==='ArrowUp'||c==='KeyW'||c==='Pad12'){ lvlSel=(lvlSel+2)%3; refreshLevel(); } if(c==='ArrowDown'||c==='KeyS'||c==='Pad13'){ lvlSel=(lvlSel+1)%3; refreshLevel(); } if(c==='Enter'||c==='Pad0') spend(lvlSel); if(c==='Escape'||c==='KeyL'||c==='Pad1'||c==='Pad8') closeLevel(); continue; }
   if(state==='inv'){ if(c==='Deploy'||c==='KeyT'){ state='play'; el.inv.classList.remove('show'); deployTurret(); } else if(c==='KeyI'||c==='Escape'||c==='Pad1'||c==='Pad8'){ state='play'; el.inv.classList.remove('show'); } continue; }
   if(state!=='play') continue;
@@ -976,7 +987,7 @@ function render(dt,a){ const t0=performance.now();
   for(const u of W.updaters) u(clock,dt);
   updateCamera(dt,hx,hz); updateLights(dt); CUT.uHero.value.set(hx,1.0,hz); updateSwingTrail(dt);
   renderer.setRenderTarget(rt); renderer.render(scene,camera); perf.calls=renderer.info.render.calls; perf.tris=renderer.info.render.triangles; renderer.setRenderTarget(null); renderer.render(postScene,postCam);
-  updateLabels(dt); Ep.render(dt,clock); updateHud(dt); updateHost(dt); updateAch(dt); perf.render=performance.now()-t0; }
+  updateLabels(dt); Ep.render(dt,clock); Rn.render(); updateHud(dt); updateHost(dt); updateAch(dt); perf.render=performance.now()-t0; }
 // ---------------- main loop ----------------
 // which music/ambience should be playing right now (menus, pause, death and the title stay silent)
 // ---------------- cutscenes ----------------
@@ -1119,7 +1130,7 @@ function temperWeapon(w,nx){ w.val=Math.round(w.val*RMUL[nx]/RMUL[w.rarity]); w.
 function makeGear(kind,rar){ const base=kind==='weapon'?(10+depth*4):kind==='armor'?(6+depth*4):4; return {kind,rarity:rar,name:itemName(kind,rar,Math.random),val:Math.round(base*RMUL[rar]*(0.9+Math.random()*0.25)),lvl:1,aff:rollAffixes(rar)}; }
 function applyUpgrades(){ const U=H.upg; H.potMax=[3,5,7][U.pouch||0]; H.bombMax=[3,5,7][U.bombs||0]; H.potions=Math.min(H.potions,H.potMax); lamp.distance=LAMP0.d*(1+0.25*(U.lantern||0)); lamp.intensity=LAMP0.i*(1+0.18*(U.lantern||0)); }
 // ---- safe house scene ----
-function buildSafe(d,doSave){ Ep.reset(); floorSnap=null; if(scene) disposeScene(scene,sceneKey!==null&&thKeyOf(d)!==sceneKey); sceneKey=null; inSafe=true; depth=d; floorN=d; bioN=descent?D.bio(d):d; FR=frow(d); L=safeLayout(); scene=new THREE.Scene(); scene.background=new THREE.Color(0x050405); scene.fog=new THREE.Fog(0x0a0807,18,46);
+function buildSafe(d,doSave){ Ep.reset(); Rn.reset(); floorSnap=null; if(scene) disposeScene(scene,sceneKey!==null&&thKeyOf(d)!==sceneKey); sceneKey=null; inSafe=true; depth=d; floorN=d; bioN=descent?D.bio(d):d; FR=frow(d); L=safeLayout(); scene=new THREE.Scene(); scene.background=new THREE.Color(0x050405); scene.fog=new THREE.Fog(0x0a0807,18,46);
   W=buildSafehouse(scene,L); hazards=[]; enemies=[]; smokes=[]; bolts=[]; loot=[]; projs=[]; bombs=[]; rings=[]; crates=[]; fxList=[]; matDrops=[]; props=[]; caches=[]; turretsOn=[]; zaps=[]; boss=null; stairsOpen=true; nearStation=null;
   scene.add(new THREE.HemisphereLight(0x6a5a52,0x1a100c,0.9));
   moon=new THREE.DirectionalLight(0xd8c8b8,0.45); moon.castShadow=true; moon.shadow.mapSize.set(TOUCH?512:1024,TOUCH?512:1024); const sc=moon.shadow.camera; sc.left=-13; sc.right=13; sc.top=13; sc.bottom=-13; sc.near=1; sc.far=60; moon.shadow.bias=-0.00025; moon.shadow.normalBias=0.045; moon.shadow.radius=3; moon.shadow.mapSize.set(TOUCH?1024:2048,TOUCH?1024:2048); scene.add(moon,moon.target);
@@ -1247,14 +1258,14 @@ function stationKey(c){ if(c==='Escape'||c==='Pad1'||c==='KeyE'||c==='Interact'|
 $('station').addEventListener('click',e=>{ const t=e.target.closest&&e.target.closest('[data-tab],[data-act],[data-act2],.srow'); if(!t||state!=='station') return; if(t.dataset.tab!==undefined){ stTab=+t.dataset.tab; stSel=0; renderStation(); Audio.play('ui'); return; }
   if(t.dataset.act!==undefined){ stSel=+t.dataset.act; stationAct(stSel); return; } if(t.dataset.act2!==undefined){ stSel=+t.dataset.act2; stationAct(stSel,true); return; } if(t.dataset.i!==undefined){ stSel=+t.dataset.i; renderStation(); } });
 // ---- save / load ----
-function saveGame(){ flushMeta(); try{ const s={v:1,depth,runSeed,t:Date.now(),hero:{id:heroSel.id,name:heroSel.name,pal:heroSel.pal},mode:{hc:hardcore,ng:ngLvl,dsc:descent},H:{maxHp:H.maxHp,lvl:H.lvl,xp:H.xp,pts:H.pts,str:H.str,dex:H.dex,con:H.con,potions:H.potions,bombs:H.bombs,gold:H.gold,mats:{...H.mats},shards:H.shards|0,weapon:cleanItem(H.weapon),armor:cleanItem(H.armor),trinket:cleanItem(H.trinket),bag:H.bag.map(cleanItem),stash:H.stash.map(cleanItem),upg:{...H.upg},turrets:H.turrets,buffs:{...H.buffs},trophies:{...(H.trophies||{})}},stats:{...stats},got:[...got],ds:(descent&&DS)?{tk:DS.tk,dev:DS.dev,t0:DS.t0,log:DS.log,taint:!!DS.taint}:undefined};
+function saveGame(){ flushMeta(); try{ const s={v:1,depth,runSeed,t:Date.now(),hero:{id:heroSel.id,name:heroSel.name,pal:heroSel.pal},mode:{hc:hardcore,ng:ngLvl,dsc:descent},H:{maxHp:H.maxHp,lvl:H.lvl,xp:H.xp,pts:H.pts,str:H.str,dex:H.dex,con:H.con,potions:H.potions,bombs:H.bombs,gold:H.gold,mats:{...H.mats},shards:H.shards|0,runes:cleanRunes(H.runes),weapon:cleanItem(H.weapon),armor:cleanItem(H.armor),trinket:cleanItem(H.trinket),bag:H.bag.map(cleanItem),stash:H.stash.map(cleanItem),upg:{...H.upg},turrets:H.turrets,buffs:{...H.buffs},trophies:{...(H.trophies||{})}},stats:{...stats},got:[...got],ds:(descent&&DS)?{tk:DS.tk,dev:DS.dev,t0:DS.t0,log:DS.log,taint:!!DS.taint}:undefined};
   localStorage.setItem(descent?DSAVE_KEY:SAVE_KEY,JSON.stringify(s)); return true; }catch(e){ return false; } }
 function loadSave(key){ try{ const s=JSON.parse(localStorage.getItem(key||SAVE_KEY)||'null'); if(!s||s.v!==1||!s.H||typeof s.H!=='object'||Array.isArray(s.H)||!(s.depth>=1)) return null; return s; }catch(e){ return null; } }
 function applySave(s){ if(TEST&&window.__gd8Throw) throw new Error('gd8 test: forced applySave failure'); const h=s.H, arr=v=>Array.isArray(v)?v:[], num=(v,d)=>isFinite(v)?+v:d, item=it=>it&&it.kind&&it.name?{kind:it.kind,rarity:RMUL[it.rarity]?it.rarity:'common',name:String(it.name),val:num(it.val,1),lvl:clamp(num(it.lvl,1)|0,1,10),aff:Array.isArray(it.aff)?it.aff.filter(a=>a&&AFFIX[a.k]&&isFinite(a.v)).slice(0,4).map(a=>({k:a.k,v:+a.v})):[],...(it.unique?{unique:String(it.unique)}:{})}:null;
   { const h0=s.hero&&typeof s.hero==='object'?s.hero:null; setHeroSel(h0&&h0.id==='f'?'f':'m',h0?h0.name:'',h0?h0.pal:0); }
   depth=Math.max(1,s.depth|0); runSeed=num(s.runSeed,1); hardcore=!!(s.mode&&s.mode.hc); ngLvl=s.mode?Math.max(0,Math.min(9,s.mode.ng|0)):0; descent=!!(s.mode&&s.mode.dsc); DS=descent?dsFromSave(s.ds):null; if(descent){ hardcore=false; ngLvl=0; }
   Object.assign(H,{lvl:num(h.lvl,1),xp:num(h.xp,0),pts:num(h.pts,0),str:num(h.str,0),dex:num(h.dex,0),con:num(h.con,0),potions:num(h.potions,3),bombs:num(h.bombs,3),gold:num(h.gold,0),mats:{scrap:0,bone:0,cloth:0,gear:0,core:0},weapon:item(h.weapon)||{name:'Trusty Saw-Pipe',kind:'weapon',rarity:'common',val:12,lvl:1},armor:item(h.armor),trinket:item(h.trinket),bag:arr(h.bag).map(item).filter(Boolean).slice(0,BAG_MAX),stash:arr(h.stash).map(item).filter(Boolean).slice(0,24),upg:{},turrets:clamp(num(h.turrets,0),0,3),buffs:{},buffsActive:{},heal:0,iframe:0,hurtT:0,st:'free'});
-  for(const m of MAT_IDS) H.mats[m]=Math.max(0,num(h.mats&&h.mats[m],0)|0); H.shards=clamp(num(h.shards,0)|0,0,99999); for(const k of BUILD_IDS.concat(['turretBuilt'])) if(h.upg&&isFinite(h.upg[k])) H.upg[k]=h.upg[k]|0; for(const k in BUFFS) if(h.buffs&&h.buffs[k]) H.buffs[k]=true; H.trophies={}; for(const k in TROPHY) if(h.trophies&&h.trophies[k]>0) H.trophies[k]=Math.min(99,h.trophies[k]|0);
+  for(const m of MAT_IDS) H.mats[m]=Math.max(0,num(h.mats&&h.mats[m],0)|0); H.shards=clamp(num(h.shards,0)|0,0,99999); H.runes=cleanRunes(h.runes); for(const k of BUILD_IDS.concat(['turretBuilt'])) if(h.upg&&isFinite(h.upg[k])) H.upg[k]=h.upg[k]|0; for(const k in BUFFS) if(h.buffs&&h.buffs[k]) H.buffs[k]=true; H.trophies={}; for(const k in TROPHY) if(h.trophies&&h.trophies[k]>0) H.trophies[k]=Math.min(99,h.trophies[k]|0);
   Object.assign(stats,(s.stats&&typeof s.stats==='object'&&!Array.isArray(s.stats))?s.stats:{}); got.clear(); for(const g of arr(s.got)) got.add(g); applyUpgrades(); recalc(); H.hp=H.maxHp; H.en=H.maxEn; }
 let newConfirmT=-99;
 function refreshTitle(){ const s=loadSave(); const c=$('t-cont'), n=$('t-new'), i=$('t-save'); if(!c) return; c.style.display=s?'':'none'; i.textContent=s?'SAVED · FLOOR '+s.depth+' AHEAD · LV '+s.H.lvl+' · '+s.H.gold+' GOLD':''; n.textContent=s&&clock-newConfirmT<3?'ERASE SAVE? PRESS AGAIN':(s?'NEW RUN':'ENTER THE DUNGEON'); const r=$('d-retry'); if(r) r.style.display=s?'':'none'; const md=$('t-mode'), ng=$('t-ng'), m=META; if(md){ md.textContent=pendingHC?'☠ HARDCORE: ON':'HARDCORE: OFF'; md.classList.toggle('hc',pendingHC); } if(ng){ ng.style.display=m.ng>0?'':'none'; ng.textContent='NEW GAME+'+m.ng; } remTitle(); }
@@ -1380,7 +1391,7 @@ function bossBigHit(){ if(!boss) return 0; const BK0=FR.boss||1, K=boss.kind; if
 window.__game={ D, bossBig:()=>bossBigHit(), bossBigOld:()=>{ const BK0=FR.boss||1, K=boss.kind; if(K==='warden') return (boss.variant?32:26)*BK0; const Y=(K==='briar'||K==='rime'||K==='astro'||K==='archivist'||K==='prelate'||K==='gardener'||K==='horologist'||K==='vanity'||K==='conductor'||K==='remnant'); return 26*(Y?(1.3+0.05*(bioN-6))*BK0:(bioN>=5?1.2:bioN===4?1.1:1)*BK0); }, WIND_MIN, get crates(){return crates;}, get lootArr(){return loot;}, get props(){return props;}, get caches(){return caches;}, openCrate:(c)=>openCrate(c), breakProp:(p)=>breakProp(p), openCache:(c)=>openCache(c), sv:(i)=>sellValue(i), resizeNow:()=>resize(), adaptJudge:(a)=>adaptJudge(a), get adaptInfo(){ return {ref:adaptRef,lock:adaptUpLock,scale:RES_SCALE}; }, get sceneKey(){ return sceneKey; }, get rtId(){ return rt?rt.texture.uuid:''; }, fadeTest:()=>{ fadeTo(()=>{}); }, get rInfoMem(){ return {tex:renderer.info.memory.textures,geo:renderer.info.memory.geometries,prog:renderer.info.programs?renderer.info.programs.length:0}; }, get edgeN(){ return edge.length; }, actBoss:()=>{ if(boss&&!boss.dead) activateBoss(); }, get hs(){ return {hp:Math.round(H.hp),maxHp:H.maxHp,gold:H.gold,xp:H.xp,lvl:H.lvl,pts:H.pts,potions:H.potions,bombs:H.bombs,w:H.weapon&&(H.weapon.name+'|'+H.weapon.val+'|'+H.weapon.lvl),a:H.armor&&(H.armor.name+'|'+H.armor.val),bag:H.bag.length,mats:{...H.mats},kills:stats.kills,fc:stats.floorsCleared,x:H.x,z:H.z}; }, setH:(o)=>Object.assign(H,o), giveBag:(it)=>H.bag.push(it), get rinfo(){ return {geo:renderer.info.memory.geometries,tex:renderer.info.memory.textures,calls:perf.calls,scene:scene.children.length}; }, get pui(){ const v=id=>{ const e=document.getElementById(id); return !!e&&e.offsetParent!==null; }; const sel=[...document.querySelectorAll('#pause .psel')].map(e=>e.id); return {conf:pConf,sel,acts:v('p-acts'),confVis:v('p-conf'),rst:v('pa-rst'),rstDis:document.getElementById('pa-rst').classList.contains('dis'),paused:document.getElementById('pause').classList.contains('show'),snapN:floorSnap&&floorSnap.n,floorN,boss:!!boss}; }, get audN(){ return Audio.liveN; }, get audMode(){ return Audio.modeNow; }, get saveRaw(){ return localStorage.getItem(SAVE_KEY); }, get heroSel(){ return {...heroSel,female:!!hero.female,visM:heroM.group.visible,visF:heroF?heroF.group.visible:null,glowParent:wGlowRef&&wGlowRef.parent===hero.saw,palCols:heroF?[...heroF.palBase].slice(0,40).map(([m,b])=>[b.src.toString(16),m.color.getHexString()]):null}; }, get sel(){ return charSel?charSel.state():null; }, get minimap(){ return Minimap.info(); }, MINION_PLAN:(n)=>MINION_PLAN(n), LAST_FLOOR, get still(){ return W&&W.still; }, get smokes(){ return smokes.filter(s=>!s.dead).length; }, get META(){ return META; }, bestDmg:(e)=>bestDmg(e), bossesLogged:()=>bossesLogged(), toggleBestiary:(v)=>toggleBestiary(v), flushMeta:()=>flushMeta(), logKill:(k,n)=>logKill(k,n), get hardcore(){ return hardcore; }, get ngLvl(){ return ngLvl; }, get pendingHC(){ return pendingHC; }, meta:()=>loadMeta(), newRunOpt:(o)=>newRun(o), finishWin:()=>finishWin(), die:(r)=>die(r||'test'), get FR(){ return FR; }, floorRow:(d)=>floorRow(d), get trophies(){ return H.trophies||{}; }, forgeUnique:(k)=>forgeUnique(k), get streak(){ return streak; }, get streakMul(){ return streakMul(); }, killEnemy:(e)=>killEnemy(e,'hit'), get empowered(){ return empowered; }, get slowMo(){ return slowMo; }, get perfectN(){ return perfectN; }, get lastHit(){ return lastHit; }, perfectDodge:()=>perfectDodge(), makeGear:(k,r)=>makeGear(k,r), affSum:(k)=>affSum(k), statTxt:(it)=>statTxt(it), cleanItem:(it)=>cleanItem(it), recalc:()=>recalc(), damageEnemy:(e,a)=>damageEnemy(e,a,0,0,0,false,'hero'), get camDbg(){ return [+cam.dist.toFixed(1),+(cam.bf||0).toFixed(2),cam.zoomT,boss&&boss.kind,boss&&boss.active,cam.tx,cam.tz]; }, get scene(){ return scene; }, get rdr(){ return renderer; }, get cam3(){ return camera; }, get slowT(){ return slowT; }, get speedScale(){ return slowT>0?0.55:1; }, get drawCalls(){ return perf.calls; }, get hazards(){ return hazards.filter(h=>!h.done).length; }, get bossSt(){ return boss?{kind:boss.kind,st:boss.st,phase2:boss.phase2,hp:boss.hp,max:boss.max,active:boss.active,dead:boss.dead}:null; }, get bossPos(){ return boss?{x:boss.x,z:boss.z,dir:L.pit.dir}:null; }, get traps(){ return W&&W.traps||[]; }, get Lrooms(){ return L.rooms; }, devFloor:(n)=>{ NEWF=true; buildLevel(n); }, toast:(s,t)=>toast(s,t), fireAch:(id)=>{ achQ.push(ACH[id]); }, Audio, audioMode, get scene(){return scene;}, toScreen:(x,y,z)=>{ const v=new THREE.Vector3(x,y,z).project(camera); return [(v.x+1)/2*innerWidth,(1-v.y)/2*innerHeight]; }, get stRows(){return stRows.map(r=>({name:r.name,btn:r.btn,ok:!!r.ok}));}, get stState(){return [stId,stTab];}, get H(){return H;}, get P(){return P;}, get state(){return state;}, get enemies(){return enemies;}, get boss(){return boss;}, get L(){return L;}, get floor(){return floorN;}, get descent(){return descent;}, get DS(){return DS;}, get bioN(){return bioN;}, D, BD, remUnlocked:()=>remUnlocked(), openRem:()=>openRem(), openLb:(f)=>openLb(f), dsScore:()=>dsScore(), descentOver:(r)=>descentOver(r), frow:(d)=>frow(d), setMeta:(o)=>{ Object.assign(META,o); saveMeta(META); refreshTitle(); }, get perf(){return perf;}, perfStats, T, cam,
   touch:TOUCH, get pxScale(){return pxScale;}, start:()=>{ if(loadSave()) continueRun(); else newRun(); }, get inSafe(){return inSafe;}, get depth(){return depth;}, get FR(){return FR;}, get nearStation(){return nearStation;}, get stats(){return stats;}, get matDrops(){return matDrops;}, get props(){return props;}, get caches(){return caches;}, get shop(){return shopStock;}, openStation:(id)=>openStation(id), stationAct:(i)=>stationAct(i), stationTab:(t)=>{ stTab=t; stSel=0; renderStation(); }, buildSafe:(d)=>buildSafe(d,true), buildLevel:(n)=>buildLevel(n), save:()=>saveGame(), loadSave:()=>loadSave(), newRun:()=>newRun(), continueRun:()=>continueRun(), dropMat:(id,n)=>dropMat(H.x+0.8,H.z+0.3,id,n), breakNearestProp:()=>{ let b=null,bd=1e9; for(const p of props){ if(p.dead) continue; const d=Math.hypot(p.x-H.x,p.z-H.z); if(d<bd){bd=d;b=p;} } return b?{x:b.x,z:b.z,kind:b.kind}:null; }, effDmg:()=>effDmg(H.weapon), deploy:()=>deployTurret(), setMove:(x,y)=>{ testMove=x===null?null:[x,y]; }, press:(c)=>edge.push(c), teleport:dbgTeleport, xp:(v)=>gainXP(v), god:(v)=>{H.god=v;}, spawn:(type,x,z)=>spawnEnemy(type,x,z,{hp:1,dmg:1,xp:1}),
   killBoss:()=>{ if(boss&&!boss.dead){ activateBoss(); damageEnemy(boss,boss.hp+1,0,1,0,false,'dbg'); } }, descend, aud:(k)=>aud(k), solid, closeLevel, openLevel, resetPerf:()=>{ perf.fn=0; perf.fi=0; perf.maxSteps=0; perf.simAcc=0; perf.stepAcc=0; perf.renderAcc=0; perf.rn=0; }, hurt:(v)=>{ H.iframe=0; hurtHero(v,H.x+1,H.z); }, cpu:()=>({simMsPerStep:perf.simAcc/Math.max(1,perf.stepAcc),renderCpuMsPerFrame:perf.renderAcc/Math.max(1,perf.rn),steps:perf.stepAcc,frames:perf.rn}) };
-window.__game.stepN=(n)=>{ for(let i=0;i<n;i++){ savePrev(); sim(STEP); } }; window.__game.STEP=STEP; window.__game.hitMelee=(e,a)=>damageEnemy(e,a,0,0,0,false,'hit'); window.__game.spawnAt=(type,x,z)=>spawnEnemy(type,x,z,{hp:FR.hp,dmg:FR.dmg,xp:FR.xp,atk:FR.atk}); window.__game.Ep=Ep; window.__game.EP=EP; window.__game.pickPowers=pickPowers; window.__game.EP_IDS=EP_IDS; window.__game.setBestTab=(t)=>setBestTab(t); window.__game.spawnPowered=(type,x,z,pw)=>spawnEnemy(type,x,z,{hp:FR.hp,dmg:FR.dmg,xp:FR.xp,atk:FR.atk,elite:true,pw}); window.__game.dropShard=()=>dropMat(H.x+0.8,H.z+0.3,'shard',1);
+window.__game.stepN=(n)=>{ for(let i=0;i<n;i++){ savePrev(); sim(STEP); } }; window.__game.STEP=STEP; window.__game.hitMelee=(e,a)=>damageEnemy(e,a,0,0,0,false,'hit'); window.__game.spawnAt=(type,x,z)=>spawnEnemy(type,x,z,{hp:FR.hp,dmg:FR.dmg,xp:FR.xp,atk:FR.atk}); window.__game.Ep=Ep; window.__game.EP=EP; window.__game.pickPowers=pickPowers; window.__game.EP_IDS=EP_IDS; window.__game.setBestTab=(t)=>setBestTab(t); window.__game.Rn=Rn; window.__game.RUNES=RUNES; window.__game.RUNE_IDS=RUNE_IDS; window.__game.RCOST=RCOST; window.__game.rv=rv; window.__game.openRunes=openRunes; window.__game.closeRunes=closeRunes; window.__game.explode=(x,z)=>explode(x,z); window.__game.perfectDodge=()=>perfectDodge(); window.__game.doHit=(c)=>doHit(c); window.__game.cleanRunes=cleanRunes; window.__game.spawnPowered=(type,x,z,pw)=>spawnEnemy(type,x,z,{hp:FR.hp,dmg:FR.dmg,xp:FR.xp,atk:FR.atk,elite:true,pw}); window.__game.dropShard=()=>dropMat(H.x+0.8,H.z+0.3,'shard',1);
 window.__ready=true;
 
 // cutscene settings toggle (pause menu) + debug hook
