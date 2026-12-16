@@ -154,7 +154,7 @@ with sync_playwright() as p:
         W=lambda: pg.wait_for_timeout(700 if MOB else 1500)
         pg.wait_for_function(g+".state==='play'"); pg.wait_for_timeout(2500)
         pg.keyboard.press('KeyL'); W(); s1=pg.evaluate(g+'.state')
-        pg.keyboard.press('Tab'); W(); s2=pg.evaluate(g+'.state'); shown=pg.evaluate("document.getElementById('runes').classList.contains('show')")
+        pg.keyboard.press('KeyR'); W(); s2=pg.evaluate(g+'.state'); shown=pg.evaluate("document.getElementById('runes').classList.contains('show')")
         sh=pg.evaluate("(document.getElementById('rs-shards')||{}).textContent")
         ov=pg.evaluate("(()=>{ const r=document.getElementById('runes'); const bad=[]; for(const el of r.querySelectorAll('.rc,.sock,.ub9,.g9-tab,.det-n')){ const b=el.getBoundingClientRect(); if(b.width>0&&(b.right>innerWidth+1||b.bottom>innerHeight+1||b.left<-1||b.top<-1)) bad.push(el.className+':'+Math.round(b.right)+','+Math.round(b.bottom)); } return bad; })()")
         os.makedirs(ROOT+'/shots/gd10',exist_ok=True); pg.screenshot(path=f'{ROOT}/shots/gd10/runes_sheet_{MODE}.png')
@@ -172,12 +172,12 @@ with sync_playwright() as p:
         chk('ui_escape_closes',s3=='play' and not pg.evaluate("document.getElementById('runes').classList.contains('show')"),s3)
         # gamepad: Select opens stats, RB runes, D-pad, A, Y, X, LB back to stats, B closes
         P=lambda k: (pg.evaluate(g+".press('"+k+"')"),W())
-        P('Pad8'); P('Pad5'); st1=pg.evaluate(g+'.state')
+        P('Pad8'); P('Pad4'); st1=pg.evaluate(g+'.state')
         pg.evaluate(g+".Rn.setSel('g',5)"); P('Pad15'); P('Pad15'); sel=pg.evaluate(g+".Rn.sel()")
         P('Pad0'); sa=pg.evaluate("window.__game.H.runes.sock.slice()")
         P('Pad3'); ra=pg.evaluate("window.__game.H.runes.own.kindling")
         P('Pad2'); ua=pg.evaluate("window.__game.H.runes.sock.slice()")
-        P('Pad4'); st2=pg.evaluate(g+'.state'); P('Pad5'); P('Pad1'); st3=pg.evaluate(g+'.state')
+        P('Pad5'); st2=pg.evaluate(g+'.state'); P('Pad1'); st3=pg.evaluate(g+'.state')
         chk('ui_gamepad_full_nav',st1=='runes' and sel=={'z':'g','i':7} and sa==['reprise','kindling',None] and ra==3 and ua==['reprise',None,None] and st2=='levelup' and st3=='play',[st1,sel,sa,ra,ua,st2,st3])
         # touch / click: stats button, RUNES tab, tap rune, tap socket, RANK UP button, back
         pg.evaluate(g+".press('KeyL')"); W()

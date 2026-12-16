@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>REMNANT</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Remnant"><meta name="theme-color" content="#050407">
-<link rel="manifest" href="manifest.webmanifest?v=20261213w"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><link rel="stylesheet" href="game.css?v=20261213w"></head>
+<link rel="manifest" href="manifest.webmanifest?v=20261213x"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><link rel="stylesheet" href="game.css?v=20261213x"></head>
 <body>
 <canvas id="c"></canvas>
 <div id="labels"></div>
@@ -41,7 +41,7 @@
   <div class="tpress dk">↑↓←→ SELECT · ENTER / Ⓐ CONFIRM · ESC / START / Ⓑ RESUME</div><div class="btns"><button class="ub" data-key="Bestiary">BESTIARY</button><button class="ub mb" data-key="Customize">CUSTOMIZE CONTROLS</button><button class="ub cs-toggle" type="button" data-cs="1">CUTSCENES: ON</button></div><div class="snd"><label>MUSIC<input type="range" min="0" max="100" step="1" data-vol="music" aria-label="Music volume"></label><label>SFX<input type="range" min="0" max="100" step="1" data-vol="sfx" aria-label="Effects volume"></label></div></div></div>
 <div id="runes"></div>
 <div id="best"><div class="best-head"><b>BESTIARY</b><button class="ub best-x" data-key="Bestiary">BACK</button></div><div class="best-tabs"><button class="ub bt on" id="bt0" data-key="BestTab0">ENEMIES</button><button class="ub bt" id="bt1" data-key="BestTab1">ELITE POWERS</button><span class="bt-hint dk">TAB · LB / RB</span></div><div class="best-sum" id="best-sum"></div><div class="best-list" id="best-list"></div></div>
-<div id="lvlup" class="screen"><div class="tbox"><div class="hs-tabs"><button class="ub bt on" type="button" data-key="HsStats">STATS</button><button class="ub bt" type="button" data-key="HsRunes">RUNES</button><span class="bt-hint dk">TAB · LB / RB</span></div><div class="tlogo sm">LEVEL UP</div><div class="tsub"><span id="lvl-pts">3</span> STAT POINTS TO SPEND</div>
+<div id="lvlup" class="screen"><div class="tbox"><div class="hs-tabs"><button class="ub bt on" type="button" data-key="HsStats">STATS</button><button class="ub bt" type="button" data-key="HsSkills">SKILLS</button><button class="ub bt" type="button" data-key="HsRunes">RUNES</button><span class="bt-hint dk">TAB · LB / RB</span></div><div class="tlogo sm">LEVEL UP</div><div class="tsub"><span id="lvl-pts">3</span> STAT POINTS TO SPEND</div>
   <div class="row"><kbd>1</kbd><span>STRENGTH</span><b>0</b><i>+6% damage per point</i></div><div class="row"><kbd>2</kbd><span>DEXTERITY</span><b>0</b><i>+3% attack speed, +1% crit</i></div><div class="row"><kbd>3</kbd><span>CONSTITUTION</span><b>0</b><i>+12 max health</i></div>
   <div class="tsmall dk">1 / 2 / 3 or click · D-pad + Ⓐ · ESC / Ⓑ to save points for later (L)</div><div class="btns"><button class="ub" data-key="Escape">DONE</button></div></div></div>
 <div id="inv" class="screen"><div class="tbox"><div class="tlogo sm">INVENTORY</div><div id="inv-list"></div><div class="tsmall">better gear auto-equips on pickup</div><div class="btns"><button class="ub" data-key="Escape">CLOSE</button></div></div></div>
@@ -62,5 +62,5 @@
 <div id="fade"></div>
 <div id="rotate"><div><div class="rot-ic">⟲</div>ROTATE YOUR PHONE<br><small>Remnant plays in landscape</small></div></div>
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
-<script type="module" src="./src/main.js?v=20261213w"></script>
+<script type="module" src="./src/main.js?v=20261213x"></script>
 </body></html>

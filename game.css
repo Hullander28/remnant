@@ -703,3 +703,10 @@ body:has(#dres.show) #hud,body:has(#rem.show) #hud,body:has(#lb.show) #hud,body:
 .hs-tabs .bt-hint{font:bold 9px 'Courier New',monospace;color:#7a6f60;align-self:center;letter-spacing:1px}
 .dmg.rune{color:#cdb8ff;text-shadow:0 0 6px rgba(140,100,255,.8),0 2px 0 #000}
 #runes{background:radial-gradient(ellipse at center,rgba(10,4,4,.93),rgba(0,0,0,.985))}
+
+/* GD-10 SKILLS tab: tree nodes are tappable cells */
+#runes.sk .cell9{cursor:pointer}
+#runes.sk .g9-det .ub9{margin-top:6px}
+#runes.sk .det-box.bld .s{font-size:10px;color:#9a8d78;margin-top:4px}
+#runes.sk .spent{position:relative;z-index:2}
+#runes.sk.p .nd9.sel{outline-offset:2px}

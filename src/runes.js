@@ -180,10 +180,10 @@ export function createRunes(X){
        '<div class="btn-row">'+(si>=0?'<div class="ub9 sm'+(H.gold<fee?' dim':'')+'" data-key="RuneUnsock">UNSOCKET · '+fee+' G'+(P?'':' <span class="k">X</span>')+'</div>':'<div class="ub9 sm" data-key="RuneSock">'+(P?'':'<span class="k">ENTER</span> ')+'SOCKET</div>')+'</div>'+(msg?'<div class="det-msg">'+msg+'</div>':'')+'</div>'; }
     const inv='<div class="g9-inv panel9"><div class="inv-h"><span>RUNE SATCHEL</span><i>'+Object.keys(s.own).length+' / 10 FOUND</i></div><div class="rgrid">'+grid+'</div><div class="src"><div><b>BOSS FIRST-CLEAR</b>Floors 2 to 15 each give one rune. Duplicates turn into 5 shards.</div><div><b>POWERED ELITES</b>Drop Rune Shards (2 if double-powered) and rarely a whole rune.</div><div><b>RANK UP</b>Rank 1 to 5 costs 600 G and 35 shards per rune. Swapping costs 15 G x rank.</div></div></div>';
     const res='<span class="sh"><span>RUNE SHARDS</span><b id="rs-shards">'+(H.shards|0)+'</b></span><span><span>GOLD</span><b id="rs-gold">'+(H.gold|0)+'</b></span>';
-    const tabs='<div class="g9-tabs"><div class="g9-tab" data-key="HsStats"><span class="pad">LB</span>STATS</div><div class="g9-tab on" data-key="HsRunes">RUNES<span class="pad">RB</span></div></div>';
+    const tabs='<div class="g9-tabs"><div class="g9-tab" data-key="HsStats"><span class="pad">LB</span>STATS</div><div class="g9-tab" data-key="HsSkills">SKILLS</div><div class="g9-tab on" data-key="HsRunes">RUNES<span class="pad">RB</span></div></div>';
     const top='<div class="g9-top"><div class="g9-title">HERO SHEET</div>'+tabs+'<div class="g9-res">'+res+'</div><div class="ub9 sm g9-x" data-key="Escape">'+(P?'✕':'BACK <span class="k">ESC</span>')+'</div></div><div class="g9-rule"></div>';
     const foot=P?'<span><b>TAP</b> a rune · <b>TAP</b> a socket to place it · <b>RANK UP</b> costs gold + shards</span><span>Swap fee: <b>15 G</b> x rank</span>':
-     '<span><span class="k">↑↓←→</span> move <span class="k">ENTER</span> socket / rank up <span class="k">X</span> unsocket <span class="k">TAB</span> stats</span><span><span class="pd">D-pad</span> move <span class="pd">A</span> socket / rank up <span class="pd">Y</span> rank up <span class="pd">X</span> unsocket <span class="pd">LB</span><span class="pd">RB</span> tabs <span class="pd">B</span> back</span>';
+     '<span><span class="k">↑↓←→</span> move <span class="k">ENTER</span> socket / rank up <span class="k">X</span> unsocket <span class="k">TAB</span> next tab</span><span><span class="pd">D-pad</span> move <span class="pd">A</span> socket / rank up <span class="pd">Y</span> rank up <span class="pd">X</span> unsocket <span class="pd">LB</span><span class="pd">RB</span> tabs <span class="pd">B</span> back</span>';
     return {cls:P?'p':'d',h:top+'<div class="g9-body">'+wpn+inv+det+'</div><div class="g9-foot">'+foot+'</div>'}; }
   function draw(){ if(!root) return; const o=html(); root.className=o.cls+' show'; root.innerHTML=o.h; }
   function openUI(){ if(!root){ root=document.getElementById('runes'); } msg=''; const s=st(); if(sel.z==='g'&&!s.own[RUNE_IDS[sel.i]]){ const f=RUNE_IDS.findIndex(id=>s.own[id]); if(f>=0) sel={z:'g',i:f}; } draw(); }
@@ -197,7 +197,8 @@ export function createRunes(X){
   // returns 'stats' | 'close' | true (handled) | false
   function key(c){ msg=msg&&false; const s=st();
     if(c==='Escape'||c==='Pad1'||c==='KeyL'||c==='Pad8') return 'close';
-    if(c==='Tab'||c==='Pad4'||c==='Pad5'||c==='HsStats'||c==='KeyQ') return 'stats';
+    if(c==='Tab'||c==='Pad5'||c==='HsStats') return 'stats';
+    if(c==='Pad4'||c==='KeyQ'||c==='HsSkills') return 'skills';
     if(c==='HsRunes') return true;
     let m;
     if((m=/^RuneSel(\d)$/.exec(c))){ const i=+m[1]; if(sel.z==='g'&&sel.i===i) primary(); else { sel={z:'g',i}; msg=''; } draw(); return true; }
@@ -212,5 +213,5 @@ export function createRunes(X){
       else { const col=sel.i%5, row=(sel.i/5)|0; if(L){ if(col===0) sel={z:'s',i:row}; else sel.i--; } if(Rt&&col<4) sel.i++; if(U&&row>0) sel.i-=5; if(D&&row<1) sel.i+=5; }
       draw(); return true; }
     return false; }
-  return { reset, tick, render, swingMul, onHit, dmgMul, afterDmg, onKill, onPerfect, onExplode, goldMul, shardBonus, rank, grant, bossReward, eliteReward, rankUp, socket, unsocket, openUI, closeUI, draw, key, sel:()=>sel, setSel:(z,i)=>{ sel={z,i}; draw(); }, info:()=>({candles,reprT,lien:!!lien,lienT,q:q.length}) };
+  return { ignite, reset, tick, render, swingMul, onHit, dmgMul, afterDmg, onKill, onPerfect, onExplode, goldMul, shardBonus, rank, grant, bossReward, eliteReward, rankUp, socket, unsocket, openUI, closeUI, draw, key, sel:()=>sel, setSel:(z,i)=>{ sel={z,i}; draw(); }, info:()=>({candles,reprT,lien:!!lien,lienT,q:q.length}) };
 }
