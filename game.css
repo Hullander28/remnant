@@ -451,3 +451,26 @@ body.touch .lb-tab{min-height:40px}
 .lb-tab[disabled]{opacity:.5}
 
 body:has(#dres.show) #hud,body:has(#rem.show) #hud,body:has(#lb.show) #hud,body:has(#dres.show) #tc,body:has(#rem.show) #tc,body:has(#lb.show) #tc,body:has(#dres.show) #labels,body:has(#rem.show) #labels,body:has(#lb.show) #labels{visibility:hidden}
+
+/* GD-10 elite powers: tag above a powered elite, shard pickup text, Bestiary tab */
+.lbl.eptag{display:none;align-items:center;gap:7px;padding:2px 7px;background:rgba(6,4,4,.84);border:1px solid #8a6a3a;color:#f1d9a6;font:bold 11px/1 Georgia,serif;letter-spacing:1.5px;text-transform:uppercase;pointer-events:none}
+.eptag b{display:inline-flex;align-items:center;gap:4px;font-weight:bold}
+.eptag svg{width:14px;height:14px;flex:none;filter:drop-shadow(0 0 3px currentColor)}
+.eptag.up{box-shadow:0 0 9px #f2d27a;border-color:#f2d27a}
+.eptag.bind{padding:1px 3px;border-color:#2a8a86}.eptag.bind svg{width:13px;height:13px}
+.dmg.m-shard{color:#c9a8ff}
+.best-tabs{display:flex;align-items:center;gap:8px;margin:8px 0 2px}
+.best-tabs .bt{min-height:44px;min-width:110px;opacity:.65}.best-tabs .bt.on{opacity:1;border-color:#ffd27a;color:#ffd27a}
+.best-tabs .bt-hint{font:10px 'Courier New',monospace;color:#9a8d78;margin-left:auto}
+#best .brow.ep{border-left-color:var(--c)}
+#best .brow.ep b{display:flex;align-items:center;gap:7px;color:var(--c)}
+#best .brow.ep b em{display:inline-flex;width:18px;height:18px}#best .brow.ep b em svg{width:18px;height:18px}
+#best .brow.ep b u{margin-left:auto;font:10px 'Courier New',monospace;letter-spacing:2px;color:#9a8d78;text-decoration:none}
+#best .brow.ep i{display:block;font-style:normal}#best .brow.ep i s{text-decoration:none;color:var(--c);font:bold 10px 'Courier New',monospace;letter-spacing:1px;margin-right:4px}
+@media (max-height:430px){ #best .brow.ep i{display:block;font-size:10px} .best-tabs .bt{min-height:40px} #best .best-list:has(.ep){grid-template-columns:1fr 1fr} .best-tabs .bt-hint{display:none} }
+
+#best .best-list:has(.ep){display:block;column-count:2;column-gap:8px;min-height:0}
+#best .best-list:has(.ep) .brow.ep{break-inside:avoid;margin:0 0 6px;display:block;min-height:0}
+#best .brow.ep span{display:block;margin:2px 0}
+@media (max-height:430px){ #best .best-list:has(.ep){column-count:2} #best .brow.ep{padding:5px 7px} }
+@media (max-width:560px) and (min-height:431px){ #best .best-list:has(.ep){column-count:1} }

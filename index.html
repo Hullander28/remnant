@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>REMNANT</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Remnant"><meta name="theme-color" content="#050407">
-<link rel="manifest" href="manifest.webmanifest?v=20261213u"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><link rel="stylesheet" href="game.css?v=20261213u"></head>
+<link rel="manifest" href="manifest.webmanifest?v=20261213v"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><link rel="stylesheet" href="game.css?v=20261213v"></head>
 <body>
 <canvas id="c"></canvas>
 <div id="labels"></div>
@@ -39,7 +39,7 @@
   <tr><td>Attack (3-hit combo)</td><td>Left click / J</td><td>A / RT</td><td class="tcol">Big ⚔ button</td></tr><tr><td>Dodge roll</td><td>Space</td><td>B</td><td class="tcol">ROLL button</td></tr><tr><td>Bomb</td><td>Right click / K / 2</td><td>X / LT</td><td class="tcol">Bomb button</td></tr>
   <tr><td>Potion</td><td>E</td><td>Y</td><td class="tcol">Potion button</td></tr><tr><td>Stats / Inventory</td><td>L / I</td><td>Select</td><td class="tcol">Top buttons</td></tr><tr><td>Zoom</td><td>Mouse wheel</td><td>LB / RB</td><td class="tcol">Auto</td></tr><tr><td>Pause · Mute</td><td>Esc · M</td><td>Start</td><td class="tcol">‖ button</td></tr></table>
   <div class="tpress dk">↑↓←→ SELECT · ENTER / Ⓐ CONFIRM · ESC / START / Ⓑ RESUME</div><div class="btns"><button class="ub" data-key="Bestiary">BESTIARY</button><button class="ub mb" data-key="Customize">CUSTOMIZE CONTROLS</button><button class="ub cs-toggle" type="button" data-cs="1">CUTSCENES: ON</button></div><div class="snd"><label>MUSIC<input type="range" min="0" max="100" step="1" data-vol="music" aria-label="Music volume"></label><label>SFX<input type="range" min="0" max="100" step="1" data-vol="sfx" aria-label="Effects volume"></label></div></div></div>
-<div id="best"><div class="best-head"><b>BESTIARY</b><button class="ub best-x" data-key="Bestiary">BACK</button></div><div class="best-sum" id="best-sum"></div><div class="best-list" id="best-list"></div></div>
+<div id="best"><div class="best-head"><b>BESTIARY</b><button class="ub best-x" data-key="Bestiary">BACK</button></div><div class="best-tabs"><button class="ub bt on" id="bt0" data-key="BestTab0">ENEMIES</button><button class="ub bt" id="bt1" data-key="BestTab1">ELITE POWERS</button><span class="bt-hint dk">TAB · LB / RB</span></div><div class="best-sum" id="best-sum"></div><div class="best-list" id="best-list"></div></div>
 <div id="lvlup" class="screen"><div class="tbox"><div class="tlogo sm">LEVEL UP</div><div class="tsub"><span id="lvl-pts">3</span> STAT POINTS TO SPEND</div>
   <div class="row"><kbd>1</kbd><span>STRENGTH</span><b>0</b><i>+6% damage per point</i></div><div class="row"><kbd>2</kbd><span>DEXTERITY</span><b>0</b><i>+3% attack speed, +1% crit</i></div><div class="row"><kbd>3</kbd><span>CONSTITUTION</span><b>0</b><i>+12 max health</i></div>
   <div class="tsmall dk">1 / 2 / 3 or click · D-pad + Ⓐ · ESC / Ⓑ to save points for later (L)</div><div class="btns"><button class="ub" data-key="Escape">DONE</button></div></div></div>
@@ -61,5 +61,5 @@
 <div id="fade"></div>
 <div id="rotate"><div><div class="rot-ic">⟲</div>ROTATE YOUR PHONE<br><small>Remnant plays in landscape</small></div></div>
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
-<script type="module" src="./src/main.js?v=20261213u"></script>
+<script type="module" src="./src/main.js?v=20261213v"></script>
 </body></html>
