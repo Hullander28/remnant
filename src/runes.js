@@ -141,6 +141,7 @@ export function createRunes(X){
   function pickNew(rnd){ const s=st(); const un=RUNE_IDS.filter(id=>!s.own[id]); const pool=un.length?un:RUNE_IDS; return pool[Math.floor(rnd()*pool.length)%pool.length]; }
   function bossReward(depth,rnd){ const s=st(); if(depth<2||s.boss[depth]) return null; s.boss[depth]=1; return grant(pickNew(rnd||Math.random),'boss'); }
   function eliteReward(e){ const ch=e.pw&&e.pw.length>1?0.12:0.06; if(Math.random()<ch) return grant(pickNew(Math.random),'elite'); return null; }
+  function eventReward(){ return grant(pickNew(Math.random),'event'); }
   // ---------- economy actions ----------
   function rankUp(id){ const s=st(); const k=s.own[id]; if(!k) return 'none'; if(k>=5) return 'max'; const [g,sh]=RCOST[k]; if(H.gold<g||(H.shards|0)<sh) return 'poor'; H.gold-=g; H.shards-=sh; s.own[id]=k+1; X.Audio.play('levelup'); return 'ok'; }
   function socket(id,slot){ const s=st(); if(!s.own[id]) return 'none'; const n=open(); if(slot===undefined){ if(s.sock.includes(id)&&s.sock.indexOf(id)<n) return 'already'; slot=-1; for(let i=0;i<n;i++) if(!s.sock[i]){ slot=i; break; } if(slot<0) return 'full'; }
@@ -213,5 +214,5 @@ export function createRunes(X){
       else { const col=sel.i%5, row=(sel.i/5)|0; if(L){ if(col===0) sel={z:'s',i:row}; else sel.i--; } if(Rt&&col<4) sel.i++; if(U&&row>0) sel.i-=5; if(D&&row<1) sel.i+=5; }
       draw(); return true; }
     return false; }
-  return { ignite, reset, tick, render, swingMul, onHit, dmgMul, afterDmg, onKill, onPerfect, onExplode, goldMul, shardBonus, rank, grant, bossReward, eliteReward, rankUp, socket, unsocket, openUI, closeUI, draw, key, sel:()=>sel, setSel:(z,i)=>{ sel={z,i}; draw(); }, info:()=>({candles,reprT,lien:!!lien,lienT,q:q.length}) };
+  return { ignite, reset, tick, render, swingMul, onHit, dmgMul, afterDmg, onKill, onPerfect, onExplode, goldMul, shardBonus, rank, grant, bossReward, eliteReward, eventReward, rankUp, socket, unsocket, openUI, closeUI, draw, key, sel:()=>sel, setSel:(z,i)=>{ sel={z,i}; draw(); }, info:()=>({candles,reprT,lien:!!lien,lienT,q:q.length}) };
 }

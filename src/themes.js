@@ -1,8 +1,8 @@
 // Floor 3-5 themes: palettes, lighting, room decor and traps.
 import * as THREE from 'three';
-import { TEX } from '../lib/textures.js?v=20261213x';
-import * as M from '../lib/models.js?v=20261213x';
-import { N } from './grid.js?v=20261213x';
+import { TEX } from '../lib/textures.js?v=20261213y';
+import * as M from '../lib/models.js?v=20261213y';
+import { N } from './grid.js?v=20261213y';
 import { mergeGeometries } from '../vendor/addons/utils/BufferGeometryUtils.js';
 const PI=Math.PI;
 export const THEMES={

@@ -710,3 +710,59 @@ body:has(#dres.show) #hud,body:has(#rem.show) #hud,body:has(#lb.show) #hud,body:
 #runes.sk .det-box.bld .s{font-size:10px;color:#9a8d78;margin-top:4px}
 #runes.sk .spent{position:relative;z-index:2}
 #runes.sk.p .nd9.sel{outline-offset:2px}
+
+/* GD-11 */
+@keyframes potPulse{0%,100%{box-shadow:0 0 8px rgba(255,64,48,.75),0 0 18px rgba(255,64,48,.45);border-color:#ff5a4a}50%{box-shadow:0 0 16px rgba(255,90,70,1),0 0 28px rgba(255,64,48,.75);border-color:#ffa090}}
+#tb-potion.lowhp,#slot-pot.lowhp{animation:potPulse 1.05s ease-in-out infinite}
+.pot-ring{position:absolute;inset:-4px;width:calc(100% + 8px);height:calc(100% + 8px);pointer-events:none;opacity:0;transform:rotate(-90deg);z-index:5}
+.pot-ring.on{opacity:1}
+.pot-ring circle{fill:none;stroke:#ffd8c8;stroke-width:3.2;stroke-dasharray:113.1;stroke-dashoffset:113.1;stroke-linecap:round;filter:drop-shadow(0 0 4px #ff5030)}
+#evcard{position:fixed;inset:0;z-index:26;display:none;align-items:center;justify-content:center;pointer-events:auto;background:rgba(4,2,2,.38)}
+#evcard.show{display:flex}
+.ev-box{width:min(580px,92vw);max-height:88vh;overflow:auto;background:linear-gradient(180deg,rgba(24,14,10,.96),rgba(10,6,6,.97));border:1px solid #8a5a2a;box-shadow:0 0 36px rgba(0,0,0,.88);border-radius:6px;padding:16px 20px;font-family:Georgia,serif;color:#e8dcc2}
+.ev-ttl{text-align:center;font-size:24px;letter-spacing:.36em;color:#f3dec0;text-shadow:0 0 14px rgba(255,140,40,.45)}
+.ev-sub{text-align:center;font-size:12.5px;font-style:italic;color:#b8a58c;margin:4px 0 12px}
+.ev-row{display:flex;align-items:center;gap:12px;padding:10px 12px;margin-bottom:8px;border:1px solid rgba(154,102,48,.4);border-left:3px solid #ffc860;border-radius:5px;background:rgba(28,16,10,.72);cursor:pointer}
+.ev-row.sel{background:rgba(58,28,14,.88);border-color:#e09a4a}
+.ev-row.off{opacity:.55}
+.ev-tx{flex:1;min-width:0}
+.ev-nm{font:bold 13.5px 'Courier New',monospace;letter-spacing:1.8px;color:#fff0d4}
+.ev-ds{font-size:12px;color:#c9b89e;margin-top:2px}
+.ev-rw{font-size:12px;color:#ffd98a;margin-top:3px}
+.ev-btn{font:bold 11.5px 'Courier New',monospace;letter-spacing:2px;color:#ffe2b0;background:linear-gradient(#5a2e14,#2a1208);border:1px solid #c8782a;border-radius:5px;padding:7px 14px;cursor:pointer;white-space:nowrap}
+.ev-btn.ghost{background:rgba(24,14,10,.8);border-color:#7a5a3a;color:#c9b89a}
+.ev-btn.off{opacity:.45;pointer-events:none}
+.ev-hint{text-align:center;font:10.5px 'Courier New',monospace;letter-spacing:1.2px;color:#9a8870;margin-top:4px}
+body.touch .ev-box{padding:10px 14px;width:min(480px,90vw)}
+body.touch .ev-ttl{font-size:17px}
+body.touch .ev-sub{font-size:10.5px;margin:2px 0 6px}
+body.touch .ev-row{padding:6px 10px;margin-bottom:5px}
+body.touch .ev-nm{font-size:11.5px}
+body.touch .ev-ds,.ev-rw{font-size:10.5px}
+body.touch .ev-btn{font-size:10px;padding:5px 10px}
+body.touch .ev-hint{font-size:9px}
+#settings .set-box{width:min(680px,92vw);max-height:90vh;overflow:auto;background:linear-gradient(180deg,rgba(24,14,10,.97),rgba(10,6,6,.98));border:1px solid #8a5a2a;box-shadow:0 0 40px rgba(0,0,0,.9);border-radius:6px;padding:18px 24px;font-family:Georgia,serif;color:#e8dcc2;position:relative}
+.set-ttl{text-align:center;font-size:26px;letter-spacing:.38em;color:#f3dec0}
+.set-sub{text-align:center;font-size:12px;font-style:italic;color:#b8a58c;margin:2px 0 12px}
+.set-sec{font:bold 11px 'Courier New',monospace;letter-spacing:2.4px;color:#d6a468;margin:10px 0 5px}
+.set-row{display:flex;align-items:center;gap:12px;padding:8px 12px;margin-bottom:6px;border:1px solid rgba(154,102,48,.4);border-left:3px solid #c8782a;border-radius:5px;background:rgba(28,16,10,.72);cursor:pointer}
+.set-row.sel{background:rgba(58,28,14,.88);border-color:#e09a4a}
+.set-row.na{opacity:.55}
+.set-tx{flex:1;min-width:0}
+.set-nm{font:bold 13px 'Courier New',monospace;letter-spacing:1.6px;color:#fff0d4}
+.set-ds{font-size:11.5px;color:#bfb09a;margin-top:2px}
+.set-seg{display:flex;border:1px solid #8a5a2a;border-radius:5px;overflow:hidden}
+.set-seg button{border:0;background:transparent;color:#9a8a72;padding:6px 12px;font:bold 11px 'Courier New',monospace;letter-spacing:1.6px;cursor:pointer}
+.set-seg button.on{background:linear-gradient(#5a2e14,#2a1208);color:#ffe2b0}
+.set-tog{font:bold 11px 'Courier New',monospace;letter-spacing:1.8px;padding:6px 14px;border:1px solid #5a4030;border-radius:5px;background:rgba(20,12,8,.85);color:#9a8a72;cursor:pointer}
+.set-tog.on{border-color:#c8782a;color:#ffe2b0;background:linear-gradient(#4a2410,#220f06)}
+.set-note{font-size:11px;color:#a89880;line-height:1.4;margin:8px 0}
+.set-foot{display:flex;justify-content:center;gap:12px;margin-top:10px}
+body.touch #settings .set-box{padding:10px 14px}
+body.touch .set-ttl{font-size:18px}
+body.touch .set-sub{font-size:10px;margin-bottom:6px}
+body.touch .set-row{padding:5px 9px;margin-bottom:4px}
+body.touch .set-nm{font-size:11px}
+body.touch .set-ds{font-size:9.5px}
+body.touch .set-seg button,.set-tog{font-size:9.5px;padding:4px 9px}
+body.touch .set-note{font-size:9.5px;margin:4px 0}

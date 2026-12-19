@@ -1,15 +1,15 @@
 // Procedural floor: rooms + 3-wide corridors on a 1-unit grid, built with the lookdev room kit.
 import * as THREE from 'three';
-import { TEX, rng } from '../lib/textures.js?v=20261213x';
-import * as M from '../lib/models.js?v=20261213x';
-import { decorate, mergeStatics } from './themes.js?v=20261213x';
-import { decorate2 } from './themes2.js?v=20261213x';
-import { decorate4 } from './themes4.js?v=20261213x';
-import { decorate5 } from './themes5.js?v=20261213x';
-import { decorate3 } from './themes3.js?v=20261213x';
+import { TEX, rng } from '../lib/textures.js?v=20261213y';
+import * as M from '../lib/models.js?v=20261213y';
+import { decorate, mergeStatics } from './themes.js?v=20261213y';
+import { decorate2 } from './themes2.js?v=20261213y';
+import { decorate4 } from './themes4.js?v=20261213y';
+import { decorate5 } from './themes5.js?v=20261213y';
+import { decorate3 } from './themes3.js?v=20261213y';
 const PI=Math.PI;
 export const RARITY={common:0xe8e4da, rare:0x3f86ff, epic:0xb050ff, legendary:0xff8a1e};
-import { N } from './grid.js?v=20261213x';
+import { N } from './grid.js?v=20261213y';
 export { N };
 // Cutaway: walls/pillars between the camera and the hero dissolve (dithered) so the hero is never hidden.
 export const CUT={uHero:{value:new THREE.Vector3(0,1,0)}};
@@ -96,7 +96,7 @@ export function buildFloor(scene,L,TH){
     if(isStart||isStair){ const x=r.x+1.5, z=r.z+r.h-1.5; addFire(M.makeBrazier(),x,0,z,0); block(x,z); }
     // bones, rubble, blood
     const n=(r.w*r.h/10)|0; for(let k=0;k<n;k++){ const x=r.x+0.6+R()*(r.w-1.2), z=r.z+0.6+R()*(r.h-1.2); if(grid[(z|0)*N+(x|0)]!==1) continue; const t=R(); const o=t<0.5?M.femur(bone):t<0.75?M.skull(bone,boneD):t<0.85?M.ribcage(bone):null;
-      if(o){ o.position.set(x,0,z); o.rotation.y=R()*6; scene.add(o); } else { for(let q=0;q<3;q++){ const s=0.1+R()*0.25; M.add(scene,M.Do(s),stone,[x+(R()-0.5),s*0.3,z+(R()-0.5)],[R()*3,R()*3,R()*3]).castShadow=false; } } }
+      if(o){ o.traverse(c=>{ if(c.isMesh) c.castShadow=false; }); o.position.set(x,0,z); o.rotation.y=R()*6; scene.add(o); } else { for(let q=0;q<3;q++){ const s=0.1+R()*0.25; M.add(scene,M.Do(s),stone,[x+(R()-0.5),s*0.3,z+(R()-0.5)],[R()*3,R()*3,R()*3]).castShadow=false; } } }
     for(let k=0;k<2;k++){ const s=0.8+R()*1.4; const m=new THREE.Mesh(new THREE.PlaneGeometry(s,s),new THREE.MeshStandardMaterial({map:TEX.blood,transparent:true,depthWrite:false,roughness:0.4})); m.rotation.set(-PI/2,0,R()*6); m.position.set(r.x+1+R()*(r.w-2),0.035,r.z+1+R()*(r.h-2)); scene.add(m); }
     // rubble piles in corners
     for(const [cx,cz] of [[r.x+0.8,r.z+0.8],[r.x+r.w-0.8,r.z+0.8]]) for(let q=0;q<4;q++){ const s=0.15+R()*0.3; M.add(scene,M.Do(s),stone,[cx+(R()-0.5)*1.1,s*0.3,cz+(R()-0.5)*1.1],[R()*3,R()*3,R()*3]).castShadow=false; }
