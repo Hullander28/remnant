@@ -1,43 +1,44 @@
 // REMNANT — playable slice. Fixed 120 Hz simulation + render interpolation.
 import * as THREE from 'three';
-import { buildTextures, TEX, rng } from '../lib/textures.js?v=20261213y';
-import { buildPBR } from '../lib/pbr.js?v=20261213y';
-import * as M from '../lib/models.js?v=20261213y';
-import * as C from '../lib/chars.js?v=20261213y';
-import { genLayout, buildFloor, bfs, N, RARITY } from './dungeon.js?v=20261213y';
-import { Audio } from './audio.js?v=20261213y';
-import { FLOORHOST, HOST, ACH, itemName, floorRow, MATS, MAT_IDS, BUILDS, BUILD_IDS, WEAPON, BUFFS, MERCHANT } from './content.js?v=20261213y';
-import { safeLayout, buildSafehouse, applySafeUpgrades } from './safehouse.js?v=20261213y';
-import { setupTouch } from './touch.js?v=20261213y';
-import { Cel } from './cel.js?v=20261213y';
-import { Cutscene } from './cutscene.js?v=20261213y';
-import { createEpow, pickPowers, roomCap, EP, EP_IDS, EP_FL } from './epow.js?v=20261213y';
-import { createRunes, cleanRunes, RUNES, RUNE_IDS, RCOST, rv, sockOpen } from './runes.js?v=20261213y';
-import { createSkills, cleanSk, TREES, NODE, PTS, GOLD, spentAll } from './skills.js?v=20261213y';
-import { Rumble } from './rumble.js?v=20261213y';
-import { cleanWick, createWick, WICK_UPG, WICK_IDS } from './wick.js?v=20261213y';
-import { createEvents, EVENTS, EVENT_IDS } from './events.js?v=20261213y';
-import * as B from '../lib/bosses.js?v=20261213y';
+import { buildTextures, TEX, rng } from '../lib/textures.js?v=20261213z';
+import { buildPBR } from '../lib/pbr.js?v=20261213z';
+import * as M from '../lib/models.js?v=20261213z';
+import * as C from '../lib/chars.js?v=20261213z';
+import { genLayout, buildFloor, bfs, N, RARITY } from './dungeon.js?v=20261213z';
+import { Audio } from './audio.js?v=20261213z';
+import { FLOORHOST, HOST, ACH, itemName, floorRow, MATS, MAT_IDS, BUILDS, BUILD_IDS, WEAPON, BUFFS, MERCHANT } from './content.js?v=20261213z';
+import { safeLayout, buildSafehouse, applySafeUpgrades } from './safehouse.js?v=20261213z';
+import { setupTouch } from './touch.js?v=20261213z';
+import { Cel } from './cel.js?v=20261213z';
+import { Cutscene } from './cutscene.js?v=20261213z';
+import { createEpow, pickPowers, roomCap, EP, EP_IDS, EP_FL } from './epow.js?v=20261213z';
+import { createRunes, cleanRunes, RUNES, RUNE_IDS, RCOST, rv, sockOpen } from './runes.js?v=20261213z';
+import { createSkills, cleanSk, TREES, NODE, PTS, GOLD, spentAll } from './skills.js?v=20261213z';
+import { Rumble } from './rumble.js?v=20261213z';
+import { cleanWick, createWick, WICK_UPG, WICK_IDS } from './wick.js?v=20261213z';
+import { createEvents, EVENTS, EVENT_IDS } from './events.js?v=20261213z';
+import { thumbImg, portraitURL, specForItem, wickSpec, RARITY_COLOR, RARITY_LABEL } from './itemart.js?v=20261213z';
+import * as B from '../lib/bosses.js?v=20261213z';
 import { mergeGeometries } from '../vendor/addons/utils/BufferGeometryUtils.js';
-import { THEMES, buildStatues } from './themes.js?v=20261213y';
-import { THEMES2 } from './themes2.js?v=20261213y';
-import { THEMES3 } from './themes3.js?v=20261213y';
-import * as B3 from '../lib/bosses3.js?v=20261213y';
-import * as MN from '../lib/minions5.js?v=20261213y';
-import { THEMES4 } from './themes4.js?v=20261213y';
-import * as B4 from '../lib/bosses4.js?v=20261213y';
-import { THEMES5 } from './themes5.js?v=20261213y';
-import * as B5 from '../lib/bosses5.js?v=20261213y';
-import * as D from './descent.js?v=20261213y';
-import * as BD from './board.js?v=20261213y';
-import * as B2 from '../lib/bosses2.js?v=20261213y';
-import { CUT } from './dungeon.js?v=20261213y';
-import { Minimap } from './minimap.js?v=20261213y';
-import { rigidMerge, skinMergeRigid, phoneLOD, phoneLODScene, flattenStatic, bakeAll } from './rigidmerge.js?v=20261213y';
-import { atkCurve, applyAtkPose } from './heroanim.js?v=20261213y';
-import { SwingTrail } from './swingtrail.js?v=20261213y';
-import { makeHeroF, HEROF_PALETTES } from '../lib/heroF.js?v=20261213y';
-import { createCharSelect, cleanName } from './charselect.js?v=20261213y';
+import { THEMES, buildStatues } from './themes.js?v=20261213z';
+import { THEMES2 } from './themes2.js?v=20261213z';
+import { THEMES3 } from './themes3.js?v=20261213z';
+import * as B3 from '../lib/bosses3.js?v=20261213z';
+import * as MN from '../lib/minions5.js?v=20261213z';
+import { THEMES4 } from './themes4.js?v=20261213z';
+import * as B4 from '../lib/bosses4.js?v=20261213z';
+import { THEMES5 } from './themes5.js?v=20261213z';
+import * as B5 from '../lib/bosses5.js?v=20261213z';
+import * as D from './descent.js?v=20261213z';
+import * as BD from './board.js?v=20261213z';
+import * as B2 from '../lib/bosses2.js?v=20261213z';
+import { CUT } from './dungeon.js?v=20261213z';
+import { Minimap } from './minimap.js?v=20261213z';
+import { rigidMerge, skinMergeRigid, phoneLOD, phoneLODScene, flattenStatic, bakeAll } from './rigidmerge.js?v=20261213z';
+import { atkCurve, applyAtkPose } from './heroanim.js?v=20261213z';
+import { SwingTrail } from './swingtrail.js?v=20261213z';
+import { makeHeroF, HEROF_PALETTES } from '../lib/heroF.js?v=20261213z';
+import { createCharSelect, cleanName } from './charselect.js?v=20261213z';
 const LODD=+(new URLSearchParams(location.search).get('lodd')||0.16); // phone: hide floor decor smaller than this radius (traps/labels/crates exempt)
 const LODR=+(new URLSearchParams(location.search).get('lodr')||0.2); // phone: hide enemy detail meshes smaller than this radius
 globalThis.__CUTCLEAN=true; // C3 clean cutaway (no dither dissolve)
@@ -1246,29 +1247,29 @@ function openStation(id){ if(state!=='play') return;
 function closeStation(){ document.body.classList.remove('station'); el.st.classList.remove('show'); state='play'; stId=null; }
 function stationRows(){ const rows=[]; const T0=stTab;
   if(stId==='shop'&&T0===0){ for(const s of shopStock){ if(s.sold&&s.type!=='potion'&&s.type!=='bomb') continue;
-      if(s.type==='potion'){ const p=Math.round(22*dmul()); rows.push({name:'Suspicious Red Tonic',desc:'Heals 45%. You carry '+H.potions+' / '+H.potMax,price:p,cls:'common',btn:'BUY',ok:H.gold>=p&&H.potions<H.potMax,why:H.potions>=H.potMax?'POUCH FULL':'',fn:()=>{ H.gold-=p; H.potions++; bought(); }}); }
-      else if(s.type==='bomb'){ const p=Math.round(18*dmul()); rows.push({name:'Hand-Rolled Bomb',desc:'You carry '+H.bombs+' / '+H.bombMax,price:p,cls:'common',btn:'BUY',ok:H.gold>=p&&H.bombs<H.bombMax,why:H.bombs>=H.bombMax?'BANDOLIER FULL':'',fn:()=>{ H.gold-=p; H.bombs++; bought(); }}); }
-      else if(s.type==='gear'){ const it=s.it, p=buyValue(it), cur=H[it.kind]; const better=gearScore(it)>gearScore(cur); rows.push({name:it.name,desc:it.kind.toUpperCase()+' · '+statTxt(it)+(cur?' (yours: '+statTxt(cur)+')':'')+(better?' ▲':''),price:p,cls:it.rarity,btn:'BUY',ok:H.gold>=p&&(better||H.bag.length<BAG_MAX),fn:()=>{ H.gold-=p; s.sold=true; if(better){ if(cur) stow(cur); H[it.kind]=cleanItem(it); recalc(); toast('EQUIPPED '+it.name.toUpperCase(),1.8); } else stow(it); bought(); }}); }
-      else if(s.type==='buff'){ const B=BUFFS[s.id], p=Math.round(B.base*dmul()); rows.push({name:B.name,desc:B.desc,price:p,cls:'rare',btn:H.buffs[s.id]?'OWNED':'BUY',ok:H.gold>=p&&!H.buffs[s.id],fn:()=>{ H.gold-=p; H.buffs[s.id]=true; s.sold=true; bought(); }}); } }
-    const rc=Math.round(12*dmul()*Math.pow(1.6,shopRerolls)); rows.push({name:'↻ Reroll the stock',desc:'Ossian checks the back. The back is a hole.',price:rc,cls:'',btn:'REROLL',ok:H.gold>=rc,fn:()=>{ H.gold-=rc; shopRerolls++; genShop(); stLine=pick(MERCHANT.reroll); Audio.play('crate'); }}); 
+      if(s.type==='potion'){ const p=Math.round(22*dmul()); rows.push({name:'Suspicious Red Tonic',desc:'Heals 45%. You carry '+H.potions+' / '+H.potMax,price:p,cls:'common',btn:'BUY',ok:H.gold>=p&&H.potions<H.potMax,why:H.potions>=H.potMax?'POUCH FULL':'',pv:{t:'consumable',kind:'potion',have:H.potions,max:H.potMax},fn:()=>{ H.gold-=p; H.potions++; bought(); }}); }
+      else if(s.type==='bomb'){ const p=Math.round(18*dmul()); rows.push({name:'Hand-Rolled Bomb',desc:'You carry '+H.bombs+' / '+H.bombMax,price:p,cls:'common',btn:'BUY',ok:H.gold>=p&&H.bombs<H.bombMax,why:H.bombs>=H.bombMax?'BANDOLIER FULL':'',pv:{t:'consumable',kind:'bomb',have:H.bombs,max:H.bombMax},fn:()=>{ H.gold-=p; H.bombs++; bought(); }}); }
+      else if(s.type==='gear'){ const it=s.it, p=buyValue(it), cur=H[it.kind]; const better=gearScore(it)>gearScore(cur); rows.push({name:it.name,desc:it.kind.toUpperCase()+' · '+statTxt(it)+(cur?' (yours: '+statTxt(cur)+')':'')+(better?' ▲':''),price:p,cls:it.rarity,btn:'BUY',ok:H.gold>=p&&(better||H.bag.length<BAG_MAX),pv:{t:'gear',it,cur},fn:()=>{ H.gold-=p; s.sold=true; if(better){ if(cur) stow(cur); H[it.kind]=cleanItem(it); recalc(); toast('EQUIPPED '+it.name.toUpperCase(),1.8); } else stow(it); bought(); }}); }
+      else if(s.type==='buff'){ const B=BUFFS[s.id], p=Math.round(B.base*dmul()); rows.push({name:B.name,desc:B.desc,price:p,cls:'rare',btn:H.buffs[s.id]?'OWNED':'BUY',ok:H.gold>=p&&!H.buffs[s.id],pv:{t:'buff',id:s.id},fn:()=>{ H.gold-=p; H.buffs[s.id]=true; s.sold=true; bought(); }}); } }
+    const rc=Math.round(12*dmul()*Math.pow(1.6,shopRerolls)); rows.push({name:'↻ Reroll the stock',desc:'Ossian checks the back. The back is a hole.',price:rc,cls:'',btn:'REROLL',ok:H.gold>=rc,pv:{t:'service',kind:'reroll'},fn:()=>{ H.gold-=rc; shopRerolls++; genShop(); stLine=pick(MERCHANT.reroll); Audio.play('crate'); }}); 
     // gold sink: re-roll your weapon's affixes / raise its rarity tier
-    { const sink=[]; for(const k in (H.trophies||{})){ if(!(H.trophies[k]>0)||!TROPHY[k]) continue; const it=forgeUnique(k), fp=Math.round(80*dmul()), cur=H[it.kind]; sink.push({name:'⚒ Forge: '+it.name,desc:'Uses '+TROPHY[k].name+' ×1 (have '+H.trophies[k]+') · '+it.kind.toUpperCase()+' · '+statTxt(it)+(cur?' (yours: '+statTxt(cur)+')':''),price:fp,cls:'legendary',btn:'FORGE',ok:H.gold>=fp&&(!cur||H.bag.length<BAG_MAX),fn:()=>{ H.gold-=fp; H.trophies[k]--; if(cur) stow(cur); H[it.kind]=cleanItem(it); recalc(); bought(); toast('FORGED '+it.name.toUpperCase(),2); }}); }
+    { const sink=[]; for(const k in (H.trophies||{})){ if(!(H.trophies[k]>0)||!TROPHY[k]) continue; const it=forgeUnique(k), fp=Math.round(80*dmul()), cur=H[it.kind]; sink.push({name:'⚒ Forge: '+it.name,desc:'Uses '+TROPHY[k].name+' ×1 (have '+H.trophies[k]+') · '+it.kind.toUpperCase()+' · '+statTxt(it)+(cur?' (yours: '+statTxt(cur)+')':''),price:fp,cls:'legendary',btn:'FORGE',pv:{t:'gear',it,cur,service:'forge'},ok:H.gold>=fp&&(!cur||H.bag.length<BAG_MAX),fn:()=>{ H.gold-=fp; H.trophies[k]--; if(cur) stow(cur); H[it.kind]=cleanItem(it); recalc(); bought(); toast('FORGED '+it.name.toUpperCase(),2); }}); }
       const w=H.weapon; if(w){ if(!w.aff) w.aff=[];
       const NEXT={common:'rare',rare:'epic',epic:'legendary'}, nx=NEXT[w.rarity];
-      if(nx){ const tp=Math.round({common:60,rare:140,epic:320}[w.rarity]*dmul()); sink.push({name:'⬆ Temper your weapon → '+RAR_NAME[nx],desc:'Ossian hammers it until it agrees. Raises rarity, damage and adds an affix.',price:tp,cls:nx,btn:'TEMPER',ok:H.gold>=tp,fn:()=>{ H.gold-=tp; temperWeapon(w,nx); bought(); toast('WEAPON TEMPERED → '+RAR_NAME[nx],1.8); }}); }
-      if(w.aff.length){ const rp=Math.round(35*dmul()*(1+0.5*wpnRerolls)); sink.push({name:'↻ Re-roll weapon affixes',desc:'Now: '+(affTxt(w).slice(3)||'none'),price:rp,cls:w.rarity,btn:'RE-ROLL',ok:H.gold>=rp,fn:()=>{ H.gold-=rp; wpnRerolls++; w.aff=rollAffixes(w.rarity); recalc(); bought(); toast('NEW AFFIXES: '+affTxt(w).slice(3),2.2); }}); } } rows.splice(0,0,...sink); /* placed first so they are reachable on phones without scrolling */ }
+      if(nx){ const tp=Math.round({common:60,rare:140,epic:320}[w.rarity]*dmul()); sink.push({name:'⬆ Temper your weapon → '+RAR_NAME[nx],desc:'Ossian hammers it until it agrees. Raises rarity, damage and adds an affix.',price:tp,cls:nx,btn:'TEMPER',pv:{t:'gear',it:w,next:{...w,rarity:nx,val:Math.round(w.val*RMUL[nx]/RMUL[w.rarity])},service:'temper'},ok:H.gold>=tp,fn:()=>{ H.gold-=tp; temperWeapon(w,nx); bought(); toast('WEAPON TEMPERED → '+RAR_NAME[nx],1.8); }}); }
+      if(w.aff.length){ const rp=Math.round(35*dmul()*(1+0.5*wpnRerolls)); sink.push({name:'↻ Re-roll weapon affixes',desc:'Now: '+(affTxt(w).slice(3)||'none'),price:rp,cls:w.rarity,btn:'RE-ROLL',pv:{t:'gear',it:w,service:'reroll'},ok:H.gold>=rp,fn:()=>{ H.gold-=rp; wpnRerolls++; w.aff=rollAffixes(w.rarity); recalc(); bought(); toast('NEW AFFIXES: '+affTxt(w).slice(3),2.2); }}); } } rows.splice(0,0,...sink); /* placed first so they are reachable on phones without scrolling */ }
   }
   if(stId==='shop'&&T0===1){ if(!H.bag.length) rows.push({name:'Your bag is empty',desc:'Spare gear you find is stowed here so you can sell it.',btn:'',ok:false,cls:''});
-    H.bag.forEach((it,i)=>{ const p=sellValue(it); rows.push({name:itemLabel(it),desc:it.kind.toUpperCase()+' · '+statTxt(it),price:'+'+p,cls:it.rarity,btn:'SELL',ok:true,fn:()=>{ H.bag.splice(i,1); H.gold+=p; stLine=pick(MERCHANT.sell); Audio.play('gold'); }}); }); }
+    H.bag.forEach((it,i)=>{ const p=sellValue(it); rows.push({name:itemLabel(it),desc:it.kind.toUpperCase()+' · '+statTxt(it),price:'+'+p,cls:it.rarity,btn:'SELL',ok:true,pv:{t:'gear',it,cur:H[it.kind],mode:'sell'},fn:()=>{ H.bag.splice(i,1); H.gold+=p; stLine=pick(MERCHANT.sell); Audio.play('gold'); }}); }); }
   if(stId==='bench'&&T0===0){ for(const id of BUILD_IDS){ const B=BUILDS[id]; const l=id==='turret'?0:(H.upg[id]||0); const max=!B.repeat&&l>=B.max; const c=B.cost[Math.min(l,B.cost.length-1)];
-      const full=id==='turret'&&H.turrets>=3; rows.push({name:B.name+(B.repeat?' ('+H.turrets+'/3 carried)':' · '+(max?'MAX':'Lv '+l+' → '+(l+1))),desc:max?'Fully built.':B.desc(l),costHtml:max?'':costTxt(c),cls:max?'done':'',btn:max?'BUILT':full?'FULL':'BUILD',ok:!max&&!full&&hasMats(c),fn:()=>{ payMats(c); if(id==='turret'){ H.turrets++; H.upg.turretBuilt=1; } else H.upg[id]=l+1; applyUpgrades(); applySafeUpgrades(W,H.upg,H.turrets); Audio.play('levelup'); burst(W.stations.find(s=>s.id==='bench').x,1.2,RZ_BENCH,0xffe0a0,1.4,0.35); toast('BUILT: '+B.name.toUpperCase(),1.8); }}); } }
+      const full=id==='turret'&&H.turrets>=3; rows.push({name:B.name+(B.repeat?' ('+H.turrets+'/3 carried)':' · '+(max?'MAX':'Lv '+l+' → '+(l+1))),desc:max?'Fully built.':B.desc(l),costHtml:max?'':costTxt(c),cls:max?'done':'',btn:max?'BUILT':full?'FULL':'BUILD',pv:{t:'build',id,level:id==='turret'?H.turrets:l,max:max||full,rep:!!B.repeat},ok:!max&&!full&&hasMats(c),fn:()=>{ payMats(c); if(id==='turret'){ H.turrets++; H.upg.turretBuilt=1; } else H.upg[id]=l+1; applyUpgrades(); applySafeUpgrades(W,H.upg,H.turrets); Audio.play('levelup'); burst(W.stations.find(s=>s.id==='bench').x,1.2,RZ_BENCH,0xffe0a0,1.4,0.35); toast('BUILT: '+B.name.toUpperCase(),1.8); }}); } }
   if(stId==='bench'&&T0===1){ const w=H.weapon, l=w.lvl||1; const max=l>=WEAPON.max; const c=max?null:WEAPON.cost(l+1); const nd=Math.round(effDmg({...w,lvl:l+1}));
-    rows.push({name:itemLabel(w),desc:max?'Maximum level. It hums.':'Damage '+Math.round(effDmg(w))+' → '+nd+(WEAPON.fx[l+1]?' · unlocks '+WEAPON.fx[l+1].toUpperCase():''),price:max?'':c.gold,costHtml:max?'':costTxt(c.mats),cls:w.rarity,btn:max?'MAX':'LEVEL UP',ok:!max&&H.gold>=c.gold&&hasMats(c.mats),fn:()=>{ H.gold-=c.gold; payMats(c.mats); w.lvl=l+1; Audio.play('levelup'); burst(H.x,1.2,H.z,0xffd070,1.8,0.45); toast(w.name.toUpperCase()+' → LV'+w.lvl+(WEAPON.fx[w.lvl]?' · '+WEAPON.fx[w.lvl].toUpperCase()+'!':''),2.4); }});
-    for(const k of [3,5,7,10]) rows.push({name:(l>=k?'✓ ':'○ ')+'Lv'+k+' · '+WEAPON.fx[k],desc:WEAPON.fxDesc[k],cls:l>=k?'done':'locked',btn:'',ok:false}); }
-  if(stId==='bench'&&T0===2){ rows.push(...Wk.benchRows(hasMats,payMats,costTxt,(id,U)=>{ applyUpgrades(); recalc(); Audio.play('levelup'); burst(P.x,0.9,P.z,0x6ff0ff,1.6,0.4); toast('WICK TRAINED: '+U.name.toUpperCase(),2.0); })); }
-  if(stId==='stash'){ for(const s of ['weapon','armor','trinket']){ const it=H[s]; rows.push({name:(it?itemLabel(it):'—'),desc:'EQUIPPED '+s.toUpperCase()+(it?' · '+statTxt(it):''),cls:it?it.rarity:'',btn:'',ok:false}); }
-    H.bag.forEach((it,i)=>rows.push({name:itemLabel(it),desc:'BAG · '+it.kind.toUpperCase()+' · '+statTxt(it)+(gearScore(it)>gearScore(H[it.kind])?' ▲':''),cls:it.rarity,btn:'EQUIP',ok:true,btn2:'STORE',ok2:H.stash.length<24,fn:()=>{ const cur=H[it.kind]; H.bag.splice(i,1); if(cur) H.bag.push(cur); H[it.kind]=it; recalc(); Audio.play('pickup'); },fn2:()=>{ H.bag.splice(i,1); H.stash.push(it); Audio.play('ui'); }}));
-    H.stash.forEach((it,i)=>rows.push({name:itemLabel(it),desc:'STASH · '+it.kind.toUpperCase()+' · '+statTxt(it),cls:it.rarity,btn:'EQUIP',ok:true,btn2:'TAKE',ok2:H.bag.length<BAG_MAX,fn:()=>{ const cur=H[it.kind]; H.stash.splice(i,1); if(cur) H.stash.push(cur); H[it.kind]=it; recalc(); Audio.play('pickup'); },fn2:()=>{ H.stash.splice(i,1); H.bag.push(it); Audio.play('ui'); }})); }
+    rows.push({name:itemLabel(w),desc:max?'Maximum level. It hums.':'Damage '+Math.round(effDmg(w))+' → '+nd+(WEAPON.fx[l+1]?' · unlocks '+WEAPON.fx[l+1].toUpperCase():''),price:max?'':c.gold,costHtml:max?'':costTxt(c.mats),cls:w.rarity,btn:max?'MAX':'LEVEL UP',pv:{t:'weapon',it:w,level:l,next:l+1,max},ok:!max&&H.gold>=c.gold&&hasMats(c.mats),fn:()=>{ H.gold-=c.gold; payMats(c.mats); w.lvl=l+1; Audio.play('levelup'); burst(H.x,1.2,H.z,0xffd070,1.8,0.45); toast(w.name.toUpperCase()+' → LV'+w.lvl+(WEAPON.fx[w.lvl]?' · '+WEAPON.fx[w.lvl].toUpperCase()+'!':''),2.4); }});
+    for(const k of [3,5,7,10]) rows.push({name:(l>=k?'✓ ':'○ ')+'Lv'+k+' · '+WEAPON.fx[k],desc:WEAPON.fxDesc[k],cls:l>=k?'done':'locked',btn:'',ok:false,pv:{t:'weapon',it:w,level:l,next:k,milestone:true}}); }
+  if(stId==='bench'&&T0===2){ rows.push(...Wk.benchRows(hasMats,payMats,costTxt,(id,U)=>{ applyUpgrades(); recalc(); Audio.play('levelup'); burst(P.x,0.9,P.z,0x6ff0ff,1.6,0.4); toast('WICK TRAINED: '+U.name.toUpperCase(),2.0); })); rows.forEach((r,i)=>{ const id=WICK_IDS[i]; if(id&&!r.pv){ const l=(H.wick&&H.wick[id])||0; r.pv={t:'wick',id,ranks:{...(H.wick||{})},level:l,next:l+1,max:l>=WICK_UPG[id].max}; } }); }
+  if(stId==='stash'){ for(const s of ['weapon','armor','trinket']){ const it=H[s]; rows.push({name:(it?itemLabel(it):'—'),desc:'EQUIPPED '+s.toUpperCase()+(it?' · '+statTxt(it):''),cls:it?it.rarity:'',btn:'',ok:false,pv:it?{t:'gear',it,cur:it,mode:'equipped'}:undefined}); }
+    H.bag.forEach((it,i)=>rows.push({name:itemLabel(it),desc:'BAG · '+it.kind.toUpperCase()+' · '+statTxt(it)+(gearScore(it)>gearScore(H[it.kind])?' ▲':''),cls:it.rarity,btn:'EQUIP',ok:true,btn2:'STORE',ok2:H.stash.length<24,pv:{t:'gear',it,cur:H[it.kind],mode:'stash'},fn:()=>{ const cur=H[it.kind]; H.bag.splice(i,1); if(cur) H.bag.push(cur); H[it.kind]=it; recalc(); Audio.play('pickup'); },fn2:()=>{ H.bag.splice(i,1); H.stash.push(it); Audio.play('ui'); }}));
+    H.stash.forEach((it,i)=>rows.push({name:itemLabel(it),desc:'STASH · '+it.kind.toUpperCase()+' · '+statTxt(it),cls:it.rarity,btn:'EQUIP',ok:true,btn2:'TAKE',ok2:H.bag.length<BAG_MAX,pv:{t:'gear',it,cur:H[it.kind],mode:'stash'},fn:()=>{ const cur=H[it.kind]; H.stash.splice(i,1); if(cur) H.stash.push(cur); H[it.kind]=it; recalc(); Audio.play('pickup'); },fn2:()=>{ H.stash.splice(i,1); H.bag.push(it); Audio.play('ui'); }})); }
   return rows; }
 const RZ_BENCH=36.5;
 function bought(){ stLine=pick(MERCHANT.buy); Audio.play('gold'); }
@@ -1277,8 +1278,103 @@ const TITLES={shop:[MERCHANT.name,MERCHANT.title],bench:['WORKBENCH','Build upgr
 function renderStation(){ stRows=stationRows(); stSel=clamp(stSel,0,Math.max(0,stRows.length-1)); const [t,s]=TITLES[stId];
   $('st-title').textContent=t; $('st-sub').textContent=stLine?'“'+stLine+'”':s; $('st-wallet').innerHTML=el.mats.innerHTML||'';
   $('st-tabs').innerHTML=TABS[stId].map((n,i)=>'<button class="stab'+(i===stTab?' on':'')+'" data-tab="'+i+'">'+n+'</button>').join('');
-  $('st-list').innerHTML=stRows.map((r,i)=>'<div class="srow '+(r.cls||'')+(i===stSel?' sel':'')+'" data-i="'+i+'"><div class="sn"><b>'+r.name+'</b><i>'+r.desc+'</i>'+(r.costHtml?'<em>'+r.costHtml+'</em>':'')+'</div>'+(r.price!==undefined&&r.price!==''?'<span class="sp">◉ '+r.price+'</span>':'<span class="sp"></span>')+(r.btn?'<button class="sbtn'+(r.ok?'':' off')+'" data-act="'+i+'">'+(r.ok||!r.why?r.btn:r.why)+'</button>':'')+(r.btn2?'<button class="sbtn alt'+(r.ok2?'':' off')+'" data-act2="'+i+'">'+r.btn2+'</button>':'')+'</div>').join('');
-  const se=$('st-list').querySelector('.sel'); if(se&&se.scrollIntoView) se.scrollIntoView({block:'nearest'}); }
+  $('st-list').innerHTML=stRows.map((r,i)=>'<div class="srow '+(r.cls||'')+(i===stSel?' sel':'')+'" data-i="'+i+'">'+stThumb(r)+'<div class="sn"><b>'+r.name+'</b><i>'+r.desc+'</i>'+(r.costHtml?'<em>'+r.costHtml+'</em>':'')+'</div>'+(r.price!==undefined&&r.price!==''?'<span class="sp">◉ '+r.price+'</span>':'<span class="sp"></span>')+(r.btn?'<button class="sbtn'+(r.ok?'':' off')+'" data-act="'+i+'">'+(r.ok||!r.why?r.btn:r.why)+'</button>':'')+(r.btn2?'<button class="sbtn alt'+(r.ok2?'':' off')+'" data-act2="'+i+'">'+r.btn2+'</button>':'')+'</div>').join('');
+  const se=$('st-list').querySelector('.sel'); if(se&&se.scrollIntoView) se.scrollIntoView({block:'nearest'}); renderPreview(stRows[stSel]); }
+// ---- GD-13: Safe House item thumbnails + before/after preview panel (2D canvas art only, zero 3D draw calls) ----
+const pvEsc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rarCol=r=>RARITY_COLOR[r]||RARITY_COLOR.common, rarLab=r=>RARITY_LABEL[r]||String(r||'').toUpperCase();
+const PVSLOT={weapon:'WEAPON SLOT',armor:'ARMOR SLOT',trinket:'TRINKET SLOT'};
+const affList=it=>pvAff(it).join(', ');
+function stThumb(r){ try{ const v=r.pv; if(!v) return ''; let sp=null;
+  if(v.t==='gear'||v.t==='weapon') sp=specForItem(v.it);
+  else if(v.t==='consumable') sp={kind:v.kind};
+  else if(v.t==='buff') sp={kind:'buff',buff:v.id};
+  else if(v.t==='build') sp={kind:'build',build:v.id,level:v.level};
+  else if(v.t==='wick') sp=wickSpec(v.ranks,{id:v.id,rank:v.max?v.level:v.next});
+  else if(v.t==='service') sp={kind:'reroll'};
+  return sp?thumbImg(sp,36):''; }catch(e){ return ''; } }
+function pvCard(chip,spec,name,sub,col,gold){ let img=''; try{ const u=portraitURL(spec,150); if(u) img='<IMG alt="" draggable="false" src="'+u+'">'; }catch(e){}
+  return '<DIV class="pv-card'+(gold?' gold':'')+'" style="border-color:'+col+'"><SPAN class="pv-chip" style="color:'+col+'">'+pvEsc(chip)+'</SPAN>'+img+'<DIV class="pv-name">'+pvEsc(name)+'</DIV>'+(sub?'<DIV class="pv-sub" style="color:'+col+'">'+pvEsc(sub)+'</DIV>':'')+'</DIV>'; }
+const pvArrow='<DIV class="pv-arrow">➜</DIV>';
+const pvFmt=v=>(typeof v==='number')?String(Math.round(v*10)/10):String(v);
+// rows: [label, now, next?, higherIsBetter?]
+function pvTable(rows,h1,h2){ if(!rows.length) return ''; const two=h2!==undefined;
+  let h='<TABLE class="pv-table"><TR><TH></TH><TH>'+pvEsc(h1)+'</TH>'+(two?'<TH>'+pvEsc(h2)+'</TH><TH>CHANGE</TH>':'')+'</TR>';
+  for(const [lab,a,b,hib] of rows){ h+='<TR><TD>'+pvEsc(lab)+'</TD><TD>'+pvEsc(pvFmt(a))+'</TD>';
+    if(two){ let cls='', txt='—';
+      if(typeof a==='number'&&typeof b==='number'){ const d=Math.round((b-a)*10)/10; if(d!==0){ const good=(hib===false)?d<0:d>0; cls=good?'up':'down'; txt=(d>0?'▲ +':'▼ ')+d; } }
+      else if(b!==undefined&&String(a)!==String(b)){ cls=sellish?'':(hib===false?'down':'up'); txt=String(b); if(txt.length>12) txt='▲'; else txt=(cls?'▲ ':'')+txt; }
+      h+='<TD>'+pvEsc(b===undefined?'—':pvFmt(b))+'</TD><TD class="'+cls+'">'+pvEsc(txt)+'</TD>'; }
+    h+='</TR>'; }
+  return h+'</TABLE>'; }
+let sellish=false;
+function pvAff(it){ return (it&&it.aff&&it.aff.length)?it.aff.map(a=>AFFIX[a.k]?AFFIX[a.k].fmt(a.v):'').filter(Boolean):[]; }
+function pvGearStat(it){ if(!it) return null; return it.kind==='weapon'?['Damage',Math.round(effDmg(it))]:it.kind==='armor'?['Armor',it.val]:['Crit %',it.val]; }
+function pvGearSub(it){ if(!it) return ''; return it.kind==='weapon'?rarLab(it.rarity)+' · LV '+(it.lvl||1):rarLab(it.rarity); }
+const pvNote=(t,cls)=>'<DIV class="pv-note'+(cls?' '+cls:'')+'">'+pvEsc(t)+'</DIV>';
+function pvPips(have,max,add){ let h='<DIV class="pv-pips">'; for(let i=0;i<max;i++) h+='<SPAN class="pv-pip'+(i<have?' on':'')+(add&&i>=have&&i<have+add?' add':'')+'"></SPAN>'; return h+'</DIV>'; }
+const pvAffBlock=(lab,arr,cls)=>'<DIV><DIV class="pv-lab">'+lab+'</DIV><DIV class="pv-aff'+(arr.length?(cls?' '+cls:''):' dim')+'">'+(arr.length?arr.map(pvEsc).join(' · '):'none')+'</DIV></DIV>';
+function pvWrap(head,right,cards,scroll,solo){ return '<DIV class="pv-head"><SPAN>'+pvEsc(head)+'</SPAN><SPAN class="pv-right">'+pvEsc(right)+'</SPAN></DIV><DIV class="pv-cards'+(solo?' solo':'')+'">'+cards+'</DIV><DIV class="pv-scroll">'+scroll+'</DIV>'; }
+function buildPreview(r){ const v=r&&r.pv; sellish=false;
+  if(!v) return '<DIV class="pv-head"><SPAN>PREVIEW</SPAN></DIV><DIV class="pv-hint">'+pvEsc(r&&r.desc?r.desc:'Select a row to see its preview.')+'</DIV>';
+  if(v.t==='gear'){ const it=v.it, cur=v.cur, sell=v.mode==='sell', svc=v.service, kind=it.kind;
+    if(svc==='temper'){ const nx=v.next;
+      const cards=pvCard('NOW · '+rarLab(it.rarity),specForItem(it),it.name,pvGearSub(it),rarCol(it.rarity))+pvArrow+pvCard('AFTER · '+rarLab(nx.rarity),specForItem(nx,{service:'temper'}),it.name,pvGearSub(nx),'#ffd36a',true);
+      const rows=[['Rarity',rarLab(it.rarity),rarLab(nx.rarity)],['Damage',Math.round(effDmg(it)),Math.round(effDmg(nx))],['Affixes',(it.aff||[]).length,(it.aff||[]).length+1]];
+      return pvWrap('TEMPER PREVIEW',it.name,cards,pvTable(rows,'NOW','AFTER')+pvNote('Adds one new random affix when you temper.','gold')); }
+    if(svc==='reroll'){ const af=pvAff(it);
+      return pvWrap('RE-ROLL PREVIEW',it.name,'<DIV class="pv-cards one">'+pvCard('YOUR WEAPON · '+rarLab(it.rarity),specForItem(it,{service:'reroll'}),it.name,pvGearSub(it),rarCol(it.rarity))+'</DIV>',
+        '<DIV class="pv-lab">CURRENT AFFIXES</DIV>'+(af.length?af.map(a=>'<DIV class="pv-aff">'+pvEsc(a)+'</DIV>').join(''):pvNote('none'))+pvNote('Re-rolling swaps these for new random affixes.','gold'),true); }
+    if(v.mode==='equipped'){ const st=pvGearStat(it), af=pvAff(it);
+      return pvWrap('EQUIPPED',PVSLOT[kind]||'','<DIV class="pv-cards one">'+pvCard('EQUIPPED · '+rarLab(it.rarity),specForItem(it),itemLabel(it),pvGearSub(it),rarCol(it.rarity))+'</DIV>',
+        pvTable([['Rarity',rarLab(it.rarity)],[st[0],st[1]]],'NOW')+(af.length?'<DIV class="pv-lab">AFFIXES</DIV><DIV class="pv-aff">'+af.map(pvEsc).join(' · ')+'</DIV>':''),true); }
+    const forge=svc==='forge'; sellish=sell;
+    const head=sell?'SELL · COMPARE':forge?'FORGE PREVIEW':v.mode==='stash'?'GEAR · COMPARE':'COMPARE';
+    const tag=sell?'SELLING':forge?'FORGED':v.mode==='stash'?'THIS ITEM':'BUYING';
+    const rightChip=sell?'SELLING':forge?'FORGED · RELIC':v.mode==='stash'?'THIS · '+rarLab(it.rarity):'BUYING';
+    const left=cur?pvCard('EQUIPPED',specForItem(cur),itemLabel(cur),pvGearSub(cur),rarCol(cur.rarity)):pvCard('EQUIPPED',{kind:'empty'},'Nothing equipped','','#6a6258');
+    const cards=left+pvArrow+pvCard(rightChip,specForItem(it),itemLabel(it),pvGearSub(it),sell?rarCol(it.rarity):forge?'#ffa31a':'#ffd36a',!sell);
+    const a=pvGearStat(cur), b=pvGearStat(it), rows=[['Rarity',cur?rarLab(cur.rarity):'—',rarLab(it.rarity)]];
+    if(b) rows.push([b[0],a&&(!cur||cur.kind===it.kind)?a[1]:0,b[1]]);
+    const RO=['common','uncommon','rare','epic','legendary']; if(cur&&cur!==it){ rows[0].push(RO.indexOf(it.rarity)>=RO.indexOf(cur.rarity)); }
+    if((it.kind==='weapon'||(cur&&cur.kind==='weapon'))&&(!cur||(cur.lvl||1)!==(it.lvl||1))) rows.push(['Level',cur?'LV '+(cur.lvl||1):'—','LV '+(it.lvl||1)]);
+    let sc=pvTable(rows,'EQUIPPED',tag);
+    const aa=pvAff(cur), ba=pvAff(it);
+    if(aa.length||ba.length) sc+='<DIV class="pv-affs">'+pvAffBlock('EQUIPPED AFFIXES',aa)+pvAffBlock(tag+' AFFIXES',ba,'new')+'</DIV>';
+    if(cur&&cur===it) sc=pvNote('This is the item you have equipped.','gold');
+    if(sell) sc+=pvNote('Selling pays ◉ '+String(r.price||'').replace('+',''),'gold');
+    if(!sell&&!forge&&cur&&cur!==it){ const d=gearScore(it)-gearScore(cur); sc+=pvNote(d>0?'Better than what you have equipped ▲':d<0?'Weaker than what you have equipped ▼':'About the same as what you have equipped.',d>0?'ok':d<0?'bad':''); }
+    sellish=false;
+    return pvWrap(head,PVSLOT[kind]||'',cards,sc); }
+  if(v.t==='consumable'){ const pot=v.kind==='potion', full=v.have>=v.max;
+    return pvWrap(pot?'POTION':'BOMB','CARRY '+v.have+' / '+v.max,'<DIV class="pv-cards one">'+pvCard(pot?'TONIC':'BOMB',{kind:v.kind},pot?'Suspicious Red Tonic':'Hand-Rolled Bomb',pot?'HEALS 45%':'THROWN EXPLOSIVE',pot?'#e0504a':'#c8b8a0')+'</DIV>',
+      '<DIV class="pv-lab">CARRIED</DIV>'+pvPips(v.have,v.max,full?0:1)+pvNote(full?(pot?'Pouch full. Upgrade the Potion Pouch at the workbench.':'Bandolier full. Upgrade the Bomb Bandolier at the workbench.'):'After buying: '+(v.have+1)+' / '+v.max+' (gold pip)',full?'':'gold'),true); }
+  if(v.t==='buff'){ const B=BUFFS[v.id], owned=!!H.buffs[v.id];
+    return pvWrap('BUFF',owned?'OWNED':'NEXT FLOOR','<DIV class="pv-cards one">'+pvCard(owned?'OWNED':'FLASK',{kind:'buff',buff:v.id},B.name,'LASTS ONE FLOOR','#d8a030')+'</DIV>',pvNote(B.desc,'gold')+(owned?pvNote('Already bought for this visit.'):''),true); }
+  if(v.t==='service') return pvWrap('SHOP','STOCK','<DIV class="pv-cards one">'+pvCard('REROLL',{kind:'reroll'},'Reroll the stock','NEW GOODS','#c8b8a0')+'</DIV>',pvNote('Replaces the unsold items on the BUY shelf with fresh stock.'),true);
+  if(v.t==='build'){ const B=BUILDS[v.id], l=v.level;
+    if(v.rep){ const full=l>=3;
+      if(full) return pvWrap('BUILD',B.name.toUpperCase(),'<DIV class="pv-cards one">'+pvCard('FULL · 3 / 3',{kind:'build',build:v.id,level:l},B.name,'CARRIED','#5fd08a')+'</DIV>',pvTable([['Carried','3 / 3']],'NOW')+pvNote(B.desc(l)),true);
+      return pvWrap('BUILD',B.name.toUpperCase(),pvCard('NOW · '+l+' / 3',{kind:'build',build:v.id,level:l},B.name,'CARRIED','#b9b0a4')+pvArrow+pvCard('AFTER · '+(l+1)+' / 3',{kind:'build',build:v.id,level:l+1},B.name,'CARRIED','#ffd36a',true),pvTable([['Carried',l,l+1]],'NOW','AFTER')+pvNote(B.desc(l),'gold')); }
+    if(v.max) return pvWrap('UPGRADE PREVIEW',B.name.toUpperCase(),'<DIV class="pv-cards one">'+pvCard('MAX · LV '+l,{kind:'build',build:v.id,level:l},B.name,'FULLY BUILT','#5fd08a')+'</DIV>',pvNote(B.desc(Math.max(0,l-1)),'gold')+pvNote('Fully built.'),true);
+    return pvWrap('UPGRADE PREVIEW',B.name.toUpperCase(),pvCard('NOW · LV '+l,{kind:'build',build:v.id,level:l},B.name,l?'LEVEL '+l:'NOT BUILT','#b9b0a4')+pvArrow+pvCard('NEXT · LV '+(l+1),{kind:'build',build:v.id,level:l+1},B.name,'LEVEL '+(l+1)+' / '+B.max,'#ffd36a',true),
+      pvTable([['Level',l,l+1]],'NOW','NEXT')+pvNote('Next: '+B.desc(l),'gold')); }
+  if(v.t==='weapon'){ const w=v.it, l=v.level;
+    if(v.milestone){ const k=v.next, got=l>=k, fx=String(WEAPON.fx[k]).toUpperCase();
+      if(got) return pvWrap('MILESTONE','LV '+k+' · '+fx,'<DIV class="pv-cards one">'+pvCard('UNLOCKED · LV '+k,specForItem({...w,lvl:l}),w.name,fx,'#5fd08a')+'</DIV>',pvNote(WEAPON.fxDesc[k],'gold')+pvNote('Unlocked.','ok'),true);
+      return pvWrap('MILESTONE','LV '+k+' · '+fx,pvCard('NOW · LV '+l,specForItem({...w,lvl:l}),w.name,pvGearSub({...w,lvl:l}),rarCol(w.rarity))+pvArrow+pvCard('AT LV '+k,specForItem({...w,lvl:k}),w.name,fx,'#ffd36a',true),
+        pvTable([['Damage',Math.round(effDmg({...w,lvl:l})),Math.round(effDmg({...w,lvl:k}))]],'NOW','LV '+k)+pvNote(WEAPON.fxDesc[k],'gold')+pvNote('Reach Lv '+k+' to unlock.')); }
+    if(v.max) return pvWrap('UPGRADE PREVIEW',w.name.toUpperCase(),'<DIV class="pv-cards one">'+pvCard('MAX · LV '+l,specForItem({...w,lvl:l}),w.name,pvGearSub(w),'#5fd08a')+'</DIV>',pvTable([['Damage',Math.round(effDmg(w))]],'NOW')+pvNote('Maximum level. It hums.','gold'),true);
+    const n=l+1, ms=WEAPON.fx[n];
+    return pvWrap('UPGRADE PREVIEW',w.name.toUpperCase(),pvCard('NOW · LV '+l,specForItem({...w,lvl:l}),w.name,pvGearSub({...w,lvl:l}),rarCol(w.rarity))+pvArrow+pvCard('NEXT · LV '+n,specForItem({...w,lvl:n}),w.name,ms?String(ms).toUpperCase():pvGearSub({...w,lvl:n}),'#ffd36a',true),
+      pvTable([['Damage',Math.round(effDmg({...w,lvl:l})),Math.round(effDmg({...w,lvl:n}))]],'NOW','NEXT')+(ms?pvNote('Unlocks '+String(ms).toUpperCase()+': '+WEAPON.fxDesc[n],'gold'):'')); }
+  if(v.t==='wick'){ const U=WICK_UPG[v.id], l=v.level, n=Math.min(U.max,l+1);
+    if(v.max) return pvWrap('WICK PREVIEW',U.name.toUpperCase(),'<DIV class="pv-cards one">'+pvCard('MAX'+(U.max>1?' · LV '+l:''),wickSpec(v.ranks,{id:v.id,rank:l}),'Wick',U.name.toUpperCase(),'#5fd08a')+'</DIV>',pvNote(U.desc(Math.max(0,l-1)),'gold')+pvNote('Fully trained.'),true);
+    const locked=U.req&&!U.req(H);
+    return pvWrap('WICK PREVIEW',U.name.toUpperCase(),pvCard('NOW · LV '+l,wickSpec(v.ranks,{id:v.id,rank:l}),'Wick',l?'LEVEL '+l:'NOT TRAINED','#b9b0a4')+pvArrow+pvCard('AFTER · LV '+n,wickSpec(v.ranks,{id:v.id,rank:n}),'Wick','LEVEL '+n+(U.max>1?' / '+U.max:''),'#ffd36a',true),
+      pvTable([['Rank',l,n]],'NOW','AFTER')+pvNote('After: '+U.desc(l),'gold')+(locked?pvNote('Locked · '+U.reqTxt,'bad'):'')); }
+  return ''; }
+function renderPreview(r){ const elp=$('st-preview'); if(!elp) return; try{ elp.innerHTML=buildPreview(r); elp.scrollTop=0; }catch(e){ elp.innerHTML=''; } }
 function stationAct(i,alt){ const r=stRows[i]; if(!r) return false; if(alt){ if(!r.ok2||!r.fn2) return false; r.fn2(); } else { if(!r.ok||!r.fn){ if(r.btn&&stId==='shop'&&r.price!==undefined&&H.gold<r.price){ stLine=pick(MERCHANT.broke); renderStation(); } Audio.play('hurt'); return false; } r.fn(); } renderStation(); return true; }
 function stationKey(c){ if(c==='Escape'||c==='Pad1'||c==='KeyE'||c==='Interact'||c==='KeyF') closeStation();
   else if(c==='ArrowUp'||c==='KeyW'||c==='Pad12'){ stSel=(stSel-1+stRows.length)%Math.max(1,stRows.length); renderStation(); }
