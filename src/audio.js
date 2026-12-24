@@ -1,6 +1,6 @@
 // WebAudio: synthesized SFX + original procedural dungeon music. Starts on first user gesture; M toggles mute.
 // All sounds are generated here (no samples, no copyrighted tunes). Everything stops/suspends when the page is hidden.
-let ctx=null, master=null, comp=null, sfx=null, amb=null, musBus=null, duck=null, muted=false, noiseBuf=null, offline=false;
+let ctx=null, master=null, comp=null, sfx=null, amb=null, musBus=null, duck=null, vduck=null, muted=false, noiseBuf=null, offline=false;
 const live=new Set();            // every oscillator / buffer source we start, so nothing can outlive a suspend
 let mode='none', cur=null, drone=null, sleeping=false;
 const KEY='remnant.audio.v1';
@@ -14,6 +14,10 @@ function stopAll(){ for(const n of live){ try{ n.stop(); }catch(e){} try{ n.disc
 export const Audio={
   get liveN(){ return live.size; }, get modeNow(){ return mode; },
   get started(){ return !!ctx; }, get muted(){ return muted; },
+  context(){ return ctx; }, voiceOut(){ return master; },
+  // narrator: smoothly duck only the music bus while a voice line plays (level 1 = restore)
+  duckMusicForVoice(level){ if(!ctx||!vduck) return; const t=ctx.currentTime; vduck.gain.cancelScheduledValues(t); vduck.gain.setTargetAtTime(level,t,level<1?0.12:0.45); },
+  get voiceDuckLevel(){ return vduck?vduck.gain.value:1; },
   get musicVol(){ return vol.music; }, get sfxVol(){ return vol.sfx; },
   setMusicVol(v){ vol.music=Math.min(1,Math.max(0,+v||0)); saveVol(); if(musBus) musBus.gain.setTargetAtTime(vol.music*1.0,ctx.currentTime,0.03); },
   setSfxVol(v){ vol.sfx=Math.min(1,Math.max(0,+v||0)); saveVol(); if(sfx) sfx.gain.setTargetAtTime(vol.sfx*0.9,ctx.currentTime,0.03); },
@@ -28,10 +32,10 @@ export const Audio={
   // test / diagnostics
   debug(){ return { state:ctx?ctx.state:'none', live:live.size, mode, sleeping, drone:!!drone, track:cur?cur.name:null, music:vol.music, sfx:vol.sfx }; },
   // Offline render of a track/sting for sample export: returns {sampleRate, channels:[Float32Array,Float32Array]}
-  async renderOffline(name,seconds,sr=32000){ const keep={ctx,master,comp,sfx,amb,musBus,duck,noiseBuf,offline};
+  async renderOffline(name,seconds,sr=32000){ const keep={ctx,master,comp,sfx,amb,musBus,duck,vduck,noiseBuf,offline};
     const oc=new OfflineAudioContext(2,Math.ceil(seconds*sr),sr); ctx=oc; offline=true; const prm=Math.random; let seed=12345; Math.random=()=>{ seed=(seed*1664525+1013904223)>>>0; return seed/4294967296; }; makeGraph(true);
     try{ if(TR[name]){ const tk=mkTrack(name); const bd=tk.beat*4; let b=0; for(let t=0.1;t<seconds;t+=bd,b++) scheduleBar(tk,b%tk.bars,t); } else if(STING[name]){ STING[name](0.3,sfx); } else throw new Error('unknown '+name);
-    } finally { Math.random=prm; ({ctx,master,comp,sfx,amb,musBus,duck,noiseBuf,offline}=keep); }
+    } finally { Math.random=prm; ({ctx,master,comp,sfx,amb,musBus,duck,vduck,noiseBuf,offline}=keep); }
     const buf=await oc.startRendering(); return { sampleRate:sr, channels:[buf.getChannelData(0).slice(),buf.getChannelData(1).slice()], loopSeconds:TR[name]?TR[name].bars*60/TR[name].bpm*4:0 }; }
 };
 
@@ -39,7 +43,7 @@ function makeGraph(off){
   master=ctx.createGain(); master.gain.value=0.85; comp=ctx.createDynamicsCompressor(); comp.threshold.value=-10; comp.knee.value=12; comp.ratio.value=6; comp.attack.value=0.004; comp.release.value=0.2; master.connect(comp); comp.connect(ctx.destination);
   sfx=ctx.createGain(); sfx.gain.value=off?0.8:vol.sfx*0.9; sfx.connect(master);
   amb=ctx.createGain(); amb.gain.value=0; amb.connect(master);
-  duck=ctx.createGain(); duck.gain.value=1; duck.connect(master); musBus=ctx.createGain(); musBus.gain.value=off?0.6:vol.music*1.0; musBus.connect(duck);
+  duck=ctx.createGain(); duck.gain.value=1; duck.connect(master); vduck=ctx.createGain(); vduck.gain.value=1; vduck.connect(duck); musBus=ctx.createGain(); musBus.gain.value=off?0.6:vol.music*1.0; musBus.connect(vduck);
   noiseBuf=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate); const d=noiseBuf.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1;
 }
 function build(){

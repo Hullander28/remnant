@@ -816,3 +816,7 @@ body.touch .set-note{font-size:9.5px;margin:4px 0}
 }
 @media (max-width:620px) and (orientation:portrait){.st-body{flex-direction:column}#st-preview{flex:0 0 auto;max-height:42%}}
 @media (max-height:500px){#st-preview{padding:5px 7px;gap:3px}.pv-cards{gap:3px}.pv-card .pv-name{margin-top:1px}.pv-scroll{padding-bottom:1px}}
+.voice-toggle{display:block;margin:10px auto 0;font-size:12px;padding:8px 18px;min-width:0}
+body.touch #pause .voice-toggle{min-height:44px}
+.btns .voice-toggle{margin:0;font-size:15px;padding:12px 26px;min-width:160px}
+@media (max-height:500px){ #pause .btns .voice-toggle{font-size:13px;padding:8px 12px;min-width:0} }
