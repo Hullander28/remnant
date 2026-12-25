@@ -1,10 +1,10 @@
 // REMNANT · THE REMAINDER (Endless Descent) — pure rules shared by the game and the leaderboard server.
 // No imports, no DOM: the same file is copied into board/ so the server recomputes scores with identical maths.
-export const LAST = 15;
+export const LAST = 25;
 export const bio = (d) => ((Math.max(1, d | 0) - 1) % LAST) + 1;           // biome (campaign floor) used for look, roster, boss
 export const cycleOf = (d) => Math.floor((Math.max(1, d | 0) - 1) / LAST) + 1; // 1-based cycle number
 // growth past depth 15, halved after depth 46 so runs end from mistakes rather than one-shots
-export const excess = (d) => { d = d | 0; return d <= LAST ? 0 : d <= 46 ? d - LAST : 31 + (d - 46) * 0.5; };
+export const excess = (d) => { d = d | 0; return d <= LAST ? 0 : d <= LAST + 31 ? d - LAST : 31 + (d - (LAST + 31)) * 0.5; };
 // Depth 1-15 = the campaign rows exactly. Past 15 we continue from the Floor 15 row (no difficulty cliff when a cycle restarts).
 export function descentRow(d, floorRow) {
   d = Math.max(1, d | 0);
@@ -24,10 +24,10 @@ export function descentRow(d, floorRow) {
 }
 // Mean base HP of the enemies a biome's roster spawns (measured by tools_gd7/roster.py). Past depth 15 the biome roster restarts at the weak end, so HP is scaled by
 // ROSTER[15]/ROSTER[biome]: the average enemy at depth d+1 is never weaker than at depth d (no cliff at 15->16 or at any cycle restart).
-export const ROSTER = { 1: 37.0, 2: 32.8, 3: 33.5, 4: 43.71, 5: 40.37, 6: 41.8, 7: 67.58, 8: 30.82, 9: 49.82, 10: 58.95, 11: 40.75, 12: 55.61, 13: 44.92, 14: 49.5, 15: 50.0 };
+export const ROSTER = { 1: 37.0, 2: 32.8, 3: 33.5, 4: 43.71, 5: 40.37, 6: 41.8, 7: 67.58, 8: 30.82, 9: 49.82, 10: 58.95, 11: 40.75, 12: 55.61, 13: 44.92, 14: 49.5, 15: 50.0, 16: 50.0, 17: 50.0, 18: 50.0, 19: 50.0, 20: 50.0, 21: 50.0, 22: 50.0, 23: 50.0, 24: 50.0, 25: 50.0 };
 export const rosterMul = (d) => (d | 0) <= LAST ? 1 : (ROSTER[LAST] / ROSTER[bio(d)]);
 // Boss base HP is per biome (warden 1400 ... Sovereign 7600); past depth 15 no boss may start below the Floor 15 boss
-export const BOSS_BASE_MIN = 7600;
+export const BOSS_BASE_MIN = 16500;
 // "threat" readout: enemy HP versus the Floor 15 row (shown from depth 16)
 export function threat(d, floorRow) { return descentRow(d, floorRow).hp / floorRow(LAST).hp; }
 

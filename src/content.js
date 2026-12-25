@@ -17,7 +17,7 @@ export const HOST={
   death:["And they're down! Don't worry, folks, we have plenty more where that came from. Like, a warehouse.","That was a lot of effort for a very short episode. Thanks for playing, I guess.","We'll be naming a hallway after you. A small one. With a puddle.","The audience would like a refund. The audience is not getting a refund."],
   sealed:["The stairwell sealed. You're décor now. Tasteful, though.","Time's up! Floor's closed. Please remain where you are forever."],
   stairsSealed:["The stairwell is sealed while the Warden breathes. Well, 'breathes.' Do something about that."],
-  seasonDone:["The Sovereign Remnant falls and the throne is empty at last! Fifteen floors, one champion. That's the season, folks. Same dungeon, next season. Probably."],
+  seasonDone:["The Colophon closes and the last page is sealed! Twenty-five floors, one champion. That's the season, folks. Same dungeon, next season. Probably."],
   floor2Done:["You made it to the bottom of Floor Two! That's where our budget ran out. Stay tuned for Floor Three."],
   dodge:["Rolled right through it! The insurance adjuster is weeping with joy."],
 };
@@ -48,19 +48,24 @@ export function itemName(kind,rar,R){ const p=a=>a[(R()*a.length)|0]; return p(P
 // Dec 13 difficulty bump (+15-20%): hp/dmg up, denser packs, more elites, slightly faster enemies (lower atk), boss = boss HP+damage multiplier, bossCd = boss gap between attacks (lower = shorter gaps; telegraph wind-ups unchanged)
 // Dec 14: +15% difficulty incl. bosses (boss 1.265 -> 1.455, floor 1 Warden 1.366; hp/dmg x1.15, pack/elite x1.07; floor 1 only +8%/+4%) and gold drops x0.8 (Steven: grind a little).
 // GD-8 (Dec 15, Steven: 'take gold way down, I want to grind to max things out'): gold column x0.30, F11+ growth 1.05/floor (was 1.2); sellValue is val*0.15 in main.js.
+// Dec 24 (Floors 16-25 + 15-18% difficulty pass): Floor 1 unchanged; F2-F25+ HP x(1.15..1.18), DMG x(1.12..1.15), atk x(0.97..0.94), elite x1.15 (cap 0.50), boss 1.455 -> 1.673, timer x0.95. F16-25 continue from F15 at +12% HP, +9% DMG, +5% gold per floor, timer 741s. Gold/XP/pack/drop/odds unchanged.
 export const FLOORS=[
-  {floor:1, hp:0.84, dmg:0.78, atk:1.24, pack:0.73, elite:0.021, boss:1.366, bossCd:0.80, timer:1350, xp:1.0, gold:0.240, drop:0.55, odds:[72,23,4.4,0.6], mats:{scrap:40,bone:34,cloth:22,gear:4,core:0.6}},
-  {floor:2, hp:1.39, dmg:1.26, atk:1.05, pack:1.05, elite:0.075, boss:1.455, bossCd:0.80, timer:1230, xp:1.4, gold:0.312, drop:0.6,  odds:[58,30,9.5,2.5], mats:{scrap:34,bone:30,cloth:20,gear:13,core:2.5}},
-  {floor:3, hp:1.93, dmg:1.67, atk:0.94, pack:1.23, elite:0.139, boss:1.455, bossCd:0.80, timer:1170, xp:1.8, gold:0.408, drop:0.65, odds:[45,34,15,6],    mats:{scrap:28,bone:26,cloth:19,gear:20,core:5}},
-  {floor:4, hp:2.53, dmg:2.07, atk:0.87, pack:1.39, elite:0.193, boss:1.455, bossCd:0.80, timer:1110,  xp:2.3, gold:0.528, drop:0.7,  odds:[34,36,21,9],    mats:{scrap:24,bone:22,cloth:18,gear:24,core:8}},
-  {floor:5, hp:3.20, dmg:2.47, atk:0.80, pack:1.55, elite:0.246, boss:1.455, bossCd:0.80, timer:1050,  xp:2.9, gold:0.672, drop:0.75, odds:[25,36,26,13],   mats:{scrap:20,bone:20,cloth:16,gear:28,core:12}},
-  {floor:6, hp:3.68, dmg:2.82, atk:0.76, pack:1.63, elite:0.278, boss:1.455, bossCd:0.80, timer:990, xp:3.5, gold:0.816, drop:0.78, odds:[18,34,30,18],   mats:{scrap:17,bone:18,cloth:14,gear:30,core:16}},
-  {floor:7, hp:4.20, dmg:3.16, atk:0.73, pack:1.69, elite:0.310, boss:1.455, bossCd:0.80, timer:960, xp:4.1, gold:0.960, drop:0.80, odds:[12,32,34,22],   mats:{scrap:15,bone:16,cloth:12,gear:32,core:20}},
-  {floor:8, hp:4.71, dmg:3.51, atk:0.70, pack:1.75, elite:0.342, boss:1.455, bossCd:0.80, timer:930, xp:4.8, gold:1.104, drop:0.82, odds:[8,28,36,28],    mats:{scrap:13,bone:14,cloth:10,gear:34,core:25}},
-  {floor:9, hp:5.23, dmg:3.85, atk:0.67, pack:1.82, elite:0.374, boss:1.455, bossCd:0.80, timer:900, xp:5.4, gold:1.248, drop:0.84, odds:[6,26,38,30],  mats:{scrap:11,bone:12,cloth:9,gear:36,core:30}},
-  {floor:10, hp:5.75, dmg:4.20, atk:0.64, pack:1.88, elite:0.407, boss:1.455, bossCd:0.80, timer:870, xp:6.1, gold:1.416, drop:0.86, odds:[4,24,38,34],  mats:{scrap:10,bone:10,cloth:8,gear:38,core:34}}];
-export function floorRow(n){ const i=Math.max(1,n|0); if(i<=FLOORS.length) return FLOORS[i-1]; const L=FLOORS[FLOORS.length-1], k=i-FLOORS.length;
-  return {...L,floor:i,hp:L.hp*Math.pow(1.22,k),dmg:L.dmg*Math.pow(1.15,k),pack:Math.min(2.0,L.pack+0.05*k),elite:Math.min(0.45,L.elite+0.03*k),timer:Math.max(780,L.timer-30*k),xp:L.xp*Math.pow(1.2,k),gold:L.gold*Math.pow(1.05,k)}; }
+  {floor:1, hp:0.84, dmg:0.78, atk:1.24, pack:0.73, elite:0.021, boss:1.366, bossCd:0.8, timer:1350, xp:1, gold:0.240, drop:0.55, odds:[72,23,4.4,0.6], mats:{"scrap":40,"bone":34,"cloth":22,"gear":4,"core":0.6}},
+  {floor:2, hp:1.61, dmg:1.42, atk:1.01, pack:1.05, elite:0.086, boss:1.673, bossCd:0.8, timer:1169, xp:1.4, gold:0.312, drop:0.6, odds:[58,30,9.5,2.5], mats:{"scrap":34,"bone":30,"cloth":20,"gear":13,"core":2.5}},
+  {floor:3, hp:2.25, dmg:1.9, atk:0.9, pack:1.23, elite:0.16, boss:1.673, bossCd:0.8, timer:1112, xp:1.8, gold:0.408, drop:0.65, odds:[45,34,15,6], mats:{"scrap":28,"bone":26,"cloth":19,"gear":20,"core":5}},
+  {floor:4, hp:2.97, dmg:2.36, atk:0.82, pack:1.39, elite:0.222, boss:1.673, bossCd:0.8, timer:1055, xp:2.3, gold:0.528, drop:0.7, odds:[34,36,21,9], mats:{"scrap":24,"bone":22,"cloth":18,"gear":24,"core":8}},
+  {floor:5, hp:3.78, dmg:2.84, atk:0.75, pack:1.55, elite:0.283, boss:1.673, bossCd:0.8, timer:998, xp:2.9, gold:0.672, drop:0.75, odds:[25,36,26,13], mats:{"scrap":20,"bone":20,"cloth":16,"gear":28,"core":12}},
+  {floor:6, hp:4.34, dmg:3.24, atk:0.71, pack:1.63, elite:0.32, boss:1.673, bossCd:0.8, timer:941, xp:3.5, gold:0.816, drop:0.78, odds:[18,34,30,18], mats:{"scrap":17,"bone":18,"cloth":14,"gear":30,"core":16}},
+  {floor:7, hp:4.96, dmg:3.63, atk:0.69, pack:1.69, elite:0.356, boss:1.673, bossCd:0.8, timer:912, xp:4.1, gold:0.960, drop:0.8, odds:[12,32,34,22], mats:{"scrap":15,"bone":16,"cloth":12,"gear":32,"core":20}},
+  {floor:8, hp:5.56, dmg:4.04, atk:0.66, pack:1.75, elite:0.393, boss:1.673, bossCd:0.8, timer:884, xp:4.8, gold:1.104, drop:0.82, odds:[8,28,36,28], mats:{"scrap":13,"bone":14,"cloth":10,"gear":34,"core":25}},
+  {floor:9, hp:6.17, dmg:4.43, atk:0.63, pack:1.82, elite:0.43, boss:1.673, bossCd:0.8, timer:855, xp:5.4, gold:1.248, drop:0.84, odds:[6,26,38,30], mats:{"scrap":11,"bone":12,"cloth":9,"gear":36,"core":30}},
+  {floor:10, hp:6.78, dmg:4.83, atk:0.6, pack:1.88, elite:0.468, boss:1.673, bossCd:0.8, timer:827, xp:6.1, gold:1.416, drop:0.86, odds:[4,24,38,34], mats:{"scrap":10,"bone":10,"cloth":8,"gear":38,"core":34}}
+];
+export function floorRow(n){ const i=Math.max(1,n|0); if(i<=FLOORS.length) return FLOORS[i-1]; const L=FLOORS[FLOORS.length-1];
+  if(i<=15){ const k=i-FLOORS.length;
+    return {...L,floor:i,hp:+(L.hp*Math.pow(1.22,k)).toFixed(2),dmg:+(L.dmg*Math.pow(1.15,k)).toFixed(2),pack:Math.min(2.0,+(L.pack+0.05*k).toFixed(2)),elite:Math.min(0.50,+(L.elite+0.03*k).toFixed(3)),timer:Math.max(741,Math.round(Math.max(780,870-30*k)*0.95)),xp:+(L.xp*Math.pow(1.2,k)).toFixed(2),gold:+(L.gold*Math.pow(1.05,k)).toFixed(3)}; }
+  const f15=floorRow(15), k15=i-15;
+  return {...f15,floor:i,hp:+(f15.hp*Math.pow(1.12,k15)).toFixed(2),dmg:+(f15.dmg*Math.pow(1.09,k15)).toFixed(2),pack:2.0,elite:0.50,timer:741,xp:+(f15.xp*Math.pow(1.12,k15)).toFixed(2),gold:+(L.gold*Math.pow(1.05,i-FLOORS.length)).toFixed(3)}; }
 export const MATS={scrap:{name:'Scrap',css:'#b4bcc6',color:0x9aa3ad},bone:{name:'Bone',css:'#e8dcc0',color:0xe0d4b0},cloth:{name:'Cloth',css:'#c9876a',color:0xa8634a},gear:{name:'Gears',css:'#e0b04a',color:0xd9a93a},core:{name:'Glowing Core',css:'#6ff5e4',color:0x5ff0e0}};
 export const MAT_IDS=['scrap','bone','cloth','gear','core'];
 // workbench builds: each level lists its material cost; turret is a repeatable item
@@ -143,4 +148,45 @@ export const FLOORHOST={
      boss:["Kneel for THE SOVEREIGN REMNANT! Our finale, three acts, no intermission.","THE SOVEREIGN REMNANT rises from the throne. Everything ends here."],
      phase:["The Sovereign's armour cracks! Something worse is underneath!"],
      dead:["THE SOVEREIGN REMNANT FALLS! What a finale! The stairwell to glory is open!","The throne is empty! Take the stairs, champ, you've earned it."]}
+,
+  16:{start:["Floor Sixteen: the Salt Psalm. The choir sings in crust and rose.","Welcome to the Salt Psalm! Watch the chime plates—they bite back."],
+     boss:["THE PSALMIST lifts his salt staves! Mind the rings as they crystallize.","THE PSALMIST begins the hymn! Don't stand on the chorus."],
+     phase:["The Psalmist's hymn rises an octave! Faster rings, sharper salt!"],
+     dead:["THE PSALMIST crumbles to dust! Stairwell's open.","The hymn ends on a flat note! Take the stairs, champ."]},
+  17:{start:["Floor Seventeen: the Lacuna. Mind the margins. The map is missing pieces.","Welcome to the Lacuna! Don't step where the ink ran out."],
+     boss:["THE CARTOGRAPHER opens his compasses! Dodge the red lines across the gap.","THE CARTOGRAPHER is redrawing the room—with you outside the border!"],
+     phase:["The Cartographer blinks faster! Twice the lines, half the floor!"],
+     dead:["THE CARTOGRAPHER is off the map! Stairwell's open.","Chart torn! Stairwell's open, champ."]},
+  18:{start:["Floor Eighteen: the Almonry. Every bowl asks for more than you carry.","Welcome to the Almonry! Mind the bronze grates—they vent hot gold."],
+     boss:["THE ALMONER raises his twin bowls! Watch the pull before they burst.","THE ALMONER is taking collections. Your health bar is first."],
+     phase:["The Almoner overflows! Stronger pull, wider molten bursts!"],
+     dead:["THE ALMONER'S bowls shatter! Stairwell's open.","Collection's over! Take the stairs, champ."]},
+  19:{start:["Floor Nineteen: the Quietude. Even footsteps are weighed and silenced.","Welcome to the Quietude! Keep out of the lavender pools."],
+     boss:["THE QUIETUS drifts out of the mist! Watch the silence pulses.","THE QUIETUS wants quiet. You're making far too much noise."],
+     phase:["The Quietus deepens the hush! Dimmer air, heavier pulses!"],
+     dead:["THE QUIETUS dissolves! Noise is back on the menu. Stairwell's open.","Silence broken! Stairwell's open, champ."]},
+  20:{start:["Floor Twenty: the Palinode. Every blow you strike is remembered here.","Welcome to the Palinode! Watch overhead—the chandeliers are loose."],
+     boss:["THE PALINODIST spins his twin glaive! Mind the echoes of your own strikes.","THE PALINODIST remembers every swing. Don't repeat yourself."],
+     phase:["The Palinodist reverses the verse! Faster sweeps, sharper echoes!"],
+     dead:["THE PALINODIST falls! No more encores. Stairwell's open.","Last verse answered! Take the stairs, champ."]},
+  21:{start:["Floor Twenty-One: the Interregnum. The chair is empty. The guards still swear.","Welcome to the Interregnum! Time the copper crushers."],
+     boss:["THE REGENT claims the empty hall! Watch his oathbound guards and crown slams.","THE REGENT rules by iron and copper. Show him a veto."],
+     phase:["The Regent calls the guard! Heavier crown slams, tighter ranks!"],
+     dead:["THE REGENT is deposed! Stairwell's open.","Interregnum's over! Take the stairs, champ."]},
+  22:{start:["Floor Twenty-Two: the Long Wake. The procession never reaches the door.","Welcome to the Long Wake! Keep moving past the lily slabs."],
+     boss:["THE KEENING leads the mourners! Dodge the procession and the wail nova.","THE KEENING has a candle lit with your name on it."],
+     phase:["The Keening's wail swells! Faster procession, wider novas!"],
+     dead:["THE KEENING fades to ash! Stairwell's open.","The wake ends! Take the stairs, champ."]},
+  23:{start:["Floor Twenty-Three: the Keelgrave. Every hull that sank found the same floor.","Welcome to the Keelgrave! Watch the ceiling rafters and the tar."],
+     boss:["THE KEELWRIGHT hefts a ship's spine! Mind the sweep and the tar pools.","THE KEELWRIGHT is looking for fresh timber. Keep moving!"],
+     phase:["The Keelwright splits the deck! Faster sweeps, deeper tar!"],
+     dead:["THE KEELWRIGHT sinks for good! Stairwell's open.","Hull broken! Take the stairs, champ. Two floors left."]},
+  24:{start:["Floor Twenty-Four: the Unlit Gallery. Keep your lantern close. Something drinks the wick.","Welcome to the Unlit Gallery! Watch the dark above."],
+     boss:["THE LAMPLIGHTER steps out of the dark! Guard your light radius.","THE LAMPLIGHTER snuffs the room. Strike when the lantern flares!"],
+     phase:["The Lamplighter dims the hall! Faster strikes from the dark!"],
+     dead:["THE LAMPLIGHTER goes out! Stairwell's open. One floor left.","Light's back! Take the stairs, champ—the last page waits."]},
+  25:{start:["Floor Twenty-Five: the Afterword. The last page has been waiting since Floor One.","Our grand finale! Twenty-five floors, one final word."],
+     boss:["Behold THE COLOPHON! Sealed Page, Unbinding, Last Word—no intermission.","THE COLOPHON opens the final tome. Everything ends on this page."],
+     phase:["THE COLOPHON turns the page! Unbinding begins!"],
+     dead:["THE COLOPHON CLOSES FOREVER! Twenty-five floors conquered! The stairwell to glory is open!","The final word is yours! Take the stairs, champion!"]}
 };

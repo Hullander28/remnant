@@ -793,6 +793,8 @@ const UNIQUE_ART = {
   astro: { kind: 'armor', base: 'Mantle' }, archivist: { kind: 'trinket', base: 'Book', tint: '#1f3a5a' }, prelate: { kind: 'weapon', base: 'Ember Fang' },
   gardener: { kind: 'armor', base: 'Cuirass', roots: true }, horologist: { kind: 'trinket', base: 'Hourglass' }, vanity: { kind: 'trinket', base: 'Mirror' },
   conductor: { kind: 'weapon', base: 'Baton' }, remnant: { kind: 'armor', base: 'Mantle' },
+  psalmist: { kind: 'trinket', base: 'Ring', tint: '#e89eb8' }, cartographer: { kind: 'trinket', base: 'Hourglass', tint: '#d8a848' }, almoner: { kind: 'armor', base: 'Cuirass', tint: '#4a786c' }, quietus: { kind: 'armor', base: 'Mantle', tint: '#7c6a9c' }, palinodist: { kind: 'weapon', base: 'Cleaver', tint: '#9e2838' },
+  regent: { kind: 'armor', base: 'Cuirass', tint: '#b87246' }, keening: { kind: 'trinket', base: 'Pendant', tint: '#dce4ff' }, keelwright: { kind: 'weapon', base: 'Hammer', tint: '#388e8a' }, lamplighter: { kind: 'trinket', base: 'Pendant', tint: '#ffc254' }, colophon: { kind: 'trinket', base: 'Book', tint: '#e6b84c' },
 };
 const TRINKETS = { 'Ring': ring, 'Lucky Tooth': tooth, 'Badge': badge, 'Pendant': pendant, 'Book': book, 'Mirror': mirror, 'Hourglass': hourglass, 'Thorn': thorn };
 

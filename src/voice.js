@@ -4,10 +4,10 @@
 // Music ducks while the narrator speaks. Setting persisted in localStorage 'remnant.voice.v1' (default ON).
 const KEY='remnant.voice.v1';
 const BASE='./media/voice/';
-const CLIPS=['floor_01','floor_02','floor_03','floor_04','floor_05','floor_06','floor_07','floor_08','floor_09','floor_10','floor_11','floor_12','floor_13','floor_14','floor_15',
+const CLIPS=['floor_01','floor_02','floor_03','floor_04','floor_05','floor_06','floor_07','floor_08','floor_09','floor_10','floor_11','floor_12','floor_13','floor_14','floor_15','floor_16','floor_17','floor_18','floor_19','floor_20','floor_21','floor_22','floor_23','floor_24','floor_25',
  'rem_1','rem_2','rem_3','rem_4',
- 'boss_01','boss_02','boss_03','boss_04','boss_05','boss_06','boss_07','boss_08','boss_09','boss_10','boss_11','boss_12','boss_13','boss_14','boss_15',
- 'dead_01','dead_02','dead_03','dead_04','dead_05','dead_06','dead_07','dead_08','dead_09','dead_10','dead_11','dead_12','dead_13','dead_14','dead_15',
+ 'boss_01','boss_02','boss_03','boss_04','boss_05','boss_06','boss_07','boss_08','boss_09','boss_10','boss_11','boss_12','boss_13','boss_14','boss_15','boss_16','boss_17','boss_18','boss_19','boss_20','boss_21','boss_22','boss_23','boss_24','boss_25',
+ 'dead_01','dead_02','dead_03','dead_04','dead_05','dead_06','dead_07','dead_08','dead_09','dead_10','dead_11','dead_12','dead_13','dead_14','dead_15','dead_16','dead_17','dead_18','dead_19','dead_20','dead_21','dead_22','dead_23','dead_24','dead_25',
  'phase_01','phase_02','sponsor_1','sponsor_2','lowhp_1','lowhp_2','timer_1','timer_2','death_1','death_2','sealed_1','sealed_2','intro_1','stairwell_1','victory_1'];
 const HAVE=new Set(CLIPS);
 let enabled=(()=>{ try{ return localStorage.getItem(KEY)!=='off'; }catch(e){ return true; } })();
