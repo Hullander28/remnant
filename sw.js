@@ -1,7 +1,7 @@
-// Remnant service worker — PWA offline shell (v20261224c)
+// Remnant service worker — PWA offline shell (v20261228a)
 // HTML / JS / CSS / navigations: NETWORK-FIRST (fresh code after every update, cache only as offline fallback).
 // Static images / audio / fonts / video: STALE-WHILE-REVALIDATE (fast from cache, refreshed in the background).
-const CACHE = 'remnant-v20261224c';
+const CACHE = 'remnant-v20261228a';
 const PREFIX = 'remnant-';
 const CORE = [
   "./",
