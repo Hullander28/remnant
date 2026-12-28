@@ -45,15 +45,15 @@ with sync_playwright() as p:
             pg.locator('#pause [data-key=Escape]').tap(); pg.wait_for_timeout(300); r['resume']=pg.evaluate('window.__game.state')
             pg.evaluate('window.__game.xp(3000)'); pg.wait_for_timeout(900); r['lvl']=pg.evaluate('window.__game.state'); pg.screenshot(path=f'{SH}/mobile_levelup.png')
             st0=pg.evaluate('window.__game.H.str'); pg.locator('#lvlup .row').first.tap(); pg.wait_for_timeout(300); r['lvl_tap_str']=pg.evaluate('window.__game.H.str')-st0
-            pg.locator('#lvlup .ub').tap(); pg.wait_for_timeout(300)
+            pg.locator('#lvlup .ub[data-key=Escape]').tap(); pg.wait_for_timeout(300)
             for k in range(3):
-                if pg.evaluate('window.__game.state')=='levelup' and pg.is_visible('#lvlup .ub'): pg.locator('#lvlup .ub').tap(force=True,timeout=5000); pg.wait_for_timeout(300)  # panel may already be closing on a slow frame
+                if pg.evaluate('window.__game.state')=='levelup' and pg.is_visible('#lvlup .ub[data-key=Escape]'): pg.locator('#lvlup .ub[data-key=Escape]').tap(force=True,timeout=5000); pg.wait_for_timeout(300)  # panel may already be closing on a slow frame
             px,py=center(pg,'#tb-inv'); tap(cdp,px,py); pg.wait_for_timeout(300); r['inv']=pg.evaluate('window.__game.state'); pg.locator('#inv .ub').tap(); pg.wait_for_timeout(200)
             # boss with touch
             pg.evaluate("window.__game.teleport('boss')"); pg.wait_for_timeout(3000)
             for i in range(6): tap(cdp,ax,ay,40); pg.wait_for_timeout(150)
             pg.wait_for_timeout(800); pg.screenshot(path=f'{SH}/mobile_boss.png')
-            pg.set_viewport_size({'width':390,'height':844}); pg.wait_for_timeout(800); pg.screenshot(path=f'{SH}/mobile_portrait_rotate.png'); r['portrait_overlay']=pg.evaluate("getComputedStyle(document.getElementById('rotate')).display")
+            pg.set_viewport_size({'width':390,'height':844}); pg.wait_for_timeout(800); pg.screenshot(path=f'{SH}/mobile_portrait_rotate.png'); r['portrait_overlay']=pg.evaluate("getComputedStyle(document.getElementById('rotate')).display"); r['portrait_state']=pg.evaluate('window.__game.state')
         r['perf']=pg.evaluate('window.__game.perfStats()'); r['px']=pg.evaluate('window.__game.pxScale')
         rep[name]=r; ctx.close()
     b.close()

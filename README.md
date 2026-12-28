@@ -62,9 +62,9 @@ https://hullander28.github.io/remnant/ (desktop, Steam Deck, Android Chrome, iPh
 - Left thumb anywhere on the left side: floating joystick (light push = walk, full = run).
 - Right buttons: big ATTACK (hold to chain the combo, auto-aims at the nearest enemy), ROLL (dodge), BOMB (auto-aimed), POTION.
 - Top buttons: inventory, pause, + (stat points, blinks when you have some). Menus all have tap buttons (Resume, Done, Close, New Episode).
-- Landscape only (portrait shows a rotate prompt); notch/safe areas respected; no scroll/zoom/bounce; audio unlocks on first touch; Android goes fullscreen on first tap.
+- Plays in portrait and landscape; notch/safe areas respected; menus scroll when a short screen cannot fit every button; no scroll/zoom/bounce during play; audio unlocks on first touch; Android goes fullscreen on first tap.
 - Phones use 3 torch lights and a 512 shadow map; if frames run slow the game raises the pixel factor, then turns shadows off.
-- Tests: python3 test.py (desktop 1280x800) and python3 test_mobile.py (844x390 and 915x412 touch emulation).
+- Tests: python3 test.py (desktop 1280x800) and python3 test_mobile.py (844x390 and 915x412 touch emulation). Store QA: python3 test_store_qa.py (portrait 412x915 and landscape 915x412).
 
 ## Customize controls (touch devices)
 Open it from the title screen or the pause menu: **CUSTOMIZE CONTROLS**. Drag any control to move it, pinch it to resize, or use the size slider (60-180%) for the selected one. Also: opacity (20-100%), joystick size, left-handed mode (mirrors the layout), floating or fixed joystick, haptics (Android only; labelled N/A on iPhone). Save / Cancel / Reset. Layout is stored in localStorage (key remnant.controls.v1) as screen fractions, so it survives rotation and different phones; controls are clamped to the safe area and pushed apart if they overlap. Test: python3 test_custom.py.
