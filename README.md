@@ -58,6 +58,9 @@ All paths are relative, so the folder can go to GitHub Pages as-is.
 ## Play online
 https://hullander28.github.io/remnant/ (desktop, Steam Deck, Android Chrome, iPhone Safari; "Add to Home Screen" for fullscreen on iPhone)
 
+## PC / Steam edition
+See `desktop/STEAM.md`. `npm ci && npm run dist:win` produces `dist/win-unpacked/Remnant.exe`.
+
 ## Mobile / touch
 - Left thumb anywhere on the left side: floating joystick (light push = walk, full = run).
 - Right buttons: big ATTACK (hold to chain the combo, auto-aims at the nearest enemy), ROLL (dodge), BOMB (auto-aimed), POTION.

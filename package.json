@@ -1,0 +1,71 @@
+{
+  "name": "remnant",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Remnant — a 3/4-view action dungeon crawler",
+  "author": "Crucible Works",
+  "main": "desktop/main.js",
+  "scripts": {
+    "desktop": "node desktop/build.mjs --run",
+    "dist:win": "node desktop/build.mjs --win",
+    "dist:linux": "node desktop/build.mjs --linux",
+    "dist": "node desktop/build.mjs --win --linux",
+    "smoke": "node desktop/smoke.mjs",
+    "smoke:web": "node desktop/smoke-web.mjs"
+  },
+  "build": {
+    "appId": "com.crucibleworks.remnant",
+    "productName": "Remnant",
+    "copyright": "Copyright © 2026 Crucible Works",
+    "directories": {
+      "output": "dist",
+      "buildResources": "desktop/icons"
+    },
+    "files": [
+      "desktop/main.js",
+      "desktop/preload.js",
+      "desktop/icons/**/*"
+    ],
+    "extraMetadata": {
+      "main": "desktop/main.js"
+    },
+    "extraResources": [
+      {
+        "from": "desktop/game-dist",
+        "to": "game"
+      }
+    ],
+    "asar": true,
+    "win": {
+      "target": [
+        {
+          "target": "dir",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "desktop/icons/icon.ico",
+      "artifactName": "Remnant-win-x64"
+    },
+    "linux": {
+      "target": [
+        {
+          "target": "dir",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "desktop/icons/icon-512.png",
+      "executableName": "Remnant",
+      "category": "Game",
+      "artifactName": "Remnant-linux-x64"
+    }
+  },
+  "devDependencies": {
+    "electron": "^33.3.1",
+    "electron-builder": "^25.1.8",
+    "playwright": "^1.66.1"
+  }
+}

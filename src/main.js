@@ -5,17 +5,17 @@ import { buildPBR } from '../lib/pbr.js?v=20261224c';
 import * as M from '../lib/models.js?v=20261224c';
 import * as C from '../lib/chars.js?v=20261224c';
 import { genLayout, buildFloor, bfs, N, RARITY } from './dungeon.js?v=20261224c';
-import { Audio } from './audio.js?v=20261224c';
-import { Voice } from './voice.js?v=20261224c';
+import { Audio } from './audio.js?v=20261230a';
+import { Voice } from './voice.js?v=20261230a';
 import { FLOORHOST, HOST, ACH, itemName, floorRow, MATS, MAT_IDS, BUILDS, BUILD_IDS, WEAPON, BUFFS, MERCHANT } from './content.js?v=20261224c';
 import { safeLayout, buildSafehouse, applySafeUpgrades } from './safehouse.js?v=20261224c';
-import { setupTouch } from './touch.js?v=20261228a';
+import { setupTouch } from './touch.js?v=20261230a';
 import { Cel } from './cel.js?v=20261224c';
-import { Cutscene } from './cutscene.js?v=20261224c';
+import { Cutscene } from './cutscene.js?v=20261230a';
 import { createEpow, pickPowers, roomCap, EP, EP_IDS, EP_FL } from './epow.js?v=20261224c';
 import { createRunes, cleanRunes, RUNES, RUNE_IDS, RCOST, rv, sockOpen } from './runes.js?v=20261224c';
 import { createSkills, cleanSk, TREES, NODE, PTS, GOLD, spentAll } from './skills.js?v=20261224c';
-import { Rumble } from './rumble.js?v=20261224c';
+import { Rumble } from './rumble.js?v=20261230a';
 import { cleanWick, createWick, WICK_UPG, WICK_IDS } from './wick.js?v=20261224c';
 import { createEvents, EVENTS, EVENT_IDS } from './events.js?v=20261224c';
 import { thumbImg, portraitURL, specForItem, wickSpec, RARITY_COLOR, RARITY_LABEL } from './itemart.js?v=20261224c';
@@ -35,7 +35,7 @@ import * as B5 from '../lib/bosses5.js?v=20261224c';
 import * as B6 from '../lib/bosses6.js?v=20261224c';
 import * as B7 from '../lib/bosses7.js?v=20261224c';
 import * as D from './descent.js?v=20261224c';
-import * as BD from './board.js?v=20261224c';
+import * as BD from './board.js?v=20261230a';
 import * as B2 from '../lib/bosses2.js?v=20261224c';
 import { CUT } from './dungeon.js?v=20261224c';
 import { Minimap } from './minimap.js?v=20261228a';
@@ -44,15 +44,17 @@ import { atkCurve, applyAtkPose } from './heroanim.js?v=20261224c';
 import { SwingTrail } from './swingtrail.js?v=20261224c';
 import { makeHeroF, HEROF_PALETTES } from '../lib/heroF.js?v=20261224c';
 import { createCharSelect, cleanName } from './charselect.js?v=20261228a';
+import { isPC, storeGet, storeSet, storeRemove } from './store.js?v=20261230a';
 const LODD=+(new URLSearchParams(location.search).get('lodd')||0.16); // phone: hide floor decor smaller than this radius (traps/labels/crates exempt)
 const LODR=+(new URLSearchParams(location.search).get('lodr')||0.2); // phone: hide enemy detail meshes smaller than this radius
 globalThis.__CUTCLEAN=true; // C3 clean cutaway (no dither dissolve)
 buildTextures(); buildPBR();
-const Q=new URLSearchParams(location.search); const TEST=Q.has('test'); const DEBUG=Q.has('debug')||TEST;
+const Q=new URLSearchParams(location.search); const PC=isPC; if(PC) document.body.classList.add('pc');
+const TEST=!PC&&Q.has('test'); const DEBUG=!PC&&(Q.has('debug')||TEST);
 const PI=Math.PI, TAU=PI*2, STEP=1/120;
 let NEWF=true; // floors 3-5 (themes, bosses, traps) are part of the season now
 const SKIPSAFE=TEST&&Q.has('skipsafe');
-const TOUCH=Q.has('touch')||matchMedia('(pointer: coarse)').matches||(('ontouchstart' in window)&&navigator.maxTouchPoints>0); if(TOUCH) document.body.classList.add('touch');
+const TOUCH=!PC&&(Q.has('touch')||matchMedia('(pointer: coarse)').matches||(('ontouchstart' in window)&&navigator.maxTouchPoints>0)); if(TOUCH) document.body.classList.add('touch');
 const clamp=(v,a,b)=>v<a?a:v>b?b:v, lerp=(a,b,t)=>a+(b-a)*t, damp=(tau,dt)=>1-Math.exp(-dt/tau);
 const wrapA=a=>{ a=(a+PI)%TAU; if(a<0)a+=TAU; return a-PI; };
 const smooth=(e0,e1,x)=>{ const t=clamp((x-e0)/(e1-e0),0,1); return t*t*(3-2*t); };
@@ -97,6 +99,16 @@ const postMat=new THREE.ShaderMaterial({ uniforms:{tScene:{value:null},res:{valu
   ' c+=(fract(sin(dot(vUv*res,vec2(12.9898,78.233)))*43758.5453)-0.5)/255.0; gl_FragColor=vec4(c,1.0); }'].join('\n'), depthTest:false, depthWrite:false });
 const postScene=new THREE.Scene(), postCam=new THREE.OrthographicCamera(-1,1,1,-1,0,1); postScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2,2),postMat));
 let pxScale=+(Q.get('px')||2), rt=null; let lastTouchMs=-1e9;
+const PC_KEY='remnant.pc.v1';
+const PC_RES=[[1280,720],[1280,800],[1920,1080],[2560,1440]];
+const PC_GFX=['low','medium','high'];
+function loadPcCfg(){ const d={fullscreen:true,w:1920,h:1080,gfx:'high'}; try{ const j=JSON.parse(storeGet(PC_KEY)||'null'); if(j&&typeof j==='object'){ d.fullscreen=j.fullscreen!==false; if(PC_RES.some(r=>r[0]===(j.w|0)&&r[1]===(j.h|0))){ d.w=j.w|0; d.h=j.h|0; } if(PC_GFX.includes(j.gfx)) d.gfx=j.gfx; } }catch(e){} return d; }
+let pcCfg=PC?loadPcCfg():null;
+function savePcCfg(){ if(PC&&pcCfg) storeSet(PC_KEY,JSON.stringify(pcCfg)); }
+function applyPcGfx(){ if(!PC||!pcCfg) return; const g=pcCfg.gfx; const pr=g==='low'?1:g==='medium'?1.25:Math.min(devicePixelRatio||1,2); renderer.setPixelRatio(pr); renderer.shadowMap.enabled=g!=='low'; setOutline(g!=='low'); resize(); }
+function applyPcDisplay(){ if(!PC||!window.remnantDesktop) return; if(pcCfg.fullscreen) window.remnantDesktop.setFullscreen(true); else window.remnantDesktop.setWindowed(pcCfg.w,pcCfg.h); }
+function pcToggleFullscreen(){ if(!PC||!pcCfg) return; pcCfg.fullscreen=!pcCfg.fullscreen; savePcCfg(); applyPcDisplay(); toast(pcCfg.fullscreen?'FULLSCREEN':'WINDOWED',1.2); }
+function pcQuit(){ if(PC&&window.remnantDesktop) window.remnantDesktop.quit(); }
 function resize(){ const w=innerWidth,h=innerHeight; renderer.setSize(w,h,false); camera.aspect=w/h; camera.updateProjectionMatrix(); const pr=renderer.getPixelRatio()*RES_SCALE; const rw=Math.max(1,Math.floor(w*pr)), rh=Math.max(1,Math.floor(h*pr)); if(rt){ if(rt.depthTexture) rt.depthTexture.dispose(); rt.dispose(); }
   rt=new THREE.WebGLRenderTarget(rw,rh,{type:THREE.HalfFloatType,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,depthBuffer:true,samples:4});
   rt.depthTexture=new THREE.DepthTexture(rw,rh); rt.depthTexture.type=THREE.UnsignedIntType; postMat.uniforms.tDepth.value=rt.depthTexture; postMat.uniforms.tScene.value=rt.texture; postMat.uniforms.res.value.set(rw,rh); postMat.uniforms.opx.value=Math.max(1.0,Math.min(rw,rh)/800*1.4); postMat.uniforms.opxC.value=Math.max(2.4,Math.min(rw,rh)/800*3.8); }
@@ -113,7 +125,7 @@ const el={timer:$('timer'),floorN:$('floor-n'),floorSub:$('floor-sub'),toast:$('
 // ---------------- input ----------------
 const keys=new Set(), mouse={x:0,y:0,nx:0,ny:0,lastMove:-99,ldown:false}; const act={attack:0,dodge:0,bomb:0,potion:0}; let padActive=false, lastInput=0, padPrev=[];
 const edge=[]; // discrete UI presses this frame
-addEventListener('keydown',e=>{ if(e.repeat) return; if(state==='cutscene'&&['Escape','Enter','Space'].includes(e.code)){ e.preventDefault(); onAnyInput(); Cutscene.skip(); return; } keys.add(e.code); edge.push(e.code); onAnyInput(); if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Tab'].includes(e.code)) e.preventDefault(); });
+addEventListener('keydown',e=>{ if(e.repeat) return; if(PC&&(e.code==='F11'||(e.altKey&&e.code==='Enter'))){ e.preventDefault(); pcToggleFullscreen(); return; } if(state==='cutscene'&&['Escape','Enter','Space'].includes(e.code)){ e.preventDefault(); onAnyInput(); Cutscene.skip(); return; } keys.add(e.code); edge.push(e.code); onAnyInput(); if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Tab'].includes(e.code)) e.preventDefault(); });
 addEventListener('keyup',e=>keys.delete(e.code));
 addEventListener('blur',()=>keys.clear());
 canvas.addEventListener('mousemove',e=>{ if(performance.now()-lastTouchMs<1200) return; mouse.x=e.clientX; mouse.y=e.clientY; mouse.lastMove=clock; padActive=false; });
@@ -224,6 +236,8 @@ function updateLabels(dt){ const w=innerWidth,h=innerHeight;
 let audV=3, audIdle=0, sponsorReady=false; // audience value still drives gameplay logic silently (no on-screen meter)
 function aud(k){ audV=Math.min(10,audV+k); audIdle=0; if(audV>=10&&!sponsorReady){ sponsorReady=true; } }
 const hudCache={};
+let promptPad=null;
+function refreshPrompts(){ if(promptPad===padActive) return; promptPad=padActive; const kb=[...document.querySelectorAll('#bar .slot kbd')]; if(kb.length>=4){ kb[0].textContent=padActive?'A':'LMB'; kb[1].textContent=padActive?'X':'RMB'; kb[2].textContent=padActive?'B':'SPC'; kb[3].textContent=padActive?'Y':'E'; } const help=$('help'); if(help) help.textContent=padActive?'LEFT STICK MOVE · RIGHT STICK AIM · A ATTACK · B DODGE · X BOMB · Y POTION · SELECT STATS · START PAUSE':'WASD move · SHIFT walk · LMB/J attack · RMB/K bomb · SPACE dodge · E potion · L stats · I inventory · ESC pause · M mute'; }
 function setT(node,key,v){ if(hudCache[key]!==v){ hudCache[key]=v; node.textContent=v; } }
 function setS(node,key,prop,v){ if(hudCache[key]!==v){ hudCache[key]=v; node.style[prop]=v; } }
 const xpNeed=l=>Math.round(80*Math.pow(l,1.45));
@@ -240,6 +254,7 @@ function updateHud(dt){
   if(descent&&DS){ const sc=dsScore(), st=D.runStats(DS.cur?DS.log.concat([{...DS.cur}]):DS.log); setS($('dsc'),'dscd','display','block'); setT($('dsc'),'dsct','SCORE '+fmtN(sc.total)+' · KILLS '+fmtN(st.kills)); } else setS($('dsc'),'dscd','display','none');
   layoutTL();
   if(tc){ setS(tcBomb,'tcb','height',el.cdBomb.style.height); setT(tcPot,'tcp',H.potions+''); setT(tcBombN,'tcbn',H.bombs+''); tc.setStats(H.pts); }
+  refreshPrompts();
   updateMetaHud();
   postMat.uniforms.hurt.value=Math.max(H.hurtT*2.2,H.hp<H.maxHp*0.3?0.35+0.15*Math.sin(clock*5):0); }
 
@@ -815,7 +830,7 @@ function die(reason){ if(state==='dead'||state==='cutscene') return; if(CUT_OK&&
   if(!vidPlayed) Voice.sayAny(reason==='sealed'?['sealed_1','sealed_2']:['death_1','death_2'],'high');
   if(descent){ descentOver(reason); return; }
   const pool=HOST[reason==='sealed'?'sealed':'death']; el.deadTxt.textContent='“'+pool[(Math.random()*pool.length)|0]+'”';
-  flushMeta(); if(hardcore){ try{ localStorage.removeItem(SAVE_KEY); }catch(e){} }
+  flushMeta(); if(hardcore){ storeRemove(SAVE_KEY); }
   el.deadStats.textContent=(hardcore?'☠ HARDCORE RUN OVER — the save is gone. ':'')+'Floor '+floorN+' · Level '+H.lvl+' · '+stats.kills+' kills · '+Math.round(stats.dmg)+' damage · '+H.gold+' gold'; el.dead.classList.add('show'); refreshTitle(); }
 ACH.death={name:'Participation Trophy',desc:'Died on live television. The replay is already trending.',rew:'Respect (none)'};
 let fadeT=0, fadeCb=null;
@@ -838,7 +853,7 @@ function newRun(opt){ opt=opt||{}; if(opt.hero) setHeroSel(opt.hero.id,opt.hero.
   Minimap.init(); if(descent) dsRunStart(); if(SKIPSAFE) buildLevel(1); else buildSafe(1,true); goPlay(); if(hardcore||ngLvl) setTimeout(()=>toast((hardcore?'☠ HARDCORE — ONE LIFE. DEATH ERASES THE RUN. ':'')+(ngLvl?'NEW GAME+'+ngLvl+' — THE DARK REMEMBERS YOU':''),3),900); host(SKIPSAFE?'floorStart':'safeEnter',true); if(!TEST||Q.has('cutscenes')) maybeIntro(()=>{}); }
 function goPlay(){ state='play'; for(const id of ['dres','rem','lb']) $(id).classList.remove('show'); for(const s of [el.dead,el.win,el.title]) s.classList.remove('show'); Audio.start(); lastInput=clock; }
 // GD-8: an unreadable save never freezes the title: keep a copy under <key>.bad, drop it, flush the edge queue and start fresh
-function badSave(key,err){ console.error('Remnant: unreadable save',err); try{ const raw=localStorage.getItem(key); if(raw) localStorage.setItem(key+'.bad',raw); localStorage.removeItem(key); }catch(e){} edge.length=0; }
+function badSave(key,err){ console.error('Remnant: unreadable save',err); try{ const raw=storeGet(key); if(raw) storeSet(key+'.bad',raw); storeRemove(key); }catch(e){} edge.length=0; }
 function continueRun(){ const s=loadSave(); if(!s){ newRun(); return; } try{ applySave(s); Minimap.init(); buildSafe(depth,false); goPlay(); host('safeEnter',true); toast('WELCOME BACK · FLOOR '+depth+' AHEAD',2); }catch(err){ badSave(SAVE_KEY,err); newRun(); toast('SAVE COULD NOT BE READ · STARTING FRESH',3); } }
 // GD-5 character select: shown before real new runs and NG+ (not in TEST unless ?charsel). Continue keeps the saved hero.
 let charSel=null, selPending=null;
@@ -874,24 +889,29 @@ function restoreFloorSnap(s){ if(descent&&DS&&s.dl) DS.log=jclone(s.dl); for(con
   applyUpgrades(); recalc(); H.hp=Math.min(H.maxHp,s.H.hp); H.en=Math.min(H.maxEn,s.H.en); }
 function clearTransient(){ pendPause=false; fadeCb=null; fadeT=0; el.fade.style.opacity=0; pendingLevel=false; slowMo=0; empowered=false; hitstop=0; trauma=0; acc=0; touchHold.attack=false; act.attack=act.bomb=act.dodge=act.potion=0; keys.clear(); streak=0; streakShown=-1; if(el.streak) el.streak.classList.remove('show'); toastT=0; el.toast.style.opacity=0; el.toast.textContent=''; }
 function pauseGate(){ const ab=$('pa-aband'); if(ab) ab.style.display=descent?'':'none'; const rs=$('pa-rst'), small=rs.querySelector('small'); rs.style.display=(inSafe||descent)?'none':''; const dis=!inSafe&&hardcore; rs.classList.toggle('dis',dis); rs.setAttribute('aria-disabled',dis?'true':'false'); small.textContent=dis?'DISABLED IN HARDCORE':''; small.style.display=dis?'block':'none'; }
-function pauseItems(){ return pConf?['pc-yes','pc-no']:['pa-res','pa-rst','pa-aband','pa-quit'].filter(id=>$(id).style.display!=='none'); }
+function pauseItems(){ return pConf?['pc-yes','pc-no']:['pa-res','pa-rst','pa-aband','pa-quit'].concat(PC?['pa-exit']:[]).filter(id=>$(id)&&$(id).style.display!=='none'); }
 function pauseRender(){ pauseGate(); const it=pauseItems(); pSel=Math.max(0,Math.min(it.length-1,pSel)); $('p-acts').classList.toggle('off',!!pConf); $('p-conf').classList.toggle('on',!!pConf);
-  if(pConf) $('pc-msg').innerHTML=pConf==='aband'?'ABANDON THIS DESCENT?<small>The run ends here and your score so far is submitted.</small>':pConf==='restart'?'RESTART THIS FLOOR?<small>You start it again exactly as you first entered.</small>':'QUIT TO TITLE?<small>'+(inSafe?'Progress is saved.':'Progress is saved at the start of this floor.')+'</small>';
-  for(const id of ['pa-res','pa-rst','pa-aband','pa-quit','pc-yes','pc-no']) $(id).classList.toggle('psel',id===it[pSel]); }
+  if(pConf) $('pc-msg').innerHTML=pConf==='aband'?(PC?'ABANDON THIS DESCENT?<small>The run ends here.</small>':'ABANDON THIS DESCENT?<small>The run ends here and your score so far is submitted.</small>'):pConf==='restart'?'RESTART THIS FLOOR?<small>You start it again exactly as you first entered.</small>':pConf==='exit'?'QUIT REMNANT?<small>Progress is saved.</small>':'QUIT TO TITLE?<small>'+(inSafe?'Progress is saved.':'Progress is saved at the start of this floor.')+'</small>';
+  for(const id of ['pa-res','pa-rst','pa-aband','pa-quit','pa-exit','pc-yes','pc-no']) if($(id)) $(id).classList.toggle('psel',id===it[pSel]); }
 function pauseOpen(){ resetTouchState(); state='pause'; pConf=null; pSel=0; pauseRender(); el.pause.classList.add('show'); try{ if(document.activeElement&&document.activeElement.blur) document.activeElement.blur(); }catch(e){} }
 function resumeGame(){ pConf=null; state='play'; el.pause.classList.remove('show'); toggleBestiary(false); }
 function pauseAsk(kind){ if(kind==='restart'&&descent) return; if(kind==='restart'){ if(inSafe) return; if(hardcore){ Audio.play('ui'); toast('RESTART IS DISABLED IN HARDCORE — ONE LIFE',2.2); return; } } pConf=kind; pSel=1; pauseRender(); }  // default focus on NO
 function pauseKey(c){ if($('best').classList.contains('show')) return false;
   const it=pauseItems();
-  if(c==='PRestart'){ pauseAsk('restart'); return true; } if(c==='PQuit'){ pauseAsk('quit'); return true; } if(c==='PAband'){ pauseAsk('aband'); return true; }
+  if(c==='PRestart'){ pauseAsk('restart'); return true; } if(c==='PQuit'){ pauseAsk('quit'); return true; } if(c==='PAband'){ pauseAsk('aband'); return true; } if(c==='QuitApp'&&PC){ pauseAsk('exit'); return true; }
   if(c==='PYes'){ pauseDo(); return true; }
   if(c==='PNo'){ pConf=null; pSel=0; pauseRender(); return true; }
   if(pConf&&(c==='Escape'||c==='Pad1'||c==='Pad9')){ const k=pConf; pConf=null; pSel=k==='quit'?2:1; pauseRender(); return true; }
   if(c==='ArrowLeft'||c==='ArrowUp'||c==='KeyA'||c==='KeyW'||c==='Pad14'||c==='Pad12'){ pSel=(pSel+it.length-1)%it.length; pauseRender(); Audio.play('ui'); return true; }
   if(c==='ArrowRight'||c==='ArrowDown'||c==='KeyD'||c==='KeyS'||c==='Pad15'||c==='Pad13'){ pSel=(pSel+1)%it.length; pauseRender(); Audio.play('ui'); return true; }
-  if(c==='Enter'||c==='Space'||c==='Pad0'){ const id=it[pSel]; Audio.play('ui'); if(id==='pa-res') resumeGame(); else if(id==='pa-rst') pauseAsk('restart'); else if(id==='pa-quit') pauseAsk('quit'); else if(id==='pa-aband') pauseAsk('aband'); else if(id==='pc-yes') pauseDo(); else if(id==='pc-no'){ pConf=null; pSel=0; pauseRender(); } return true; }
+  if(c==='Enter'||c==='Space'||c==='Pad0'){ const id=it[pSel]; Audio.play('ui'); if(id==='pa-res') resumeGame(); else if(id==='pa-rst') pauseAsk('restart'); else if(id==='pa-quit') pauseAsk('quit'); else if(id==='pa-aband') pauseAsk('aband'); else if(id==='pa-exit') pauseAsk('exit'); else if(id==='pc-yes') pauseDo(); else if(id==='pc-no'){ pConf=null; pSel=0; pauseRender(); } return true; }
   return false; }
-function pauseDo(){ const k=pConf; pConf=null; if(k==='restart') restartFloor(); else if(k==='quit') quitToTitle(); else if(k==='aband') abandonRun(); }
+function pauseDo(){ const k=pConf; pConf=null; if(k==='restart') restartFloor(); else if(k==='quit') quitToTitle(); else if(k==='aband') abandonRun(); else if(k==='exit'){ quitToTitle(); pcQuit(); } }
+let titleSel=-1, titleQuitT=-99;
+function titleItems(){ const ids=['t-intro','t-rem']; if($('t-cont')&&$('t-cont').style.display!=='none') ids.push('t-cont'); ids.push('t-new'); if($('t-ng')&&$('t-ng').style.display!=='none') ids.push('t-ng'); ids.push('t-mode'); if(PC){ ids.push('t-settings'); ids.push('t-quit'); } return ids.filter(id=>$(id)); }
+function titleDefaultSel(){ const it=titleItems(); const want=loadSave()?'t-cont':'t-new'; const i=it.indexOf(want); return i>=0?i:0; }
+function titleRender(){ const it=titleItems(); if(!it.length) return; if(titleSel<0||titleSel>=it.length) titleSel=titleDefaultSel(); for(const id of ['t-intro','t-rem','t-cont','t-new','t-ng','t-mode','t-settings','t-quit']) if($(id)) $(id).classList.toggle('tsel',id===it[titleSel]); }
+function titleActivate(id){ if(id==='t-intro'){ Audio.start(); playCut('intro',()=>{},true); } else if(id==='t-rem') openRem(); else if(id==='t-cont') continueRun(); else if(id==='t-new'){ if(loadSave()&&clock-newConfirmT>3){ newConfirmT=clock; refreshTitle(); } else maybeSelect('new',{}); } else if(id==='t-ng'){ const m=META; if(m.ng>0) maybeSelect('ng',{ng:m.ng}); } else if(id==='t-mode'){ pendingHC=!pendingHC; refreshTitle(); } else if(id==='t-settings') toggleSettings(); else if(id==='t-quit'){ if(clock-titleQuitT>3){ titleQuitT=clock; toast('PRESS AGAIN TO QUIT',1.6); } else pcQuit(); } }
 for(const b of document.querySelectorAll('#pause .pa')){ b.addEventListener('pointermove',()=>{ if(state!=='pause') return; const i=pauseItems().indexOf(b.id); if(i>=0&&i!==pSel){ pSel=i; pauseRender(); } }); b.addEventListener('click',()=>b.blur()); }
 function restartFloor(){ if(!floorSnap||inSafe||hardcore||descent){ resumeGame(); return; } const n=floorSnap.n, snap=floorSnap;
   el.pause.classList.remove('show'); toggleBestiary(false); clearTransient(); restoreFloorSnap(snap); state='play';
@@ -911,12 +931,12 @@ function handleEdges0(){ for(const c of edge){
   if(c==='WatchIntro'){ if(state==='title'){ Audio.start(); playCut('intro',()=>{},true); } continue; }
   if(state==='custom') continue;
   if(c==='KeyM'){ toast(Audio.toggleMute()?'SOUND OFF':'SOUND ON',1.2); Voice.onMuteChanged(); continue; }
-  if(c==='Backquote'||c==='F1'){ el.dbg.classList.toggle('show'); continue; }
-  if(state==='rem'){ remKey(c); continue; } if(state==='lb'){ lbKey(c); continue; } if(state==='dead'&&descent){ dresKey(c); continue; }
-  if(state==='title'){ if(c==='Remainder'){ openRem(); continue; } if(c==='Enter'||c==='Space'||c==='Mouse0'||c==='Pad0'||c==='Pad9'){ if(loadSave()) continueRun(); else maybeSelect('new',{}); } else if(c==='Continue') continueRun(); else if(c==='Mode'||c==='KeyH'){ pendingHC=!pendingHC; refreshTitle(); } else if(c==='NGPlus'||c==='KeyG'){ const m=META; if(m.ng>0) maybeSelect('ng',{ng:m.ng}); } else if(c==='NewRun'||c==='KeyN'||c==='Pad2'){ if(loadSave()&&clock-newConfirmT>3){ newConfirmT=clock; refreshTitle(); } else maybeSelect('new',{}); } continue; }
+  if(!PC&&(c==='Backquote'||c==='F1')){ el.dbg.classList.toggle('show'); continue; }
+  if(state==='rem'){ remKey(c); continue; } if(state==='lb'){ if(PC){ closeLb(); continue; } lbKey(c); continue; } if(state==='dead'&&descent){ dresKey(c); continue; }
+  if(state==='title'){ if($('settings').classList.contains('show')){ if(settingsKey(c)) continue; if(c==='Escape'||c==='Pad1'){ toggleSettings(false); continue; } continue; } if(c==='Settings'&&PC){ toggleSettings(); continue; } if(c==='QuitApp'&&PC){ titleActivate('t-quit'); continue; } if(c==='Remainder'){ openRem(); continue; } if(c==='ArrowUp'||c==='KeyW'||c==='Pad12'||c==='ArrowLeft'||c==='KeyA'||c==='Pad14'){ const it=titleItems(); titleSel=(titleSel+it.length-1)%it.length; titleRender(); Audio.play('ui'); continue; } if(c==='ArrowDown'||c==='KeyS'||c==='Pad13'||c==='ArrowRight'||c==='KeyD'||c==='Pad15'){ const it=titleItems(); titleSel=(titleSel+1)%it.length; titleRender(); Audio.play('ui'); continue; } if(c==='Enter'||c==='Space'||c==='Pad0'||c==='Pad9'){ titleActivate(titleItems()[titleSel]|| (loadSave()?'t-cont':'t-new')); continue; } if(c==='Mouse0'){ if(loadSave()) continueRun(); else maybeSelect('new',{}); } else if(c==='Continue') continueRun(); else if(c==='Mode'||c==='KeyH'){ pendingHC=!pendingHC; refreshTitle(); } else if(c==='NGPlus'||c==='KeyG'){ const m=META; if(m.ng>0) maybeSelect('ng',{ng:m.ng}); } else if(c==='NewRun'||c==='KeyN'||c==='Pad2'){ if(loadSave()&&clock-newConfirmT>3){ newConfirmT=clock; refreshTitle(); } else maybeSelect('new',{}); } else if(c==='WatchIntro'){ Audio.start(); playCut('intro',()=>{},true); } continue; }
   if(state==='dead'||state==='won'){ if(c==='Retry'||((c==='Enter'||c==='Pad0'||c==='Pad9'||c==='KeyR')&&loadSave())) continueRun(); else if(c==='NewRun'||c==='KeyN'||c==='Pad2'||c==='Enter'||c==='Pad0'||c==='Pad9'||c==='KeyR') maybeSelect('new',{}); continue; }
   if(state==='station'){ stationKey(c); continue; }
-  if(state==='pause'){ if(c==='Settings'){ toggleSettings(); continue; } if($('settings').classList.contains('show')){ if(settingsKey(c)) continue; if(c==='Escape'||c==='Pad1'){ toggleSettings(false); continue; } continue; } if(c==='Bestiary'||c==='KeyB'||c==='Pad3'){ toggleBestiary(); continue; } if((c==='Escape'||c==='Pad1')&&$('best').classList.contains('show')){ toggleBestiary(false); continue; } if($('best').classList.contains('show')&&bestKey(c)) continue; if(pauseKey(c)) continue; if(c==='Escape'||c==='Pad9'||c==='Pad1'||(c==='Enter'&&$('best').classList.contains('show'))) resumeGame(); continue; }
+  if(state==='pause'){ if(c==='Settings'){ toggleSettings(); continue; } if(c==='QuitApp'&&PC){ pauseAsk('exit'); continue; } if($('settings').classList.contains('show')){ if(settingsKey(c)) continue; if(c==='Escape'||c==='Pad1'){ toggleSettings(false); continue; } continue; } if(c==='Bestiary'||c==='KeyB'||c==='Pad3'){ toggleBestiary(); continue; } if((c==='Escape'||c==='Pad1')&&$('best').classList.contains('show')){ toggleBestiary(false); continue; } if($('best').classList.contains('show')&&bestKey(c)) continue; if(pauseKey(c)) continue; if(c==='Escape'||c==='Pad9'||c==='Pad1'||(c==='Enter'&&$('best').classList.contains('show'))) resumeGame(); continue; }
   if(state==='runes'){ const r=Rn.key(c); if(r==='close') closeRunes(); else if(r==='stats'){ closeRunes(); openLevel(); } else if(r==='skills'){ closeRunes(); openSkills(); } continue; }
   if(state==='skills'){ const r=Sk.key(c); if(r==='close') closeSkills(); else if(r==='stats'||r==='prev'){ closeSkills(); openLevel(); } else if(r==='runes'||r==='next'){ closeSkills(); openRunes(); } continue; }
   if(state==='levelup'&&(c==='Tab'||c==='Pad5'||c==='HsSkills'||c==='KeyK')){ closeLevel(); openSkills(); continue; }
@@ -937,7 +957,7 @@ function handleEdges0(){ for(const c of edge){
   if(c==='KeyP'){ setOutline(!OUTLINE); toast(OUTLINE?'OUTLINES ON':'OUTLINES OFF',1.2); }
   if(c==='KeyG'){ postMat.uniforms.grade.value=(postMat.uniforms.grade.value+1)%3; }
   if(DEBUG||debugOn){ if(c==='F6') dbgTeleport('boss'); if(c==='F7'){ H.god=!H.god; toast('GOD '+(H.god?'ON':'OFF')); } if(c==='F8') gainXP(xpNeed(H.lvl)-H.xp); if(c==='F9') for(const e of enemies) if(!e.dead&&Math.hypot(e.x-H.x,e.z-H.z)<10) damageEnemy(e,9999,0,1,0,false,'dbg'); if(c==='F10'){ if(boss&&!boss.dead){ boss.active=true; damageEnemy(boss,9999,0,1,0,false,'dbg'); } dbgTeleport('stairs'); } }
-  if(c==='F2') { debugOn=true; toast('DEBUG KEYS ON (F6 boss · F7 god · F8 level · F9 kill · F10 stairs)',3); }
+  if(!PC&&c==='F2') { debugOn=true; toast('DEBUG KEYS ON (F6 boss · F7 god · F8 level · F9 kill · F10 stairs)',3); }
   }
   edge.length=0;
   if(state==='play'&&mouse.ldown&&clock-mouse.lastMove<99&&!Sk.charging()) { if(act.attack<=0&&H.st!=='attack') act.attack=0.05; }
@@ -1049,8 +1069,8 @@ function playCut(name,after,fromTitle,extra){ if(!CUT_OK||!Cutscene.enabled){ if
   const csT0=performance.now();
   const ok=Cutscene.play(name,(why)=>{ if(!(extra&&extra.card)&&why==='skip'&&performance.now()-csT0<2500) voiceCutFallback(name); const back=csPrev; csPrev=null; if(fromTitle){ state='title'; } else if(state==='cutscene'){ state=back==='cutscene'?'play':back; } after&&after(); edge.length=0; },{volume:csVolume(),muted:Audio.muted,...(extra||{})});
   if(!ok){ state=csPrev; csPrev=null; after&&after(); } }
-function maybeIntro(after){ let seen=false; try{ seen=localStorage.getItem('remnant.intro.seen')==='1'; }catch(e){}
-  if(seen){ after(); return; } try{ localStorage.setItem('remnant.intro.seen','1'); }catch(e){} playCut('intro',after); }
+function maybeIntro(after){ let seen=false; try{ seen=storeGet('remnant.intro.seen')==='1'; }catch(e){}
+  if(seen){ after(); return; } storeSet('remnant.intro.seen','1'); playCut('intro',after); }
 function audioMode(){ if(state==='cutscene'||state==='title'||state==='pause'||state==='dead'||state==='won'||state==='custom') return 'none'; if(inSafe) return 'safe'; if(boss&&boss.active&&!stairsOpen) return 'boss'; return bioN>=10?'floor10':bioN===9?'floor9':bioN>=8?'floor8':bioN===7?'floor7':bioN===6?'floor6':bioN>=5?'floor5':bioN===4?'floor4':bioN===3?'floor3':bioN>=2?'floor2':'floor1'; }
 // Music / SFX sliders (title + pause). Saved to localStorage by Audio.
 for(const inp of document.querySelectorAll('.snd input')){ const m=inp.dataset.vol==='music'; inp.value=Math.round((m?Audio.musicVol:Audio.sfxVol)*100);
@@ -1072,7 +1092,7 @@ function frame(now){ requestAnimationFrame(frame); let dt=(now-last)/1000; last=
   { const want=(state==='title'&&TOUCH&&innerWidth>innerHeight*1.6)?1:0; if(want!==vOff){ if(want) camera.setViewOffset(innerWidth,innerHeight,-innerWidth*0.27,0,innerWidth,innerHeight); else camera.clearViewOffset(); vOff=want; } } // GD-8: title hero sits right of the TAP TO PLAY block on touch landscape
   render(dt,state==='play'?acc/STEP:1);
   // adaptive quality: if frames run slow (phones), lower render resolution, then drop shadows
-  adaptN++; adaptAcc+=dt; if(adaptN>=150){ const avg=adaptAcc/adaptN*1000; adaptN=0; adaptAcc=0; if((!TEST||Q.has('adapt'))&&state==='play') adaptJudge(avg); }
+  adaptN++; adaptAcc+=dt; if(adaptN>=150){ const avg=adaptAcc/adaptN*1000; adaptN=0; adaptAcc=0; if(!PC&&(!TEST||Q.has('adapt'))&&state==='play') adaptJudge(avg); }
   if(el.dbg.classList.contains('show')&&(perf.fn%10===0)){ const s=perfStats(); el.dbg.textContent='fps '+(1000/s.avg).toFixed(0)+' · avg '+s.avg.toFixed(2)+'ms · p95 '+s.p95.toFixed(2)+' · sim '+perf.sim.toFixed(2)+'ms/'+steps+' steps · render '+perf.render.toFixed(1)+'ms · calls '+perf.calls+' · tris '+perf.tris+' · enemies '+enemies.filter(e=>!e.dead).length+' · pos '+H.x.toFixed(1)+','+H.z.toFixed(1)+' · v '+H.speed.toFixed(2); } }
 function perfStats(n=600){ const k=Math.min(n,perf.fn,perf.frames.length); const a=[]; for(let i=0;i<k;i++) a.push(perf.frames[(perf.fi-1-i+perf.frames.length)%perf.frames.length]); a.sort((x,y)=>x-y); const avg=a.reduce((s,v)=>s+v,0)/(k||1); return {avg,p95:a[Math.floor(k*0.95)]||0,p99:a[Math.floor(k*0.99)]||0,max:a[k-1]||0,n:k}; }
 
@@ -1096,14 +1116,14 @@ function affSum(k){ let s=0; for(const it of [H.weapon,H.armor,H.trinket]) if(it
 let wpnRerolls=0;
 // Run modes: Hardcore (one life, save wiped on death, +25% gold/xp) and New Game+ (carry gear/level, tougher dungeon)
 const META_KEY='remnant.meta.v1';
-function loadMeta(){ try{ const m=JSON.parse(localStorage.getItem(META_KEY)||'null')||{}; return {ng:Math.max(0,Math.min(9,m.ng|0)),carry:m.carry&&typeof m.carry==='object'?m.carry:null,hcWins:m.hcWins|0,wins:m.wins|0,best:m.best||{},dsc:m.dsc?1:0,dseen:m.dseen?1:0,druns:m.druns|0,dbest:(m.dbest&&typeof m.dbest==='object')?{score:m.dbest.score|0,depth:m.dbest.depth|0,t:+m.dbest.t||0}:null}; }catch(e){ return {ng:0,carry:null,hcWins:0,wins:0,best:{},dsc:0,dseen:0,druns:0,dbest:null}; } }
-function saveMeta(m){ try{ localStorage.setItem(META_KEY,JSON.stringify(m)); }catch(e){} }
+function loadMeta(){ try{ const m=JSON.parse(storeGet(META_KEY)||'null')||{}; return {ng:Math.max(0,Math.min(9,m.ng|0)),carry:m.carry&&typeof m.carry==='object'?m.carry:null,hcWins:m.hcWins|0,wins:m.wins|0,best:m.best||{},dsc:m.dsc?1:0,dseen:m.dseen?1:0,druns:m.druns|0,dbest:(m.dbest&&typeof m.dbest==='object')?{score:m.dbest.score|0,depth:m.dbest.depth|0,t:+m.dbest.t||0}:null}; }catch(e){ return {ng:0,carry:null,hcWins:0,wins:0,best:{},dsc:0,dseen:0,druns:0,dbest:null}; } }
+function saveMeta(m){ storeSet(META_KEY,JSON.stringify(m)); }
 let hardcore=false, ngLvl=0, pendingHC=false;
 // GD-5 hero identity: which hero, the player's name, palette. Saved with the run (old saves -> male Flintlock).
 let heroSel={id:'m',name:'Flintlock',pal:0};
 const HERO_KEY='remnant.hero.v1';
-function loadHeroPref(){ try{ const p=JSON.parse(localStorage.getItem(HERO_KEY)||'null'); if(p&&typeof p==='object') return {hero:p.hero==='f'?'f':'m',names:p.names||{},pals:p.pals||{}}; }catch(e){} return {hero:'m',names:{},pals:{}}; }
-function saveHeroPref(p){ try{ localStorage.setItem(HERO_KEY,JSON.stringify(p)); }catch(e){} }
+function loadHeroPref(){ try{ const p=JSON.parse(storeGet(HERO_KEY)||'null'); if(p&&typeof p==='object') return {hero:p.hero==='f'?'f':'m',names:p.names||{},pals:p.pals||{}}; }catch(e){} return {hero:'m',names:{},pals:{}}; }
+function saveHeroPref(p){ storeSet(HERO_KEY,JSON.stringify(p)); }
 function buildHeroF(){ if(heroF) return heroF; heroF=makeHeroF({palette:'oxblood'}); const lampF=new THREE.PointLight(0xffb066,7,8,1.6); heroF.lamp.add(lampF);
   heroF.lamp.traverse(o=>{ if(o.isPointLight) o.intensity=0.2; if(o.isSprite){ o.material.opacity=0.22; o.scale.multiplyScalar(0.5); } if(o.isMesh&&o.material.isMeshBasicMaterial) o.material.color.multiplyScalar(0.45); });
   heroF.group.traverse(o=>{ if(o.isMesh) o.castShadow=true; }); heroF.group.position.y=-0.95; heroF.group.scale.multiplyScalar(1.1); rollPivot.add(heroF.group);
@@ -1420,8 +1440,8 @@ $('station').addEventListener('click',e=>{ const t=e.target.closest&&e.target.cl
   if(t.dataset.act!==undefined){ stSel=+t.dataset.act; stationAct(stSel); return; } if(t.dataset.act2!==undefined){ stSel=+t.dataset.act2; stationAct(stSel,true); return; } if(t.dataset.i!==undefined){ stSel=+t.dataset.i; renderStation(); } });
 // ---- save / load ----
 function saveGame(){ flushMeta(); try{ const s={v:1,depth,runSeed,t:Date.now(),hero:{id:heroSel.id,name:heroSel.name,pal:heroSel.pal},mode:{hc:hardcore,ng:ngLvl,dsc:descent},H:{maxHp:H.maxHp,lvl:H.lvl,xp:H.xp,pts:H.pts,str:H.str,dex:H.dex,con:H.con,potions:H.potions,bombs:H.bombs,gold:H.gold,mats:{...H.mats},shards:H.shards|0,runes:cleanRunes(H.runes),sk:{...(H.sk||{})},sp:H.sp|0,weapon:cleanItem(H.weapon),armor:cleanItem(H.armor),trinket:cleanItem(H.trinket),bag:H.bag.map(cleanItem),stash:H.stash.map(cleanItem),upg:{...H.upg},wick:cleanWick(H.wick),turrets:H.turrets,buffs:{...H.buffs},trophies:{...(H.trophies||{})}},stats:{...stats},got:[...got],ds:(descent&&DS)?{tk:DS.tk,dev:DS.dev,t0:DS.t0,log:DS.log,taint:!!DS.taint}:undefined};
-  localStorage.setItem(descent?DSAVE_KEY:SAVE_KEY,JSON.stringify(s)); return true; }catch(e){ return false; } }
-function loadSave(key){ try{ const s=JSON.parse(localStorage.getItem(key||SAVE_KEY)||'null'); if(!s||s.v!==1||!s.H||typeof s.H!=='object'||Array.isArray(s.H)||!(s.depth>=1)) return null; return s; }catch(e){ return null; } }
+  storeSet(descent?DSAVE_KEY:SAVE_KEY,JSON.stringify(s)); return true; }catch(e){ return false; } }
+function loadSave(key){ try{ const s=JSON.parse(storeGet(key||SAVE_KEY)||'null'); if(!s||s.v!==1||!s.H||typeof s.H!=='object'||Array.isArray(s.H)||!(s.depth>=1)) return null; return s; }catch(e){ return null; } }
 function applySave(s){ if(TEST&&window.__gd8Throw) throw new Error('gd8 test: forced applySave failure'); const h=s.H, arr=v=>Array.isArray(v)?v:[], num=(v,d)=>isFinite(v)?+v:d, item=it=>it&&it.kind&&it.name?{kind:it.kind,rarity:RMUL[it.rarity]?it.rarity:'common',name:String(it.name),val:num(it.val,1),lvl:clamp(num(it.lvl,1)|0,1,10),aff:Array.isArray(it.aff)?it.aff.filter(a=>a&&AFFIX[a.k]&&isFinite(a.v)).slice(0,4).map(a=>({k:a.k,v:+a.v})):[],...(it.unique?{unique:String(it.unique)}:{})}:null;
   { const h0=s.hero&&typeof s.hero==='object'?s.hero:null; setHeroSel(h0&&h0.id==='f'?'f':'m',h0?h0.name:'',h0?h0.pal:0); }
   depth=Math.max(1,s.depth|0); runSeed=num(s.runSeed,1); hardcore=!!(s.mode&&s.mode.hc); ngLvl=s.mode?Math.max(0,Math.min(9,s.mode.ng|0)):0; descent=!!(s.mode&&s.mode.dsc); DS=descent?dsFromSave(s.ds):null; if(descent){ hardcore=false; ngLvl=0; }
@@ -1429,12 +1449,12 @@ function applySave(s){ if(TEST&&window.__gd8Throw) throw new Error('gd8 test: fo
   for(const m of MAT_IDS) H.mats[m]=Math.max(0,num(h.mats&&h.mats[m],0)|0); H.shards=clamp(num(h.shards,0)|0,0,99999); H.runes=cleanRunes(h.runes); H.sk=cleanSk(h.sk,heroSel.id==='f'?'f':'m'); H.sp=isFinite(h.sp)&&h.sp>=0?Math.min(999,h.sp|0):Math.max(0,(H.lvl-1)+(depth-1)-spentAll(heroSel.id==='f'?'f':'m',H.sk)); for(const k of BUILD_IDS.concat(['turretBuilt'])) if(h.upg&&isFinite(h.upg[k])) H.upg[k]=h.upg[k]|0; for(const k in BUFFS) if(h.buffs&&h.buffs[k]) H.buffs[k]=true; H.trophies={}; for(const k in TROPHY) if(h.trophies&&h.trophies[k]>0) H.trophies[k]=Math.min(99,h.trophies[k]|0);
   Object.assign(stats,(s.stats&&typeof s.stats==='object'&&!Array.isArray(s.stats))?s.stats:{}); got.clear(); for(const g of arr(s.got)) got.add(g); applyUpgrades(); recalc(); H.hp=H.maxHp; H.en=H.maxEn; }
 let newConfirmT=-99;
-function refreshTitle(){ const s=loadSave(); const c=$('t-cont'), n=$('t-new'), i=$('t-save'); if(!c) return; c.style.display=s?'':'none'; i.textContent=s?'SAVED · FLOOR '+s.depth+' AHEAD · LV '+s.H.lvl+' · '+s.H.gold+' GOLD':''; n.textContent=s&&clock-newConfirmT<3?'ERASE SAVE? PRESS AGAIN':(s?'NEW RUN':'ENTER THE DUNGEON'); const r=$('d-retry'); if(r) r.style.display=s?'':'none'; const md=$('t-mode'), ng=$('t-ng'), m=META; if(md){ md.textContent=pendingHC?'☠ HARDCORE: ON':'HARDCORE: OFF'; md.classList.toggle('hc',pendingHC); } if(ng){ ng.style.display=m.ng>0?'':'none'; ng.textContent='NEW GAME+'+m.ng; } remTitle(); }
+function refreshTitle(){ const s=loadSave(); const c=$('t-cont'), n=$('t-new'), i=$('t-save'); if(!c) return; c.style.display=s?'':'none'; i.textContent=s?'SAVED · FLOOR '+s.depth+' AHEAD · LV '+s.H.lvl+' · '+s.H.gold+' GOLD':''; n.textContent=s&&clock-newConfirmT<3?'ERASE SAVE? PRESS AGAIN':(s?'NEW RUN':'ENTER THE DUNGEON'); const r=$('d-retry'); if(r) r.style.display=s?'':'none'; const md=$('t-mode'), ng=$('t-ng'), m=META; if(md){ md.textContent=pendingHC?'☠ HARDCORE: ON':'HARDCORE: OFF'; md.classList.toggle('hc',pendingHC); } if(ng){ ng.style.display=m.ng>0?'':'none'; ng.textContent='NEW GAME+'+m.ng; } remTitle(); if(state==='title') titleRender(); }
 setInterval(()=>{ if(state==='title'||state==='dead') refreshTitle(); },500);
 // ================= GD-7 · THE REMAINDER (Endless Descent) =================
 // Rules live in descent.js (shared with the server). Network + offline queue live in board.js. Nothing here may throw into the game loop.
 const DSAVE_KEY='remnant.descent.v1';
-BD.config(TEST?{test:Q.has('boardtest'),url:Q.has('boardtest')?(Q.get('board')||undefined):'off'}:{test:false,url:undefined});
+BD.config(PC|| (TEST&&!Q.has('boardtest')) ? {test:false,url:'off'} : TEST?{test:Q.has('boardtest'),url:Q.has('boardtest')?(Q.get('board')||undefined):'off'}:{test:false,url:undefined});
 const fmtN=(n)=>Math.round(n||0).toLocaleString('en-US');
 const fmtT=(sec)=>{ sec=Math.max(0,Math.round(sec)); const h=sec/3600|0, mi=(sec%3600)/60|0, s=sec%60; return (h?h+':'+String(mi).padStart(2,'0'):String(mi).padStart(2,'0'))+':'+String(s).padStart(2,'0'); };
 const remUnlocked=()=>!!(META.dsc||META.wins>0||(META.maxFloor>=15)||bestN('b:remnant')>0);
@@ -1446,15 +1466,15 @@ function dsClear(){ if(!DS||!DS.cur) return; DS.log.push(dsEntry(1)); DS.cur=nul
 function dsKill(e){ if(!DS||!DS.cur) return; if(e===boss) DS.cur.b++; else if(e.elite) DS.cur.e++; else if(e.variant==='mite') return; else if(NEWMIN.has(e.variant)) DS.cur.m++; else DS.cur.g++; }
 function dsHasCur(){ return !!(DS&&DS.cur&&(DS.cur.ms>0||DS.cur.g+DS.cur.m+DS.cur.e+DS.cur.b>0)); }
 function dsScore(){ return D.scoreRun(dsHasCur()?DS.log.concat([dsEntry(0)]):DS.log); }
-function dsPatchSaveTicket(){ try{ const s=JSON.parse(localStorage.getItem(DSAVE_KEY)||'null'); if(s&&s.ds&&DS){ s.ds.tk=DS.tk; localStorage.setItem(DSAVE_KEY,JSON.stringify(s)); } }catch(e){} }
+function dsPatchSaveTicket(){ try{ const s=JSON.parse(storeGet(DSAVE_KEY)||'null'); if(s&&s.ds&&DS){ s.ds.tk=DS.tk; storeSet(DSAVE_KEY,JSON.stringify(s)); } }catch(e){} }
 function dsGetTicket(then){ const run=DS; BD.ticket(heroSel.id).then(r=>{ if(DS!==run) return; if(r&&r.ok&&r.tk){ run.tk=r.tk; dsPatchSaveTicket(); } if(then) then(!!run.tk); }).catch(()=>{ if(then) then(false); }); }
-function dsRunStart(){ if(!DS) return; DS.taint=false; if(TEST&&!Q.has('boardtest')) return; dsGetTicket((ok)=>{ if(!ok&&descent&&DS) toast('LEADERBOARD OFFLINE · WILL RETRY BEFORE YOU DESCEND',3.6); }); setTimeout(()=>{ if(descent&&state==='play') toast('THE REMAINDER · ONE LIFE · HOW DEEP CAN YOU GO?',3); },900); }
-function dsTicketRetry(){ if(!DS||DS.tk||DS.log.length||(TEST&&!Q.has('boardtest'))) return; dsGetTicket((ok)=>{ if(!ok&&descent&&DS&&!DS.tk) toast('LEADERBOARD OFFLINE · THIS RUN WILL BE UNRANKED',3.6); }); }
+function dsRunStart(){ if(!DS) return; DS.taint=false; if(!BD.enabled()||(TEST&&!Q.has('boardtest'))){ setTimeout(()=>{ if(descent&&state==='play') toast('THE REMAINDER · ONE LIFE · HOW DEEP CAN YOU GO?',3); },900); return; } dsGetTicket((ok)=>{ if(!ok&&descent&&DS) toast('LEADERBOARD OFFLINE · WILL RETRY BEFORE YOU DESCEND',3.6); }); setTimeout(()=>{ if(descent&&state==='play') toast('THE REMAINDER · ONE LIFE · HOW DEEP CAN YOU GO?',3); },900); }
+function dsTicketRetry(){ if(!BD.enabled()||!DS||DS.tk||DS.log.length||(TEST&&!Q.has('boardtest'))) return; dsGetTicket((ok)=>{ if(!ok&&descent&&DS&&!DS.tk) toast('LEADERBOARD OFFLINE · THIS RUN WILL BE UNRANKED',3.6); }); }
 // ---- run end ----
 function abandonRun(){ el.pause.classList.remove('show'); toggleBestiary(false); pConf=null; clearTransient(); if(!descent||!DS){ resumeGame(); return; } state='dead'; Audio.sting('death'); descentOver('abandon'); }
 function descentOver(reason){
   const why=reason==='sealed'?'sealed':reason==='abandon'?'abandon':'death';
-  flushMeta(); try{ localStorage.removeItem(DSAVE_KEY); }catch(e){}
+  flushMeta(); storeRemove(DSAVE_KEY);
   if(dsHasCur()) DS.log.push(dsEntry(0)); DS.cur=null;
   const res=D.scoreRun(DS.log), st=D.runStats(DS.log), old=META.dbest?META.dbest.score:0, pb=DS.log.length>0&&res.total>old;
   if(pb) META.dbest={score:res.total,depth:st.depth,t:Date.now()}; META.druns=(META.druns|0)+1; saveMeta(META);
@@ -1471,6 +1491,7 @@ function renderResults(){ const R=DS.result; $('dr-title').textContent=R.why==='
 function dsRankLine(r){ const R=DS.result; let s='RANK <i>#'+r.rank+'</i>'+(r.pct?' · TOP '+r.pct+'% THIS WEEK':''); if(R.pb) s+=' · NEW PERSONAL BEST'; return s; }
 async function dsSend(){
   const R=DS.result, run=DS, sub=$('dr-sub'), rk=$('dr-rank'); const say=(t,cls)=>{ if(DS!==run) return; sub.className='mk-ok'+(cls?' '+cls:''); sub.textContent=t; };
+  if(!BD.enabled()){ say(R.pb?'PERSONAL BEST SAVED':'RUN COMPLETE',''); return; }
   if(!DS.log.length){ say('NO FLOORS PLAYED · NOTHING TO SUBMIT','warn'); return; }
   if(DS.taint){ say('UNRANKED RUN · DEBUG TOOLS WERE USED','warn'); return; }
   if(!DS.tk){ say('UNRANKED RUN · THE BOARD WAS OFFLINE WHEN YOU DESCENDED','warn'); return; }
@@ -1484,25 +1505,25 @@ async function dsSend(){
 }
 // ---- results screen buttons ----
 let dresSel=0;
-const dresItems=()=>['dr-again','dr-lb','dr-title-btn'];
+const dresItems=()=>PC?['dr-again','dr-title-btn']:['dr-again','dr-lb','dr-title-btn'];
 function dresRender(){ dresItems().forEach((id,i)=>$(id).classList.toggle('psel',i===dresSel)); }
 function dresKey(c){ const n=dresItems().length;
   if(c==='ArrowLeft'||c==='KeyA'||c==='Pad14'||c==='ArrowUp'||c==='Pad12'){ dresSel=(dresSel+n-1)%n; dresRender(); Audio.play('ui'); return; }
   if(c==='ArrowRight'||c==='KeyD'||c==='Pad15'||c==='ArrowDown'||c==='Pad13'){ dresSel=(dresSel+1)%n; dresRender(); Audio.play('ui'); return; }
-  if(c==='DescAgain'||c==='KeyR'){ startDescent(); return; } if(c==='RemLb'||c==='KeyL'||c==='Pad3'){ openLb('dead'); return; } if(c==='DescTitle'||c==='Escape'||c==='Pad1'){ descToTitle(); return; }
+  if(c==='DescAgain'||c==='KeyR'){ startDescent(); return; } if(!PC&&(c==='RemLb'||c==='KeyL'||c==='Pad3')){ openLb('dead'); return; } if(c==='DescTitle'||c==='Escape'||c==='Pad1'){ descToTitle(); return; }
   if(c==='Enter'||c==='Space'||c==='Pad0'||c==='Pad9'){ const id=dresItems()[dresSel]; if(id==='dr-again') startDescent(); else if(id==='dr-lb') openLb('dead'); else descToTitle(); } }
 function descToTitle(){ clearTransient(); toTitleScreen(); el.title.classList.add('show'); refreshTitle(); updateHeroLabels(); cam.tx=H.x; cam.tz=H.z; window.__sceneTris=undefined; lastInput=clock; newConfirmT=-99; flushBoardUI(); }
 function startDescent(){ $('dres').classList.remove('show'); $('rem').classList.remove('show'); $('lb').classList.remove('show'); state='title'; maybeSelect('new',{descent:true}); }
 function continueDescent(){ const s=loadSave(DSAVE_KEY); if(!s||!remUnlocked()){ startDescent(); return; } applySave(s); descent=true; if(!DS) DS=dsNew(); Minimap.init(); buildSafe(depth,false); goPlay(); toast('WELCOME BACK · DEPTH '+depth+' AHEAD',2.4); if(!DS.tk&&!DS.log.length) dsTicketRetry(); }
 // ---- title button + mode card ----
-function remTitle(){ const rm=$('t-rem'); if(!rm) return; const un=remUnlocked(); rm.classList.toggle('lock',!un); const sub=$('t-rem-sub'); sub.textContent=un?('ENDLESS DESCENT'+(META.dbest&&META.dbest.depth?' · BEST DEPTH '+META.dbest.depth:'')):'LOCKED · BEAT FLOOR 15 TO UNLOCK'; $('t-rem-new').style.display=(un&&!META.dseen)?'':'none'; }
+function remTitle(){ const rm=$('t-rem'); if(!rm) return; const un=remUnlocked(); rm.classList.toggle('lock',!un); const sub=$('t-rem-sub'); sub.textContent=un?('ENDLESS DESCENT'+(META.dbest&&META.dbest.depth?' · BEST DEPTH '+META.dbest.depth:'')):(PC?'LOCKED · BEAT THE SEASON TO UNLOCK':'LOCKED · BEAT FLOOR 15 TO UNLOCK'); $('t-rem-new').style.display=(un&&!META.dseen)?'':'none'; }
 let remSel=0, remConfirm=false, lastFlush=null;
-const remItems=()=>['rem-cont','rem-go','rem-lb','rem-back'].filter(id=>!$(id).classList.contains('off'));
+const remItems=()=>['rem-cont','rem-go','rem-lb','rem-back'].filter(id=>$(id)&&!$(id).classList.contains('off')&&!(PC&&id==='rem-lb'));
 function remRender(){ const un=remUnlocked(), sv=un?loadSave(DSAVE_KEY):null;
   $('rem-cont').classList.toggle('off',!sv); $('rem-go').classList.toggle('off',!un); $('rem-go').textContent=sv?(remConfirm?'ERASE RUN? PRESS AGAIN':'NEW DESCENT'):'DESCEND';
   $('rem-go').classList.toggle('mk-primary',!sv);
   $('rem-best').textContent=META.dbest&&META.dbest.score?('YOUR BEST · DEPTH '+META.dbest.depth+' · '+fmtN(META.dbest.score)):(un?'NO DESCENT YET · BE THE FIRST TO REACH THE BOTTOM':'');
-  const q=BD.queue().length; $('rem-note').textContent=!un?'LOCKED · BEAT FLOOR 15 (SEASON COMPLETE) TO UNLOCK':sv?('SAVED DESCENT · DEPTH '+sv.depth+' · LV '+sv.H.lvl):(lastFlush?lastFlush:(q?q+' SCORE'+(q>1?'S':'')+' WAITING TO BE SENT':''));
+  const q=BD.queue().length; $('rem-note').textContent=!un?(PC?'LOCKED · BEAT THE SEASON TO UNLOCK':'LOCKED · BEAT FLOOR 15 (SEASON COMPLETE) TO UNLOCK'):sv?('SAVED DESCENT · DEPTH '+sv.depth+' · LV '+sv.H.lvl):(lastFlush?lastFlush:(q?q+' SCORE'+(q>1?'S':'')+' WAITING TO BE SENT':''));
   const it=remItems(); remSel=Math.max(0,Math.min(it.length-1,remSel)); for(const id of ['rem-cont','rem-go','rem-lb','rem-back']) $(id).classList.toggle('psel',id===it[remSel]); }
 function openRem(){ if(state!=='title') return; state='rem'; remConfirm=false; remSel=0; if(remUnlocked()&&!META.dseen){ META.dseen=1; saveMeta(META); } $('rem').classList.add('show'); remRender(); Audio.play('ui'); }
 function closeRem(){ $('rem').classList.remove('show'); state='title'; remConfirm=false; refreshTitle(); }
@@ -1512,7 +1533,7 @@ function remKey(c){ const it=remItems(), n=it.length;
   if(c==='ArrowRight'||c==='ArrowDown'||c==='KeyD'||c==='KeyS'||c==='Pad15'||c==='Pad13'){ remSel=(remSel+1)%n; remConfirm=false; remRender(); Audio.play('ui'); return; }
   let id=null; if(c==='RemGo') id='rem-go'; else if(c==='RemCont') id='rem-cont'; else if(c==='RemLb') id='rem-lb'; else if(c==='Enter'||c==='Space'||c==='Pad0'||c==='Pad9') id=it[remSel];
   if(!id) return; Audio.play('ui');
-  if(id==='rem-lb'){ openLb('rem'); return; }
+  if(id==='rem-lb'){ if(!PC) openLb('rem'); return; }
   if(id==='rem-cont'){ continueDescent(); return; }
   if(id==='rem-go'){ if(!remUnlocked()) return; if(loadSave(DSAVE_KEY)&&!remConfirm){ remConfirm=true; remRender(); return; } startDescent(); } }
 for(const id of ['rem-cont','rem-go','rem-lb','rem-back']) $(id).addEventListener('pointermove',()=>{ if(state!=='rem') return; const i=remItems().indexOf(id); if(i>=0&&i!==remSel){ remSel=i; remRender(); } });
@@ -1528,7 +1549,7 @@ async function lbReload(){ const my=++lbReq; lbTabs(); lbRender([],null,'LOADING
   if(!r.ok){ lbRender([],null,'LEADERBOARD OFFLINE · TRY AGAIN LATER',''); return; }
   const foot=(lbPer==='week'?fmtN(r.total)+' DESCENTS THIS WEEK · RESETS MON 12:00 AM ET':fmtN(r.total)+' RANKED DESCENTS ALL TIME');
   lbRender(r.rows,r.me,r.cached?'OFFLINE · SHOWING THE LAST SAVED BOARD':(r.rows.length?'':'NO DESCENTS YET — BE THE FIRST'),foot); if(r.me&&!r.cached){ const el_=$('lb-scroll'); const t=$('lb-table').querySelector('tr.me'); if(t) setTimeout(()=>{ try{ t.scrollIntoView({block:'nearest'}); }catch(e){} },30); } }
-function openLb(from){ lbFrom=from||'title'; state='lb'; lbPer='week'; lbHero='a'; lbSel=0; $('rem').classList.remove('show'); $('lb').classList.add('show'); lbReload(); Audio.play('ui'); }
+function openLb(from){ if(PC||!BD.enabled()){ if(from==='dead'){ state='dead'; } else if(from==='rem'){ state='rem'; $('rem').classList.add('show'); remRender(); } return; } lbFrom=from||'title'; state='lb'; lbPer='week'; lbHero='a'; lbSel=0; $('rem').classList.remove('show'); $('lb').classList.add('show'); lbReload(); Audio.play('ui'); }
 function closeLb(){ $('lb').classList.remove('show'); lbReq++; if(lbFrom==='dead'&&descent&&DS&&DS.result){ state='dead'; } else if(lbFrom==='rem'){ state='rem'; $('rem').classList.add('show'); remRender(); } else { state='title'; refreshTitle(); } }
 function lbKey(c){
   if(c==='LbBack'||c==='Escape'||c==='Pad1'||c==='Enter'||c==='Pad0'||c==='Pad9'||c==='Space'){ closeLb(); return; }
@@ -1544,6 +1565,7 @@ setTimeout(flushBoardUI,2500); addEventListener('online',()=>flushBoardUI());
 // ---------------- boot ----------------
 const tcBomb=tc?tc.root.querySelector('#tcd-bomb'):null, tcPot=tc?tc.root.querySelector('#tb-potn'):null;
 if(TOUCH&&!Q.get('px')&&Math.min(innerWidth,innerHeight)<500){ pxScale=2; resize(); }
+if(PC){ applyPcGfx(); applyPcDisplay(); const col=$('rem-rank-col'); if(col) col.innerHTML='<b>PERSONAL BEST</b><span>Depth, speed and kills become a score. Beat your own best descent.</span>'; if($('rem-lb')) $('rem-lb').classList.add('off'); if($('dr-lb')) $('dr-lb').style.display='none'; }
 Minimap.init(); if(SKIPSAFE) buildLevel(1); else buildSafe(1,false); el.title.classList.add('show'); refreshTitle(); updateHeroLabels(); cam.tx=H.x; cam.tz=H.z; requestAnimationFrame(frame);
 // test / debug API (used by the headless test; harmless in normal play)
 // switch the music the moment a level is built (don't wait for the next frame)
@@ -1573,21 +1595,31 @@ window.__game.Cutscene=Cutscene; window.__game.cutsceneState=()=>({state,prev:cs
 
 // ================= GD-11 · SETTINGS (RUMBLE + QUICK-HEAL) =================
 let setSel=0;
-function settingsRender(){
-  const elS=$('settings'); if(!elS) return;
-  const c=Rumble.cfg, na=Rumble.iphoneBlocked();
+function settingsRows(){
+  const c=Rumble.cfg, na=!PC&&Rumble.iphoneBlocked();
   const seg=(opts,cur,k)=>na?'<span class="set-tog">NOT AVAILABLE ON IPHONE</span>':'<div class="set-seg">'+opts.map(v=>'<button type="button" data-sk="'+k+'" data-sv="'+v+'" class="'+(cur===v?'on':'')+'">'+v.toUpperCase()+'</button>').join('')+'</div>';
   const tog=(on,k,dis)=>dis?'<span class="set-tog">NOT AVAILABLE ON IPHONE</span>':'<button type="button" class="set-tog'+(on?' on':'')+'" data-sk="'+k+'" data-sv="'+(on?'0':'1')+'">'+(on?'ON':'OFF')+'</button>';
-  const rows=[
-    {sec:'RUMBLE',nm:'RUMBLE STRENGTH',ds:'Works on Android, Steam Deck and controllers',ctrl:seg(['off','low','full'],c.rumble,'rumble'),na},
+  const rows=[];
+  if(PC&&pcCfg){
+    rows.push({sec:'DISPLAY',nm:'DISPLAY MODE',ds:'Fullscreen by default. F11 or Alt+Enter also toggles.',ctrl:'<div class="set-seg"><button type="button" data-pk="fullscreen" data-pv="1" class="'+(pcCfg.fullscreen?'on':'')+'">FULLSCREEN</button><button type="button" data-pk="fullscreen" data-pv="0" class="'+(!pcCfg.fullscreen?'on':'')+'">WINDOWED</button></div>',na:false,pk:'fullscreen'});
+    rows.push({nm:'WINDOW RESOLUTION',ds:'Used in windowed mode. Layouts are checked at 1280×720, 1280×800, 1920×1080 and 2560×1440.',ctrl:'<div class="set-seg">'+PC_RES.map(r=>'<button type="button" data-pk="res" data-pv="'+r[0]+'x'+r[1]+'" class="'+(pcCfg.w===r[0]&&pcCfg.h===r[1]?'on':'')+'">'+r[0]+'×'+r[1]+'</button>').join('')+'</div>',na:false,pk:'res'});
+    rows.push({sec:'GRAPHICS',nm:'GRAPHICS QUALITY',ds:'High uses the display pixel ratio. Low turns shadows and outlines off.',ctrl:'<div class="set-seg">'+PC_GFX.map(g=>'<button type="button" data-pk="gfx" data-pv="'+g+'" class="'+(pcCfg.gfx===g?'on':'')+'">'+g.toUpperCase()+'</button>').join('')+'</div>',na:false,pk:'gfx'});
+  }
+  rows.push(
+    {sec:'RUMBLE',nm:'RUMBLE STRENGTH',ds:PC?'Works with controllers and Steam Deck':'Works on Android, Steam Deck and controllers',ctrl:seg(['off','low','full'],c.rumble,'rumble'),na},
     {nm:'RUMBLE ON HITS',ds:'When you strike, get hit, or dodge',ctrl:tog(c.rumbleHits,'rumbleHits',na),na},
     {nm:'RUMBLE ON EVENTS',ds:'Bombs, boss slams, pickups, level up, low health',ctrl:tog(c.rumbleEvents,'rumbleEvents',na),na},
     {sec:'QUICK-HEAL',nm:'POTION BUTTON MODE',ds:'Tap to drink (default) or hold 0.4 s to stop accidental taps. Glows red below 35% HP.',ctrl:'<div class="set-seg"><button type="button" data-sk="healMode" data-sv="tap" class="'+(c.healMode==='tap'?'on':'')+'">TAP</button><button type="button" data-sk="healMode" data-sv="hold" class="'+(c.healMode==='hold'?'on':'')+'">HOLD 0.4s</button></div>',na:false},
     {nm:'AUTO-DRINK (BELOW 25% HP)',ds:'Optional: drinks one potion by itself below 25% health. Off by default.',ctrl:tog(c.autoHeal,'autoHeal',false),na:false}
-  ];
-  let html='<div class="set-box"><div class="set-ttl">SETTINGS</div><div class="set-sub">Rumble &amp; Quick-Heal · saved automatically</div>';
+  );
+  return rows;
+}
+function settingsRender(){
+  const elS=$('settings'); if(!elS) return;
+  const rows=settingsRows();
+  let html='<div class="set-box"><div class="set-ttl">SETTINGS</div><div class="set-sub">'+(PC?'Display, graphics, rumble and quick-heal · saved automatically':'Rumble &amp; Quick-Heal · saved automatically')+'</div>';
   rows.forEach((r,i)=>{ if(r.sec) html+='<div class="set-sec">'+r.sec+'</div>'; html+='<div class="set-row'+(i===setSel?' sel':'')+(r.na?' na':'')+'" data-si="'+i+'"><div class="set-tx"><div class="set-nm">'+r.nm+'</div><div class="set-ds">'+r.ds+'</div></div>'+r.ctrl+'</div>'; });
-  html+='<div class="set-note"><b>iPhone:</b> Safari cannot vibrate, so rumble needs a connected controller. <b>Quick-Heal:</b> same 45% heal and 1 s cooldown (E / Y / potion button).</div>';
+  html+='<div class="set-note">'+(PC?'Keyboard, mouse and gamepad all work in menus.':'<b>iPhone:</b> Safari cannot vibrate, so rumble needs a connected controller.')+' <b>Quick-Heal:</b> same 45% heal and 1 s cooldown (E / Y / potion button).</div>';
   html+='<div class="set-foot"><button type="button" class="ub sm" data-stest="1">TEST RUMBLE</button><button type="button" class="ub sm" data-sclose="1">BACK</button></div></div>';
   elS.innerHTML=html;
 }
@@ -1597,29 +1629,38 @@ function toggleSettings(force){
   if(open){ setSel=0; settingsRender(); elS.classList.add('show'); Audio.play('ui'); }
   else { elS.classList.remove('show'); Audio.play('ui'); }
 }
+function applyPcSetting(k,v){ if(!PC||!pcCfg) return; if(k==='fullscreen'){ pcCfg.fullscreen=v==='1'||v===true; } else if(k==='res'){ const p=String(v).split('x'); pcCfg.w=+p[0]; pcCfg.h=+p[1]; pcCfg.fullscreen=false; } else if(k==='gfx'&&PC_GFX.includes(v)){ pcCfg.gfx=v; applyPcGfx(); } savePcCfg(); applyPcDisplay(); }
 function settingsApplyRow(i,dir){
-  const c=Rumble.cfg;
-  if(i===0){ const o=['off','low','full']; const n=(o.indexOf(c.rumble)+(dir<0?2:1))%3; Rumble.set('rumble',o[n]); }
-  else if(i===1) Rumble.set('rumbleHits',!c.rumbleHits);
-  else if(i===2) Rumble.set('rumbleEvents',!c.rumbleEvents);
-  else if(i===3) Rumble.set('healMode',c.healMode==='tap'?'hold':'tap');
-  else if(i===4) Rumble.set('autoHeal',!c.autoHeal);
+  const rows=settingsRows(), row=rows[i]; if(!row) return;
+  if(row.pk==='fullscreen'){ applyPcSetting('fullscreen', pcCfg.fullscreen?'0':'1'); }
+  else if(row.pk==='res'){ const idx=Math.max(0,PC_RES.findIndex(r=>r[0]===pcCfg.w&&r[1]===pcCfg.h)); const n=PC_RES[(idx+(dir<0?PC_RES.length-1:1))%PC_RES.length]; applyPcSetting('res', n[0]+'x'+n[1]); }
+  else if(row.pk==='gfx'){ const idx=Math.max(0,PC_GFX.indexOf(pcCfg.gfx)); pcCfg.gfx=PC_GFX[(idx+(dir<0?2:1))%3]; applyPcGfx(); savePcCfg(); }
+  else {
+    const c=Rumble.cfg, base=PC?3:0;
+    if(i===base){ const o=['off','low','full']; const n=(o.indexOf(c.rumble)+(dir<0?2:1))%3; Rumble.set('rumble',o[n]); }
+    else if(i===base+1) Rumble.set('rumbleHits',!c.rumbleHits);
+    else if(i===base+2) Rumble.set('rumbleEvents',!c.rumbleEvents);
+    else if(i===base+3) Rumble.set('healMode',c.healMode==='tap'?'hold':'tap');
+    else if(i===base+4) Rumble.set('autoHeal',!c.autoHeal);
+  }
   Audio.play('ui'); settingsRender();
 }
 function settingsKey(c){
+  const n=settingsRows().length;
   if(c==='Escape'||c==='Pad1'){ toggleSettings(false); return true; }
-  if(c==='ArrowUp'||c==='KeyW'||c==='Pad12'){ setSel=(setSel+4)%5; settingsRender(); Audio.play('ui'); return true; }
-  if(c==='ArrowDown'||c==='KeyS'||c==='Pad13'){ setSel=(setSel+1)%5; settingsRender(); Audio.play('ui'); return true; }
+  if(c==='ArrowUp'||c==='KeyW'||c==='Pad12'){ setSel=(setSel+n-1)%n; settingsRender(); Audio.play('ui'); return true; }
+  if(c==='ArrowDown'||c==='KeyS'||c==='Pad13'){ setSel=(setSel+1)%n; settingsRender(); Audio.play('ui'); return true; }
   if(c==='ArrowLeft'||c==='KeyA'||c==='Pad14'){ settingsApplyRow(setSel,-1); return true; }
   if(c==='ArrowRight'||c==='KeyD'||c==='Pad15'||c==='Enter'||c==='Space'||c==='Pad0'){ settingsApplyRow(setSel,1); return true; }
   return false;
 }
 $('settings').addEventListener('click',e=>{
   const elS=$('settings'); if(!elS.classList.contains('show')) return;
-  const b=e.target.closest&&e.target.closest('[data-sk],[data-stest],[data-sclose],[data-si]');
+  const b=e.target.closest&&e.target.closest('[data-sk],[data-pk],[data-stest],[data-sclose],[data-si]');
   if(!b){ if(e.target===elS) toggleSettings(false); return; }
   if(b.dataset.sclose){ toggleSettings(false); return; }
-  if(b.dataset.stest){ Audio.play('ui'); if(!Rumble.play('test')) toast(Rumble.iphoneBlocked()?'RUMBLE NOT AVAILABLE ON IPHONE':'RUMBLE TESTED',1.6); return; }
+  if(b.dataset.stest){ Audio.play('ui'); if(!Rumble.play('test')) toast((!PC&&Rumble.iphoneBlocked())?'RUMBLE NOT AVAILABLE ON IPHONE':'RUMBLE TESTED',1.6); return; }
+  if(b.dataset.pk){ applyPcSetting(b.dataset.pk, b.dataset.pv); Audio.play('ui'); settingsRender(); return; }
   if(b.dataset.sk){
     const k=b.dataset.sk, v=b.dataset.sv;
     Rumble.set(k,(k==='rumble'||k==='healMode')?v:(v==='1'));
@@ -1631,3 +1672,4 @@ window.__game.Wk=Wk; window.__game.Ev=Ev; window.__game.Rumble=Rumble;
 window.__game.toggleSettings=toggleSettings;
 window.__game.spawnEvent=(id)=>Ev.spawn(depth,descent,()=>0.1,id);
 window.__game.WICK_UPG=WICK_UPG; window.__game.EVENTS=EVENTS;
+if(PC){ try{ delete window.__game; }catch(e){ window.__game=undefined; } }

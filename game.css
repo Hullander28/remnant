@@ -864,3 +864,26 @@ body.touch.portrait #mid{width:120px}
 body.touch.portrait #achv{width:min(168px,42vw)}
 body.touch.portrait #toast-msg{max-width:min(168px,42vw)}
 #cc-panel{max-width:calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right) - 12px);max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 12px);overflow:auto;touch-action:pan-y}
+
+/* ---- PC / Steam edition ---- */
+.pc-only{display:none!important}
+body.pc .pc-only{display:inline-block!important}
+body.pc .pacts .pc-only{display:flex!important}
+body.pc .mb, body.pc #rotate, body.pc #tc, body.pc .tcol, body.pc [data-key=Customize]{display:none!important}
+body.pc #pause .ctl .tcol{display:none!important}
+body.pc #rem-lb, body.pc #dr-lb, body.pc #lb{display:none!important}
+body.pc #title .tbox, body.pc #pause .tbox, body.pc #settings .set-box, body.pc #rem .tbox{max-height:96vh;overflow:auto}
+body.pc #title .tlogo{font-size:min(96px,12vh);letter-spacing:min(22px,2.2vw)}
+body.pc #pause .tlogo.sm{font-size:min(48px,7vh)}
+body.pc .tmenu{flex-wrap:wrap}
+body.pc .ub.tsel, body.pc .ub.psel{border-color:#ffe0a8;color:#fff;box-shadow:0 0 0 2px #ffb040,0 0 18px rgba(255,170,60,.7)}
+body.pc #help{display:block;max-width:min(520px,46vw);line-height:1.35}
+@media (max-width:1300px){ body.pc #help{display:block} }
+@media (max-height:800px){
+  body.pc #title .tlogo{font-size:64px;letter-spacing:12px}
+  body.pc #title .tsub{margin:4px 0 10px}
+  body.pc #pause .ctl td, body.pc #pause .ctl th{padding:2px 8px;font-size:11px}
+  body.pc #pause .btns{margin-top:8px}
+  body.pc .ub{padding:8px 16px;min-width:0}
+  body.pc .pacts{flex-wrap:wrap}
+}

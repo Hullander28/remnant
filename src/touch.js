@@ -1,4 +1,5 @@
 // Touch controls: customizable layout (drag/pinch/size), opacity, left-handed, floating/fixed joystick, haptics.
+import { storeGet, storeSet } from './store.js?v=20261230a';
 const KEY='remnant.controls.v1';
 const IDS=['stick','attack','dodge','bomb','potion','pause','stats','inv'];
 const NAMES={stick:'JOYSTICK',attack:'ATTACK',dodge:'ROLL',bomb:'BOMB',potion:'POTION',pause:'PAUSE',stats:'STAT POINTS',inv:'INVENTORY'};
@@ -8,7 +9,7 @@ const SMALL=new Set(['pause','stats','inv']);
 const DEF={stick:{x:.13,y:.72},attack:{x:.915,y:.815},dodge:{x:.807,y:.874},bomb:{x:.823,y:.674},potion:{x:.919,y:.59},inv:{x:.44,y:.065},pause:{x:.5,y:.065},stats:{x:.56,y:.065}};
 const DEF_PORT={stick:{x:.18,y:.82},attack:{x:.86,y:.86},dodge:{x:.64,y:.90},bomb:{x:.90,y:.73},potion:{x:.90,y:.62},inv:{x:.34,y:.048},pause:{x:.50,y:.048},stats:{x:.66,y:.048}};
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
-function load(){ const d={layout:{},opacity:1,lefty:false,joy:'floating',haptics:true}; try{ const j=JSON.parse(localStorage.getItem(KEY)||'null'); if(j&&typeof j==='object'){ if(j.layout&&typeof j.layout==='object') for(const id of IDS){ const l=j.layout[id]; if(l&&isFinite(l.x)&&isFinite(l.y)) d.layout[id]={x:clamp(+l.x,0,1),y:clamp(+l.y,0,1),s:clamp(+l.s||1,.6,1.8)}; } if(isFinite(j.opacity)) d.opacity=clamp(+j.opacity,.2,1); d.lefty=!!j.lefty; d.joy=j.joy==='fixed'?'fixed':'floating'; d.haptics=j.haptics!==false; } }catch(e){} return d; }
+function load(){ const d={layout:{},opacity:1,lefty:false,joy:'floating',haptics:true}; try{ const j=JSON.parse(storeGet(KEY)||'null'); if(j&&typeof j==='object'){ if(j.layout&&typeof j.layout==='object') for(const id of IDS){ const l=j.layout[id]; if(l&&isFinite(l.x)&&isFinite(l.y)) d.layout[id]={x:clamp(+l.x,0,1),y:clamp(+l.y,0,1),s:clamp(+l.s||1,.6,1.8)}; } if(isFinite(j.opacity)) d.opacity=clamp(+j.opacity,.2,1); d.lefty=!!j.lefty; d.joy=j.joy==='fixed'?'fixed':'floating'; d.haptics=j.haptics!==false; } }catch(e){} return d; }
 export function setupTouch(hooks){
   let cfg=load(); const canVib=typeof navigator.vibrate==='function';
   const root=document.createElement('div'); root.id='tc';
@@ -116,7 +117,7 @@ export function setupTouch(hooks){
   function dragVisual(on){ root.classList.toggle('dragging',on); panel.classList.toggle('passthru',on); if(!on){ panel.classList.remove('passthru'); } placePanel(); }
   function open(done){ snap=JSON.stringify(cfg); onDone=done; editing=true; ed=null; sel='attack'; collapsed=false; dock='top'; userMoved=false; root.classList.add('editing'); panel.classList.add('show'); document.body.classList.add('cust'); apply(); refresh(); placePanel(); }
   function close(){ editing=false; ed=null; root.classList.remove('editing'); panel.classList.remove('show'); document.body.classList.remove('cust'); for(const id of IDS) elOf(id).classList.remove('sel'); apply(); const f=onDone; onDone=null; if(f) f(); }
-  panel.querySelector('#cc-save').addEventListener('click',e=>{ if(editing&&e.detail>0&&overControl(e.clientX,e.clientY)) return; try{ localStorage.setItem(KEY,JSON.stringify(cfg)); }catch(e){} close(); });
+  panel.querySelector('#cc-save').addEventListener('click',e=>{ if(editing&&e.detail>0&&overControl(e.clientX,e.clientY)) return; storeSet(KEY,JSON.stringify(cfg)); close(); });
   panel.querySelector('#cc-cancel').addEventListener('click',e=>{ if(editing&&e.detail>0&&overControl(e.clientX,e.clientY)) return; cfg=JSON.parse(snap); close(); });
   panel.querySelector('#cc-reset').addEventListener('click',e=>{ if(editing&&e.detail>0&&overControl(e.clientX,e.clientY)) return; cfg={layout:{},opacity:1,lefty:false,joy:'floating',haptics:true}; apply(); refresh(); });
   function separate(id){ for(let it=0;it<6;it++){ let moved=false; const a=scr(id), ra=sizeOf(id)/2; for(const o of IDS){ if(o===id) continue; const b=scr(o), rb=sizeOf(o)/2; const dx=a.x-b.x, dy=a.y-b.y, d=Math.hypot(dx,dy); const min=(ra+rb)*0.95; if(d<min){ const ux=d<1?1:dx/d, uy=d<1?0:dy/d, push=min-d; a.x+=ux*push; a.y+=uy*push; moved=true; } } const [x,y]=clampC(id,a.x,a.y); setCanon(id,x,y); if(!moved) break; } }

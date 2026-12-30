@@ -1,0 +1,11 @@
+"DepotBuildConfig"
+{
+	"DepotID"	"6026542"
+	"contentroot"	"content/linux"
+	"FileMapping"
+	{
+		"LocalPath"	"*"
+		"DepotPath"	"."
+		"recursive"	"1"
+	}
+}

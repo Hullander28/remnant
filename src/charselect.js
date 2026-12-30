@@ -49,7 +49,7 @@ export function createCharSelect(opts){
     get open(){ return open; }, get mode(){ return mode; }, state:()=>({...result(),open}), root,
     show(m,init){ mode=m; init=init||{}; cur={hero:init.hero==='f'?'f':'m',names:{m:(init.names&&init.names.m)||'',f:(init.names&&init.names.f)||''},pal:{m:((init.pals&&init.pals.m)|0)%3,f:((init.pals&&init.pals.f)|0)%3}}; input.value=cur.names[cur.hero]||HEROES[cur.hero].name; open=true; root.classList.add('show'); refresh(); },
     hide:close, pick, start, back,
-    key(c){ if(!open) return false; if(document.activeElement===input){ if(c==='Escape'||c==='Enter'||c==='Pad0'||c==='Pad1') input.blur(); return true; }
+    key(c){ if(!open) return false; if(document.activeElement===input){ if(c==='Escape'||c==='Pad1'){ input.blur(); return true; } if(c==='Enter'||c==='Pad0'||c==='Pad9'){ input.blur(); start(); return true; } return true; }
       if(['ArrowLeft','KeyA','Pad14'].includes(c)) pick('m');
       else if(['ArrowRight','KeyD','Pad15'].includes(c)) pick('f');
       else if(['KeyQ','Pad4','KeyE','Pad5'].includes(c)){ const d=(c==='KeyQ'||c==='Pad4')?-1:1; cur.pal[cur.hero]=(cur.pal[cur.hero]+d+3)%3; refresh(); ui(); }

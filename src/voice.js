@@ -2,6 +2,7 @@
 // Rules: one line at a time (never overlap); high-priority lines (cutscene moments, floor intros, boss intros/kills)
 // interrupt low-priority ambient callouts; ambient callouts (low HP, timer, sponsor, boss phase) share a cooldown.
 // Music ducks while the narrator speaks. Setting persisted in localStorage 'remnant.voice.v1' (default ON).
+import { storeGet, storeSet } from './store.js?v=20261230a';
 const KEY='remnant.voice.v1';
 const BASE='./media/voice/';
 const CLIPS=['floor_01','floor_02','floor_03','floor_04','floor_05','floor_06','floor_07','floor_08','floor_09','floor_10','floor_11','floor_12','floor_13','floor_14','floor_15','floor_16','floor_17','floor_18','floor_19','floor_20','floor_21','floor_22','floor_23','floor_24','floor_25',
@@ -10,7 +11,7 @@ const CLIPS=['floor_01','floor_02','floor_03','floor_04','floor_05','floor_06','
  'dead_01','dead_02','dead_03','dead_04','dead_05','dead_06','dead_07','dead_08','dead_09','dead_10','dead_11','dead_12','dead_13','dead_14','dead_15','dead_16','dead_17','dead_18','dead_19','dead_20','dead_21','dead_22','dead_23','dead_24','dead_25',
  'phase_01','phase_02','sponsor_1','sponsor_2','lowhp_1','lowhp_2','timer_1','timer_2','death_1','death_2','sealed_1','sealed_2','intro_1','stairwell_1','victory_1'];
 const HAVE=new Set(CLIPS);
-let enabled=(()=>{ try{ return localStorage.getItem(KEY)!=='off'; }catch(e){ return true; } })();
+let enabled=(()=>{ try{ return storeGet(KEY)!=='off'; }catch(e){ return true; } })();
 let A=null;                       // game Audio module (mute state + music ducking)
 let unlocked=false, cur=null, queue=[], lastAmbient=-1e9, clock=()=>performance.now()/1000;
 const bufs=new Map();             // id -> Promise<AudioBuffer|null>  (Web Audio path)
@@ -86,7 +87,7 @@ export const Voice={
     return Voice; },
   get enabled(){ return enabled; },
   get unlocked(){ return unlocked; },
-  setEnabled(v){ enabled=!!v; try{ localStorage.setItem(KEY,enabled?'on':'off'); }catch(e){} if(!enabled){ queue.length=0; stopCur('disabled'); } },
+  setEnabled(v){ enabled=!!v; storeSet(KEY,enabled?'on':'off'); if(!enabled){ queue.length=0; stopCur('disabled'); } },
   // kind: 'high' (cutscene / floor intro / boss) or 'ambient'
   say(id,kind='high',opts={}){
     if(!HAVE.has(id)){ note('unknown',id); return false; }

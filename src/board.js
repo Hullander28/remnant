@@ -1,9 +1,10 @@
 // REMNANT · THE REMAINDER leaderboard client. Never throws; every call resolves with {ok,...}. Offline = queue + message.
+import { storeGet, storeSet } from './store.js?v=20261230a';
 export const VERSION = '20261213t';
 const DEFAULT_URL = 'https://remnant-board.netlify.app';
 const DEV_KEY = 'remnant.dev.v1', QUEUE_KEY = 'remnant.dq.v1', CACHE_KEY = 'remnant.lbc.v1';
 let base = DEFAULT_URL, test = false;
-const ls = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } } };
+const ls = { get(k) { return storeGet(k); }, set(k, v) { return storeSet(k, v); } };
 export function config(o) { o = o || {}; test = !!o.test; if (o.url === 'off') base = ''; else if (o.url) base = String(o.url).replace(/\/+$/, ''); else base = DEFAULT_URL; }
 export const isTest = () => test;
 export const enabled = () => !!base;

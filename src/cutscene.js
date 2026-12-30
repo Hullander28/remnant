@@ -1,7 +1,8 @@
 // Cutscene playback: lazy-loaded MP4s, skip button, timeout fallback, volume follows music volume.
+import { storeGet, storeSet } from './store.js?v=20261230a';
 const NAMES=['intro','warden','drowned_warden','stairwell','death','victory'];
 const KEY='remnant.cutscenes.v1';
-let enabled=(()=>{ try{ return localStorage.getItem(KEY)!=='off'; }catch(e){ return true; } })();
+let enabled=(()=>{ try{ return storeGet(KEY)!=='off'; }catch(e){ return true; } })();
 let cur=null;
 // 720p for phones / small screens (short side under 600px); 1080p for desktop and Steam Deck (1280x800).
 const small=()=>Math.min(innerWidth,innerHeight)<600;
@@ -26,7 +27,7 @@ function build(){ if(root) return;
 }
 export const Cutscene={
   get enabled(){ return enabled; },
-  setEnabled(v){ enabled=!!v; try{ localStorage.setItem(KEY,enabled?'on':'off'); }catch(e){} },
+  setEnabled(v){ enabled=!!v; storeSet(KEY,enabled?'on':'off'); },
   get playing(){ return !!cur; },
   get current(){ return cur?cur.name:null; },
   skip(){ finish('skip'); },

@@ -1,0 +1,10 @@
+{
+  "name": "remnant",
+  "productName": "Remnant",
+  "version": "1.0.0",
+  "description": "Remnant — a 3/4-view action dungeon crawler by Crucible Works",
+  "author": "Crucible Works",
+  "copyright": "Copyright © 2026 Crucible Works",
+  "main": "main.js",
+  "private": true
+}
