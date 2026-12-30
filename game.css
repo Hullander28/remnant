@@ -887,3 +887,13 @@ body.pc #help{display:block;max-width:min(520px,46vw);line-height:1.35}
   body.pc .ub{padding:8px 16px;min-width:0}
   body.pc .pacts{flex-wrap:wrap}
 }
+@media (max-height:740px){
+  body.pc #pause .tbox{padding:10px 12px}
+  body.pc #pause .tlogo.sm{font-size:32px;letter-spacing:8px}
+  body.pc #pause .ctl{font-size:10px}
+  body.pc #pause .tsub{margin:2px 0 6px}
+}
+@media (min-aspect-ratio: 21/9){
+  body.pc #help{max-width:min(640px,40vw)}
+  body.pc #title .tbox, body.pc #pause .tbox{max-width:min(920px,70vw)}
+}

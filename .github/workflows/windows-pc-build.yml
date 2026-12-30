@@ -1,10 +1,10 @@
 name: Windows PC build
 
 on:
-  push:
-    branches: [main, 'cursor/**']
   pull_request:
   workflow_dispatch:
+  push:
+    branches: [main]
 
 jobs:
   windows:
@@ -20,9 +20,23 @@ jobs:
         run: npm ci
       - name: Build Windows x64 folder
         run: npm run dist:win
+      - name: Smoke-test Remnant.exe
+        shell: pwsh
+        run: |
+          $env:REMNANT_SMOKE = "1"
+          $env:REMNANT_SMOKE_OUT = "$pwd\smoke-result.json"
+          $p = Start-Process -FilePath "dist\win-unpacked\Remnant.exe" -PassThru -Wait
+          if ($p.ExitCode -ne 0) { Get-Content "$pwd\smoke-result.json" -ErrorAction SilentlyContinue; exit $p.ExitCode }
+          Get-Content "$pwd\smoke-result.json"
       - name: Upload Steam-ready folder
         uses: actions/upload-artifact@v4
         with:
           name: remnant-windows-x64
           path: dist/win-unpacked
+          if-no-files-found: error
+      - name: Upload smoke result
+        uses: actions/upload-artifact@v4
+        with:
+          name: remnant-windows-smoke
+          path: smoke-result.json
           if-no-files-found: error

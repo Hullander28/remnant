@@ -29,8 +29,10 @@ function copyDir(src, dest) {
   for (const name of fs.readdirSync(src)) {
     const a = path.join(src, name), b = path.join(dest, name);
     const st = fs.statSync(a);
-    if (st.isDirectory()) copyDir(a, b);
-    else fs.copyFileSync(a, b);
+    if (st.isDirectory()) {
+      if (name === '720p' && src.endsWith(`${path.sep}cutscenes`)) continue;
+      copyDir(a, b);
+    } else fs.copyFileSync(a, b);
   }
 }
 

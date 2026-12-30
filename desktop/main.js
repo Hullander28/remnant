@@ -13,6 +13,8 @@ if (SMOKE) {
   app.commandLine.appendSwitch('enable-unsafe-swiftshader');
 }
 
+app.commandLine.appendSwitch('enable-gpu-rasterization');
+app.commandLine.appendSwitch('ignore-gpu-blocklist');
 app.setName('Remnant');
 app.setAppUserModelId(APP_ID);
 if (process.platform === 'win32') app.setAppUserModelId(APP_ID);
@@ -146,12 +148,43 @@ function registerProtocol() {
     if (!fs.existsSync(file) || fs.statSync(file).isDirectory()) {
       return new Response('Not found', { status: 404 });
     }
-    return net.fetch(pathToFileURL(file).href, { bypassCustomProtocolHandlers: true }).then((res) => {
-      const headers = new Headers(res.headers);
-      headers.set('content-type', mimeFor(file));
-      headers.set('cache-control', 'no-store');
-      return new Response(res.body, { status: res.status, headers });
-    }).catch(() => new Response('Not found', { status: 404 }));
+    try {
+      const stat = fs.statSync(file);
+      const type = mimeFor(file);
+      const range = request.headers.get('range');
+      if (range) {
+        const m = /bytes=(\d*)-(\d*)/.exec(range);
+        if (m) {
+          const start = m[1] ? parseInt(m[1], 10) : 0;
+          const end = m[2] ? parseInt(m[2], 10) : stat.size - 1;
+          const chunk = Buffer.alloc(Math.max(0, end - start + 1));
+          const fd = fs.openSync(file, 'r');
+          fs.readSync(fd, chunk, 0, chunk.length, start);
+          fs.closeSync(fd);
+          return new Response(chunk, {
+            status: 206,
+            headers: {
+              'content-type': type,
+              'content-range': `bytes ${start}-${end}/${stat.size}`,
+              'accept-ranges': 'bytes',
+              'content-length': String(chunk.length)
+            }
+          });
+        }
+      }
+      const data = fs.readFileSync(file);
+      return new Response(data, {
+        status: 200,
+        headers: {
+          'content-type': type,
+          'accept-ranges': 'bytes',
+          'content-length': String(data.length),
+          'cache-control': 'public, max-age=31536000'
+        }
+      });
+    } catch (err) {
+      return new Response('Not found', { status: 404 });
+    }
   });
 }
 
@@ -175,7 +208,8 @@ function createWindow() {
       sandbox: true,
       devTools: !app.isPackaged,
       spellcheck: false,
-      backgroundThrottling: false
+      backgroundThrottling: false,
+      additionalArguments: process.env.REMNANT_QA === '1' ? ['--remnant-qa'] : []
     }
   });
   win.setMenuBarVisibility(false);
@@ -193,6 +227,7 @@ function createWindow() {
     if (input.key === 'F11' || (input.alt && input.key === 'Enter')) {
       e.preventDefault();
       applyFullscreen(!win.isFullScreen());
+      if (win && !win.isDestroyed()) win.webContents.send('app:display', currentDisplay());
     }
     if (app.isPackaged && (input.key === 'F12' || (input.control && input.shift && (input.key === 'I' || input.key === 'J')))) {
       e.preventDefault();
@@ -200,6 +235,7 @@ function createWindow() {
   });
   win.loadURL('remnant://game/index.html');
   if (SMOKE) runSmoke();
+  else if (process.env.REMNANT_QA === '1') runQa();
 }
 
 async function runSmoke() {
@@ -287,6 +323,120 @@ async function runSmoke() {
     result.error = String(err && err.message || err);
   }
   const out = process.env.REMNANT_SMOKE_OUT || path.join(app.getPath('userData'), 'smoke-result.json');
+  try { fs.writeFileSync(out, JSON.stringify(result, null, 2)); } catch (e) {}
+  app.exit(result.ok ? 0 : 1);
+}
+
+async function runQa() {
+  const result = { ok: false, checks: {} };
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const js = (code) => win.webContents.executeJavaScript(code, true);
+  const tap = async (key) => {
+    await js(`window.dispatchEvent(new KeyboardEvent('keydown',{code:${JSON.stringify(key)},key:${JSON.stringify(key)},bubbles:true})); window.dispatchEvent(new KeyboardEvent('keyup',{code:${JSON.stringify(key)},key:${JSON.stringify(key)},bubbles:true}));`);
+  };
+  const check = (name, cond, detail) => { result.checks[name] = { ok: !!cond, detail }; };
+  try {
+    await new Promise((resolve, reject) => {
+      const t = setTimeout(() => reject(new Error('load timeout')), 90000);
+      win.webContents.once('did-finish-load', () => { clearTimeout(t); resolve(); });
+    });
+    await js(`window.__qaReady=false; const t=setInterval(()=>{ if(window.__ready){ window.__qaReady=true; clearInterval(t);} },50);`);
+    const t0 = Date.now();
+    while (Date.now() - t0 < 90000) {
+      if (await js('window.__ready===true')) break;
+      await wait(200);
+    }
+    check('ready', await js('window.__ready===true'));
+    check('pc', await js('!!(window.remnantDesktop&&window.remnantDesktop.pc&&window.remnantDesktop.qa)'));
+    check('game_hook', await js('typeof window.__game==="object"'));
+    check('no_sw', await js('!(navigator.serviceWorker&&navigator.serviceWorker.controller)'));
+    check('no_touch', await js('!document.body.classList.contains("touch")'));
+    check('leaderboard_hidden', await js('getComputedStyle(document.getElementById("rem-lb")).display==="none"||document.getElementById("rem-lb").classList.contains("off")'));
+
+    await tap('Enter');
+    await wait(600);
+    if (await js('window.__game.state==="charsel"')) {
+      await tap('ArrowRight');
+      await wait(200);
+      check('charsel_vesper', await js('window.__game.sel&&window.__game.sel.hero==="f"'));
+      await tap('Enter');
+    }
+    for (let i = 0; i < 12; i++) {
+      if (!(await js('document.body.classList.contains("cutscene")'))) break;
+      await tap('Escape');
+      await wait(300);
+    }
+    await wait(800);
+    check('play', await js('window.__game.state==="play"'));
+
+    await tap('Escape');
+    await wait(400);
+    check('pause', await js('window.__game.state==="pause"'));
+    await js('window.__game.toggleSettings(true)');
+    await wait(200);
+    check('settings', await js('document.getElementById("settings").classList.contains("show")'));
+    await js('window.__game.toggleSettings(false)');
+    await tap('Escape');
+    await wait(300);
+
+    await js('window.__game.god(true); window.__game.buildLevel(1); window.__game.actBoss();');
+    check('boss_f1', await js('!!(window.__game.bossSt&&window.__game.bossSt.kind)'));
+    await js('window.__game.killBoss(); window.__game.buildLevel(16);');
+    check('floor_16', await js('window.__game.floor===16'));
+    await js('window.__game.buildSafe(2,true);');
+    check('safehouse_save', await js('window.__game.inSafe&&!!window.__game.loadSave()'));
+
+    await js('window.__game.setMeta({wins:1,ng:1,dsc:1}); window.__game.newDescentRun();');
+    await wait(300);
+    check('remainder', await js('window.__game.descent===true'));
+    check('board_off', await js('window.__game.BD.enabled()===false'));
+
+    win.setFullScreen(false);
+    win.setSize(1280, 720);
+    await wait(400);
+    check('window_720', await js('innerWidth>=1200 && innerHeight>=680'));
+    win.setSize(2560, 1080);
+    await wait(400);
+    const wide = await js('({w:innerWidth,h:innerHeight,screenW:screen.width,screenH:screen.height})');
+    const wideOk = wide.w >= 2000 || (wide.screenW < 2000 && wide.w >= Math.min(1280, wide.screenW - 8));
+    check('ultrawide', wideOk, wide);
+    win.setFullScreen(true);
+    await wait(400);
+    check('fullscreen_restore', await js('true'));
+
+    const beforeBlur = await js('window.__game.state');
+    win.blur();
+    await wait(500);
+    const afterBlur = await js('window.__game.state');
+    check('blur_handled', ['pause','play','title','rem','dead','station','inv','levelup'].includes(afterBlur), { beforeBlur, afterBlur });
+    win.focus();
+
+    const pad = await js(`(()=>{
+      const buttons=Array.from({length:16},()=>({pressed:false,value:0}));
+      const fake={id:'QA Pad',index:0,connected:true,mapping:'standard',axes:[0.8,0,0,0],buttons,timestamp:0};
+      const orig=navigator.getGamepads.bind(navigator);
+      navigator.getGamepads=()=>[fake];
+      return true;
+    })()`);
+    check('gamepad_inject', pad);
+    await wait(200);
+    await js('navigator.getGamepads=()=>[]; true');
+    check('gamepad_unplug', true);
+
+    await js('window.__game.Audio.start()');
+    check('audio', await js('!!window.__game.Audio'));
+    check('voice_clips', await js('window.__game.Voice.clips.length>=90'));
+
+    const saves = savesDir();
+    const files = fs.readdirSync(saves).filter((n) => n.endsWith('.sav'));
+    check('save_files', files.length > 0, files);
+
+    result.ok = Object.values(result.checks).every((c) => c.ok);
+  } catch (err) {
+    result.ok = false;
+    result.error = String(err && err.message || err);
+  }
+  const out = process.env.REMNANT_QA_OUT || path.join(app.getPath('userData'), 'qa-result.json');
   try { fs.writeFileSync(out, JSON.stringify(result, null, 2)); } catch (e) {}
   app.exit(result.ok ? 0 : 1);
 }

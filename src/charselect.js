@@ -35,7 +35,7 @@ export function createCharSelect(opts){
   cards.forEach(c=>c.addEventListener('click',e=>{ e.stopPropagation(); pick(c.dataset.hero); }));
   root.addEventListener('mousedown',e=>e.stopPropagation()); root.addEventListener('pointerdown',e=>e.stopPropagation()); root.addEventListener('touchstart',e=>e.stopPropagation(),{passive:true});
   input.addEventListener('input',()=>{ if(input.value.length>12) input.value=input.value.slice(0,12); cur.names[cur.hero]=input.value; cards.forEach(c=>{ if(c.dataset.hero===cur.hero) c.querySelector('.nm').textContent=cleanName(input.value,cur.hero); }); root.querySelectorAll('.cs-chip').forEach(b=>b.classList.toggle('on',b.textContent===input.value.trim())); });
-  input.addEventListener('keydown',e=>{ e.stopPropagation(); if(e.key==='Enter'||e.key==='Escape') input.blur(); });
+  input.addEventListener('keydown',e=>{ e.stopPropagation(); if(e.key==='Escape'){ input.blur(); return; } if(e.key==='Enter'){ e.preventDefault(); input.blur(); start(); } });
   input.addEventListener('keyup',e=>e.stopPropagation());
   input.addEventListener('blur',()=>{ input.value=cleanName(input.value,cur.hero); cur.names[cur.hero]=input.value; refresh(); });
   $('.cs-dice').onclick=()=>{ const H=HEROES[cur.hero]; const pool=H.chips.concat(cur.hero==='m'?['Cinder','Rook','Ashby']:['Lumen','Maren','Nocturne']); let n; do n=pool[(Math.random()*pool.length)|0]; while(n===input.value&&pool.length>1); input.value=n; cur.names[cur.hero]=n; refresh(); ui(); };
