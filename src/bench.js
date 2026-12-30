@@ -108,6 +108,7 @@ export async function runBenchmark(api) {
 
     guard();
     api.startAudio();
+    api.unlockVoice();
     result.narrator.triggered = !!api.say('floor_01');
     result.narrator.id = 'floor_01';
     const voiceT0 = performance.now();
@@ -141,7 +142,7 @@ export async function runBenchmark(api) {
 
     result.lowestScale = api.lowestScale();
     result.preset = api.preset();
-    result.ok = result.normal.frames > 0 && result.heavy.frames > 0 && result.normal.state === 'play' && result.heavy.state === 'play' && result.narrator.triggered && result.cutscene.ok;
+    result.ok = result.normal.frames > 0 && result.heavy.frames > 0 && result.normal.state === 'play' && result.heavy.state === 'play' && result.narrator.triggered && result.narrator.played && result.cutscene.ok;
   } catch (err) {
     result.errors.push(String(err && err.message || err));
     result.ok = false;

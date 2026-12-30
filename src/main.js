@@ -13,7 +13,7 @@ import { safeLayout, buildSafehouse, applySafeUpgrades } from './safehouse.js?v=
 import { setupTouch } from './touch.js?v=20261230a';
 import { Cel } from './cel.js?v=20261224c';
 import { Cutscene } from './cutscene.js?v=20261230c';
-import { runBenchmark } from './bench.js?v=20261230b';
+import { runBenchmark } from './bench.js?v=20261230d';
 import { createEpow, pickPowers, roomCap, EP, EP_IDS, EP_FL } from './epow.js?v=20261224c';
 import { createRunes, cleanRunes, RUNES, RUNE_IDS, RCOST, rv, sockOpen } from './runes.js?v=20261224c';
 import { createSkills, cleanSk, TREES, NODE, PTS, GOLD, spentAll } from './skills.js?v=20261224c';
@@ -1722,6 +1722,7 @@ if(BENCH){
     cutsceneTime:()=>{ const d=Cutscene.debug(); return d&&d.t||0; },
     markIntroSeen:()=>storeSet('remnant.intro.seen','1'),
     startAudio:()=>{ try{ Audio.start(); }catch(e){} },
+    unlockVoice:()=>{ try{ document.dispatchEvent(new KeyboardEvent('keydown',{code:'ShiftLeft',key:'Shift',bubbles:true})); Audio.start(); }catch(e){} },
     newRun:()=>newRun(),
     god:(v)=>{ H.god=!!v; },
     buildLevel:(n)=>buildLevel(n),
