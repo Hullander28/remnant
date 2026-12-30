@@ -13,7 +13,7 @@ import { safeLayout, buildSafehouse, applySafeUpgrades } from './safehouse.js?v=
 import { setupTouch } from './touch.js?v=20261230a';
 import { Cel } from './cel.js?v=20261224c';
 import { Cutscene } from './cutscene.js?v=20261230c';
-import { runBenchmark } from './bench.js?v=20261230d';
+import { runBenchmark } from './bench.js?v=20261230e';
 import { createEpow, pickPowers, roomCap, EP, EP_IDS, EP_FL } from './epow.js?v=20261224c';
 import { createRunes, cleanRunes, RUNES, RUNE_IDS, RCOST, rv, sockOpen } from './runes.js?v=20261224c';
 import { createSkills, cleanSk, TREES, NODE, PTS, GOLD, spentAll } from './skills.js?v=20261224c';
@@ -1735,6 +1735,8 @@ if(BENCH){
     enableCutscenes:(v)=>Cutscene.setEnabled(!!v),
     playCut:(name,done)=>playCut(name,done),
     skipCut:()=>Cutscene.skip(),
+    recoverPlay:()=>{ if(state==='levelup') closeLevel(); else if(state==='pause') resumeGame(); else if(state==='cutscene'||Cutscene.playing) Cutscene.skip(); },
+    renderSize:()=>({w:innerWidth,h:innerHeight,dw:renderer.domElement.width,dh:renderer.domElement.height}),
     finish:async(result)=>{
       const json=JSON.stringify(result);
       console.log('REMNANT_BENCH '+json);

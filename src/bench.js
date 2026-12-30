@@ -38,8 +38,13 @@ async function samplePlay(api, ms) {
     const now = performance.now();
     const dt = now - last;
     last = now;
-    const st = api.state();
-    if (st !== 'play' || api.cutscenePlaying()) { stuck++; continue; }
+    let st = api.state();
+    if (st !== 'play' || api.cutscenePlaying()) {
+      stuck++;
+      if (api.recoverPlay) api.recoverPlay();
+      st = api.state();
+      if (st !== 'play' || api.cutscenePlaying()) continue;
+    }
     if (dt > 0 && dt < 15000) samples.push(dt);
   }
   const out = summarize(samples);
@@ -71,6 +76,7 @@ export async function runBenchmark(api) {
     result.startupMs = Math.round(performance.now() - (window.__bootT0 || started));
     result.gpu = api.gpu();
     result.preset = api.preset();
+    result.render = api.renderSize ? api.renderSize() : null;
     api.markIntroSeen();
     api.startAudio();
     api.newRun();
@@ -138,7 +144,8 @@ export async function runBenchmark(api) {
     await waitUntil(() => api.state() !== 'cutscene', 8000, 'cutscene exit');
     result.cutscene.why = cut.why;
     result.cutscene.src = result.cutscene.src || cut.src || '';
-    result.cutscene.ok = /1080p/.test(result.cutscene.src) && api.state() !== 'cutscene' && cut.why !== 'error';
+    result.cutscene.ok = /1080p/.test(result.cutscene.src) && !!result.cutscene.played && api.state() !== 'cutscene' && cut.why !== 'error';
+    result.render = api.renderSize ? api.renderSize() : result.render;
 
     result.lowestScale = api.lowestScale();
     result.preset = api.preset();
