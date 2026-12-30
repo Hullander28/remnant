@@ -1,0 +1,153 @@
+// Self-contained PC benchmark. Started only by ?benchmark=1 or the desktop --benchmark flag.
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+function pct(sorted, p) {
+  if (!sorted.length) return 0;
+  return sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * p))];
+}
+
+function summarize(samples) {
+  const a = samples.slice().sort((x, y) => x - y);
+  const avg = a.reduce((s, v) => s + v, 0) / (a.length || 1);
+  const low = pct(a, 0.99);
+  return {
+    frames: a.length,
+    avgMs: +avg.toFixed(2),
+    avgFps: +(avg > 0 ? 1000 / avg : 0).toFixed(1),
+    low1Ms: +low.toFixed(2),
+    low1Fps: +(low > 0 ? 1000 / low : 0).toFixed(1)
+  };
+}
+
+async function waitUntil(fn, ms, label) {
+  const t0 = performance.now();
+  while (performance.now() - t0 < ms) {
+    if (fn()) return true;
+    await sleep(40);
+  }
+  throw new Error('timeout: ' + label);
+}
+
+async function samplePlay(api, ms) {
+  const samples = [];
+  let last = performance.now();
+  let stuck = 0;
+  const t0 = performance.now();
+  while (performance.now() - t0 < ms) {
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+    const now = performance.now();
+    const dt = now - last;
+    last = now;
+    const st = api.state();
+    if (st !== 'play' || api.cutscenePlaying()) { stuck++; continue; }
+    if (dt > 0 && dt < 15000) samples.push(dt);
+  }
+  const out = summarize(samples);
+  out.stuckFrames = stuck;
+  out.state = api.state();
+  return out;
+}
+
+export async function runBenchmark(api) {
+  const started = performance.now();
+  const deadline = started + 170000;
+  const result = {
+    ok: false,
+    startupMs: 0,
+    floors: [],
+    normal: null,
+    heavy: null,
+    gpu: '',
+    preset: '',
+    lowestScale: 1,
+    narrator: { triggered: false, id: null, played: false },
+    cutscene: { ok: false, src: '', why: '' },
+    errors: []
+  };
+  const guard = () => { if (performance.now() > deadline) throw new Error('benchmark deadline'); };
+
+  try {
+    await waitUntil(() => window.__ready === true, 90000, 'ready');
+    result.startupMs = Math.round(performance.now() - (window.__bootT0 || started));
+    result.gpu = api.gpu();
+    result.preset = api.preset();
+    api.markIntroSeen();
+    api.startAudio();
+    api.newRun();
+    await waitUntil(() => api.state() === 'play' && !api.cutscenePlaying(), 20000, 'run start');
+    api.god(true);
+
+    for (const n of [1, 5, 10, 16, 25]) {
+      guard();
+      const t = performance.now();
+      api.buildLevel(n);
+      result.floors.push({ floor: n, buildMs: Math.round(performance.now() - t) });
+    }
+
+    api.enableCutscenes(false);
+    api.buildLevel(1);
+    api.god(true);
+    await waitUntil(() => api.state() === 'play' && !api.cutscenePlaying(), 15000, 'normal floor');
+    api.setMove(1, 0);
+    const attack = setInterval(() => { if (api.state() === 'play') api.attack(); }, 280);
+    result.normal = await samplePlay(api, 28000);
+    clearInterval(attack);
+    api.setMove(null);
+
+    guard();
+    api.buildLevel(16);
+    api.god(true);
+    api.activateBoss();
+    for (let i = 0; i < 8; i++) api.spawnNear();
+    await waitUntil(() => api.state() === 'play' && !api.cutscenePlaying(), 20000, 'heavy floor');
+    api.setMove(0.7, 0.4);
+    const attack2 = setInterval(() => { if (api.state() === 'play') api.attack(); }, 220);
+    result.heavy = await samplePlay(api, 28000);
+    clearInterval(attack2);
+    api.setMove(null);
+
+    guard();
+    api.startAudio();
+    result.narrator.triggered = !!api.say('floor_01');
+    result.narrator.id = 'floor_01';
+    const voiceT0 = performance.now();
+    while (performance.now() - voiceT0 < 8000) {
+      const v = api.voice();
+      if (v && (v.speaking || v.started && v.current === 'floor_01' || (v.log || []).some((e) => e.ev === 'play' && e.id === 'floor_01'))) {
+        result.narrator.played = true;
+        break;
+      }
+      await sleep(80);
+    }
+
+    guard();
+    api.enableCutscenes(true);
+    const cut = await new Promise((resolve) => {
+      const timer = setTimeout(() => { api.skipCut(); resolve({ why: 'timeout', src: api.cutsceneSrc() }); }, 10000);
+      api.playCut('intro', (why) => { clearTimeout(timer); resolve({ why, src: result.cutscene.src || api.cutsceneSrc() }); });
+      const watch = setInterval(() => {
+        const src = api.cutsceneSrc();
+        if (src) result.cutscene.src = src;
+        if (api.cutsceneTime() > 0.05) result.cutscene.played = true;
+        if (result.cutscene.played && api.cutsceneTime() > 0.4) { clearInterval(watch); api.skipCut(); }
+      }, 100);
+      setTimeout(() => clearInterval(watch), 10000);
+    });
+    if (api.cutscenePlaying()) api.skipCut();
+    await waitUntil(() => api.state() !== 'cutscene', 8000, 'cutscene exit');
+    result.cutscene.why = cut.why;
+    result.cutscene.src = result.cutscene.src || cut.src || '';
+    result.cutscene.ok = /1080p/.test(result.cutscene.src) && api.state() !== 'cutscene' && cut.why !== 'error';
+
+    result.lowestScale = api.lowestScale();
+    result.preset = api.preset();
+    result.ok = result.normal.frames > 0 && result.heavy.frames > 0 && result.normal.state === 'play' && result.heavy.state === 'play' && result.narrator.triggered && result.cutscene.ok;
+  } catch (err) {
+    result.errors.push(String(err && err.message || err));
+    result.ok = false;
+  }
+  result.elapsedMs = Math.round(performance.now() - started);
+  result.lowestScale = api.lowestScale();
+  await api.finish(result);
+  return result;
+}

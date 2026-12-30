@@ -6,7 +6,7 @@ Desktop wrapper for the Three.js game, aimed at Steam App ID 6026540.
 
 - Electron shell, no browser chrome, no service worker, no online leaderboard.
 - Fullscreen by default. F11 or Alt+Enter toggles windowed mode.
-- Settings cover display mode, window resolution, graphics quality, rumble and quick-heal. Weak GPUs, including Steam Deck and integrated graphics, start on Medium. High keeps the full look.
+- Settings cover display mode, window resolution, graphics quality, rumble and quick-heal. Steam Deck and integrated GPUs start on Medium, which keeps soft shadows and outlines. Discrete GPUs, including Intel Arc, start on High. High keeps the full look.
 - Keyboard/mouse and gamepad work in menus and play. HUD prompts switch when a pad is used.
 - Saves are files in the per-user folder (`%APPDATA%\Remnant\saves` on Windows).
 - The Remainder endless mode stays playable. Leaderboard buttons and remnant-board.netlify.app calls are off.
@@ -37,6 +37,14 @@ Local run without packing:
 ```
 npm run desktop
 ```
+
+Benchmark the packaged app:
+
+```
+dist\win-unpacked\Remnant.exe --benchmark
+```
+
+It uses a throwaway profile, runs for about two to three minutes, prints a JSON summary, and exits.
 
 Smoke test:
 

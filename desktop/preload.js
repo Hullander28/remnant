@@ -3,10 +3,15 @@ const { contextBridge, ipcRenderer } = require('electron');
 const snapshot = ipcRenderer.sendSync('store:loadAll') || {};
 
 const QA = process.argv.includes('--remnant-qa');
+const BENCH = process.argv.includes('--benchmark');
 
 contextBridge.exposeInMainWorld('remnantDesktop', {
   pc: true,
   qa: QA,
+  benchmark: BENCH,
+  benchDone(result) {
+    ipcRenderer.send('bench:done', result);
+  },
   storeGet(key) {
     return Object.prototype.hasOwnProperty.call(snapshot, key) ? snapshot[key] : null;
   },

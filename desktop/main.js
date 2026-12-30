@@ -1,11 +1,19 @@
 const { app, BrowserWindow, ipcMain, protocol, net, screen } = require('electron');
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const { pathToFileURL } = require('url');
 
 const APP_ID = 'com.crucibleworks.remnant';
 const KEY_RE = /^[a-zA-Z0-9._-]{1,80}$/;
 const SMOKE = process.env.REMNANT_SMOKE === '1';
+const BENCH = process.argv.includes('--benchmark');
+let benchDir = null;
+if (BENCH) {
+  benchDir = fs.mkdtempSync(path.join(os.tmpdir(), 'remnant-bench-'));
+  app.setPath('userData', benchDir);
+  app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
+}
 if (SMOKE) {
   app.commandLine.appendSwitch('ignore-gpu-blocklist');
   app.commandLine.appendSwitch('use-gl', 'angle');
@@ -75,14 +83,18 @@ function atomicWrite(file, data) {
 
 let win = null;
 let displayState = { fullscreen: true, width: 1920, height: 1080 };
+let windowedSize = { width: 1920, height: 1080 };
 
 function currentDisplay() {
   if (!win) return displayState;
   const b = win.getBounds();
+  if (!win.isFullScreen() && b.width >= 640 && b.height >= 480) {
+    windowedSize = { width: b.width, height: b.height };
+  }
   displayState = {
     fullscreen: win.isFullScreen(),
-    width: b.width,
-    height: b.height
+    width: win.isFullScreen() ? windowedSize.width : b.width,
+    height: win.isFullScreen() ? windowedSize.height : b.height
   };
   return displayState;
 }
@@ -97,8 +109,7 @@ function applyFullscreen(on) {
     win.setFullScreen(true);
   } else {
     win.setFullScreen(false);
-    const { width, height } = displayState;
-    if (width >= 640 && height >= 480) win.setSize(width, height);
+    win.setSize(windowedSize.width, windowedSize.height);
     win.center();
   }
   sendDisplay();
@@ -110,6 +121,7 @@ function applyWindowed(width, height) {
   const h = Math.max(480, height | 0);
   displayState.width = w;
   displayState.height = h;
+  windowedSize = { width: w, height: h };
   win.setFullScreen(false);
   win.setSize(w, h);
   win.center();
@@ -209,7 +221,10 @@ function createWindow() {
       devTools: !app.isPackaged,
       spellcheck: false,
       backgroundThrottling: false,
-      additionalArguments: process.env.REMNANT_QA === '1' ? ['--remnant-qa'] : []
+      additionalArguments: [
+        ...(process.env.REMNANT_QA === '1' ? ['--remnant-qa'] : []),
+        ...(BENCH ? ['--benchmark'] : [])
+      ]
     }
   });
   win.setMenuBarVisibility(false);
@@ -233,9 +248,56 @@ function createWindow() {
       e.preventDefault();
     }
   });
-  win.loadURL('remnant://game/index.html');
-  if (SMOKE) runSmoke();
+  win.loadURL(BENCH ? 'remnant://game/index.html?benchmark=1' : 'remnant://game/index.html');
+  if (BENCH) runBenchmarkHost();
+  else if (SMOKE) runSmoke();
   else if (process.env.REMNANT_QA === '1') runQa();
+  else if (process.env.REMNANT_REGRESS_WIN === '1') runWinRegress();
+}
+
+async function runWinRegress() {
+  const result = { ok: false };
+  try {
+    await new Promise((resolve) => win.once('ready-to-show', resolve));
+    applyWindowed(1280, 720);
+    await new Promise((r) => setTimeout(r, 400));
+    const before = win.getBounds();
+    applyFullscreen(true);
+    await new Promise((r) => setTimeout(r, 500));
+    applyFullscreen(false);
+    await new Promise((r) => setTimeout(r, 500));
+    const after = win.getBounds();
+    result.before = before;
+    result.after = after;
+    result.ok = Math.abs(after.width - 1280) <= 40 && Math.abs(after.height - 720) <= 80;
+  } catch (err) {
+    result.error = String(err && err.message || err);
+  }
+  const out = process.env.REMNANT_REGRESS_OUT || path.join(app.getPath('userData'), 'regress-win.json');
+  try { fs.writeFileSync(out, JSON.stringify(result, null, 2)); } catch (e) {}
+  app.exit(result.ok ? 0 : 1);
+}
+
+function benchOutPath() {
+  return process.env.REMNANT_BENCH_OUT || path.join(os.tmpdir(), 'remnant-bench.json');
+}
+
+function finishBench(result) {
+  const json = JSON.stringify(result, null, 2);
+  try { fs.writeFileSync(benchOutPath(), json); } catch (e) {}
+  try { process.stdout.write(json + '\n'); } catch (e) {}
+  if (benchDir) {
+    try { fs.rmSync(benchDir, { recursive: true, force: true }); } catch (e) {}
+  }
+  app.exit(result && result.ok ? 0 : 1);
+}
+
+function runBenchmarkHost() {
+  const timer = setTimeout(() => finishBench({ ok: false, errors: ['benchmark host timeout'] }), 180000);
+  ipcMain.once('bench:done', (_e, result) => {
+    clearTimeout(timer);
+    finishBench(result || { ok: false, errors: ['empty benchmark result'] });
+  });
 }
 
 async function runSmoke() {

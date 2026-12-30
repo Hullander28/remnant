@@ -100,7 +100,7 @@ export const Voice={
     } else {
       // high priority: drop queued ambient lines; interrupt a playing ambient line; queue behind another high line
       queue=queue.filter(q=>q.pri>=2);
-      if(cur&&cur.pri>=2){ if(queue.length>=2) queue.shift(); queue.push({id,pri,kind}); note('queued',id); if(!unlocked) return true; return true; }
+      if(cur&&cur.pri>=2){ if(!queue.some(q=>q.id===id)) queue.push({id,pri,kind}); note('queued',id); return true; }
       if(cur&&cur.pri<2) stopCur('interrupted');
     }
     const item={id,pri,kind,expires:kind==='ambient'?clock()+8:0};

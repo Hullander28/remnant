@@ -28,6 +28,13 @@ jobs:
           $p = Start-Process -FilePath "dist\win-unpacked\Remnant.exe" -PassThru -Wait
           if ($p.ExitCode -ne 0) { Get-Content "$pwd\smoke-result.json" -ErrorAction SilentlyContinue; exit $p.ExitCode }
           Get-Content "$pwd\smoke-result.json"
+      - name: Benchmark Remnant.exe
+        shell: pwsh
+        run: |
+          $env:REMNANT_BENCH_OUT = "$pwd\bench-result.json"
+          $p = Start-Process -FilePath "dist\win-unpacked\Remnant.exe" -ArgumentList "--benchmark" -PassThru -Wait
+          Get-Content "$pwd\bench-result.json" -ErrorAction SilentlyContinue
+          if ($p.ExitCode -ne 0) { exit $p.ExitCode }
       - name: Upload Steam-ready folder
         uses: actions/upload-artifact@v4
         with:
@@ -39,4 +46,10 @@ jobs:
         with:
           name: remnant-windows-smoke
           path: smoke-result.json
+          if-no-files-found: error
+      - name: Upload benchmark result
+        uses: actions/upload-artifact@v4
+        with:
+          name: remnant-windows-bench
+          path: bench-result.json
           if-no-files-found: error

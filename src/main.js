@@ -1,4 +1,5 @@
 // REMNANT — playable slice. Fixed 120 Hz simulation + render interpolation.
+window.__bootT0=performance.now();
 import * as THREE from 'three';
 import { buildTextures, TEX, rng } from '../lib/textures.js?v=20261224c';
 import { buildPBR } from '../lib/pbr.js?v=20261224c';
@@ -6,12 +7,13 @@ import * as M from '../lib/models.js?v=20261224c';
 import * as C from '../lib/chars.js?v=20261224c';
 import { genLayout, buildFloor, bfs, N, RARITY } from './dungeon.js?v=20261224c';
 import { Audio } from './audio.js?v=20261230a';
-import { Voice } from './voice.js?v=20261230a';
+import { Voice } from './voice.js?v=20261230c';
 import { FLOORHOST, HOST, ACH, itemName, floorRow, MATS, MAT_IDS, BUILDS, BUILD_IDS, WEAPON, BUFFS, MERCHANT } from './content.js?v=20261224c';
 import { safeLayout, buildSafehouse, applySafeUpgrades } from './safehouse.js?v=20261224c';
 import { setupTouch } from './touch.js?v=20261230a';
 import { Cel } from './cel.js?v=20261224c';
-import { Cutscene } from './cutscene.js?v=20261230a';
+import { Cutscene } from './cutscene.js?v=20261230c';
+import { runBenchmark } from './bench.js?v=20261230b';
 import { createEpow, pickPowers, roomCap, EP, EP_IDS, EP_FL } from './epow.js?v=20261224c';
 import { createRunes, cleanRunes, RUNES, RUNE_IDS, RCOST, rv, sockOpen } from './runes.js?v=20261224c';
 import { createSkills, cleanSk, TREES, NODE, PTS, GOLD, spentAll } from './skills.js?v=20261224c';
@@ -77,8 +79,18 @@ const TOUCHDEV=(navigator.maxTouchPoints>0)||('ontouchstart' in window);
 let OUTLINE=Q.has('outline')?Q.get('outline')!=='0':!TOUCHDEV; // outline toggle: ?outline=0/1, off by default on touch devices for performance
 let RES_SCALE=1;
 // GD-8: adaptive quality judged against the display's own rate. adaptRef = best 150-frame average seen (a 30 fps-capped panel settles at ~33 ms and is not 'slow'); step down above max(22, 1.2 x ref); step back up only after 6 calm windows well under the limit, and never again if it had to drop within 60 s of stepping up.
-let adaptRef=1e9, adaptGood=0, adaptUpT=0, adaptUpLock=false;
-function adaptJudge(avg){ adaptRef=Math.min(adaptRef,Math.max(6,avg)); const ref=Math.min(33.4,adaptRef), dn=Math.max(22,ref*1.2);
+let adaptRef=1e9, adaptGood=0, adaptUpT=0, adaptUpLock=false, adaptSlow=0, adaptIgnoreUntil=0, adaptLow=1;
+function adaptIgnore(ms){ adaptIgnoreUntil=Math.max(adaptIgnoreUntil, performance.now()+(ms||1800)); adaptN=0; adaptAcc=0; adaptSlow=0; }
+function adaptJudge(avg){
+  if(PC){
+    if(state!=='play'||Cutscene.playing||performance.now()<adaptIgnoreUntil) return;
+    adaptRef=Math.min(adaptRef,Math.max(6,avg)); const ref=Math.min(33.4,adaptRef), dn=Math.max(20,ref*1.25), up=dn*0.72;
+    if(avg>dn){ adaptGood=0; if(++adaptSlow>=2 && RES_SCALE>0.85){ adaptSlow=0; RES_SCALE=Math.max(0.85,+(RES_SCALE-0.05).toFixed(2)); adaptLow=Math.min(adaptLow,RES_SCALE); adaptUpT=clock; resize(); } }
+    else if(RES_SCALE<1&&avg<up&&clock-adaptUpT>8){ adaptSlow=0; if(++adaptGood>=8){ adaptGood=0; RES_SCALE=Math.min(1,+(RES_SCALE+0.05).toFixed(2)); adaptUpT=clock; resize(); } }
+    else { adaptGood=0; adaptSlow=0; }
+    return;
+  }
+  adaptRef=Math.min(adaptRef,Math.max(6,avg)); const ref=Math.min(33.4,adaptRef), dn=Math.max(22,ref*1.2);
   if(avg>dn){ adaptGood=0; if(adaptUpT>0&&clock-adaptUpT<60) adaptUpLock=true;
     if(RES_SCALE>0.6){ RES_SCALE=Math.max(0.6,RES_SCALE-0.2); resize(); } else if(OUTLINE){ setOutline(false); } else if(renderer.shadowMap.enabled){ renderer.shadowMap.enabled=false; scene.traverse(o=>{ if(o.material) o.material.needsUpdate=true; }); } }
   else if(RES_SCALE<1&&!adaptUpLock&&avg<dn*0.7){ if(++adaptGood>=6){ adaptGood=0; RES_SCALE=Math.min(1,RES_SCALE+0.2); adaptUpT=clock; resize(); } } else adaptGood=0; }
@@ -103,13 +115,22 @@ const PC_KEY='remnant.pc.v1';
 const PC_RES=[[1280,720],[1280,800],[1920,1080],[2560,1080],[2560,1440],[3440,1440]];
 const PC_GFX=['low','medium','high'];
 function gpuName(){ try{ const gl=renderer.getContext(); const ext=gl.getExtension('WEBGL_debug_renderer_info'); return String(ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER)||''); }catch(e){ return ''; } }
-function weakGpu(){ const s=(gpuName()+' '+navigator.userAgent).toLowerCase(); return /steam deck|valve|amd custom gpu|swiftshader|llvmpipe|intel|uhd graphics|iris|radeon graphics|vega 8|apple m1|mali|adreno/.test(s); }
+function steamDeck(){ const s=(gpuName()+' '+navigator.userAgent).toLowerCase(); return /steam deck|valve/.test(s)||/amd custom gpu 0405|vangogh|aerith|sephiroth/.test(s); }
+function weakGpu(){
+  const gpu=gpuName().toLowerCase();
+  if(steamDeck()) return true;
+  if(/swiftshader|llvmpipe|softpipe/.test(gpu)) return true;
+  if(/intel/.test(gpu)&&/\barc\b/.test(gpu)) return false;
+  if(/intel/.test(gpu)&&/(uhd graphics|hd graphics|iris|xe graphics)/.test(gpu)) return true;
+  if(/(radeon(\(tm\))? graphics|vega 8|vega 11)/.test(gpu)&&!/\brx\s*\d/.test(gpu)) return true;
+  return false;
+}
 function defaultPcGfx(){ return weakGpu()?'medium':'high'; }
 function loadPcCfg(){ const d={fullscreen:true,w:1920,h:1080,gfx:defaultPcGfx()}; try{ const j=JSON.parse(storeGet(PC_KEY)||'null'); if(j&&typeof j==='object'){ d.fullscreen=j.fullscreen!==false; if(PC_RES.some(r=>r[0]===(j.w|0)&&r[1]===(j.h|0))){ d.w=j.w|0; d.h=j.h|0; } if(PC_GFX.includes(j.gfx)) d.gfx=j.gfx; } }catch(e){} return d; }
 let pcCfg=PC?loadPcCfg():null;
 function savePcCfg(){ if(PC&&pcCfg) storeSet(PC_KEY,JSON.stringify(pcCfg)); }
 let SHADOW_SIZE=2048, RT_SAMPLES=4;
-function applyPcGfx(){ if(!PC||!pcCfg) return; const g=pcCfg.gfx; const pr=g==='low'?1:g==='medium'?Math.min(devicePixelRatio||1,1.25):Math.min(devicePixelRatio||1,2); renderer.setPixelRatio(pr); renderer.shadowMap.enabled=g!=='low'; renderer.shadowMap.type=g==='high'?THREE.PCFSoftShadowMap:THREE.PCFShadowMap; SHADOW_SIZE=g==='high'?2048:g==='medium'?1024:512; RT_SAMPLES=g==='high'?4:g==='medium'?2:0; setOutline(g!=='low'); resize(); }
+function applyPcGfx(){ if(!PC||!pcCfg) return; const g=pcCfg.gfx; const deck=steamDeck(); const pr=g==='low'?1:g==='medium'?(deck?1:Math.min(devicePixelRatio||1,1.25)):Math.min(devicePixelRatio||1,2); renderer.setPixelRatio(pr); renderer.shadowMap.enabled=g!=='low'; renderer.shadowMap.type=g==='low'?THREE.PCFShadowMap:THREE.PCFSoftShadowMap; SHADOW_SIZE=g==='high'?2048:g==='medium'?(deck?1024:1536):512; RT_SAMPLES=g==='high'?4:g==='medium'?2:0; setOutline(g!=='low'); resize(); }
 function applyPcDisplay(){ if(!PC||!window.remnantDesktop) return; if(pcCfg.fullscreen) window.remnantDesktop.setFullscreen(true); else window.remnantDesktop.setWindowed(pcCfg.w,pcCfg.h); }
 function pcToggleFullscreen(){ if(!PC||!pcCfg) return; pcCfg.fullscreen=!pcCfg.fullscreen; savePcCfg(); applyPcDisplay(); toast(pcCfg.fullscreen?'FULLSCREEN':'WINDOWED',1.2); }
 function pcQuit(){ if(PC&&window.remnantDesktop) window.remnantDesktop.quit(); }
@@ -158,13 +179,15 @@ if(TOUCH){ tc=setupTouch({ any:onTouchAny, move:(x,y,m)=>{ touchStick.x=x; touch
 function resetTouchState(){ touchStick.x=touchStick.y=touchStick.m=0; touchHold.attack=false; touchHold.potion=false; potHoldT=0; potHoldUsed=false; if(tc&&tc.reset) tc.reset(); }
 let pendPause=false;
 function autoPause(){ if(state!=='play') return; if(fadeCb){ pendPause=true; return; } pauseOpen(); }
+function holdNarrator(){ try{ Voice.pause(); }catch(e){} }
+function releaseNarrator(){ try{ Voice.resume(); }catch(e){} }
 addEventListener('blur',()=>{ resetTouchState(); autoPause(); });
 addEventListener('pagehide',()=>{ keys.clear(); resetTouchState(); autoPause(); });
 addEventListener('orientationchange',resetTouchState);
 document.addEventListener('visibilitychange',()=>{ if(document.hidden){ keys.clear(); resetTouchState(); autoPause(); } if(document.hidden&&state!=='play') Audio.setMode('none'); }); // set mode now: rAF is frozen while hidden, so the per-frame update can't, and coming back must not wake music under the pause menu
 const pad={lx:0,ly:0,rx:0,ry:0,btn:[]};
 function radial(x,y,dz){ const m=Math.hypot(x,y); if(m<dz) return [0,0,0]; const s=Math.min(1,(m-dz)/(1-dz)); return [x/m*s,y/m*s,s]; }
-function pollPad(){ pad.lx=pad.ly=pad.rx=pad.ry=0; const pads=navigator.getGamepads?navigator.getGamepads():[]; let p=null; for(const q of pads) if(q&&q.connected){ p=q; break; } if(!p){ pad.btn.length=0; return; }
+function pollPad(){ pad.lx=pad.ly=pad.rx=pad.ry=0; const pads=navigator.getGamepads?navigator.getGamepads():[]; let p=null; for(const q of pads) if(q&&q.connected){ p=q; break; } if(!p){ pad.btn.length=0; padPrev.length=0; mouse.ldown=false; return; }
   const [lx,ly]=radial(p.axes[0]||0,p.axes[1]||0,T.stickDead), [rx,ry]=radial(p.axes[2]||0,p.axes[3]||0,T.aimDead); pad.lx=lx; pad.ly=ly; pad.rx=rx; pad.ry=ry;
   for(let i=0;i<p.buttons.length;i++){ const d=p.buttons[i].pressed; if(d&&!padPrev[i]){ edge.push('Pad'+i); onAnyInput(); padActive=true; } padPrev[i]=d; pad.btn[i]=d; }
   if(lx||ly||rx||ry){ padActive=true; lastInput=clock; } }
@@ -311,7 +334,7 @@ function spawnEnemy(type,x,z,f){ const S=SPEC[type]; const o=S.make(); if(TOUCH&
   if(type==='ossuarytick'){ e.st='buried'; e.burrow=0; }
   enemies.push(e); return e; }
 function spawnCrate(x,z,rarity){ const g=M.makeCrate(RARITY[rarity]); g.scale.setScalar(rarity==='legendary'?1.05:0.85); g.position.set(x,0.45,z); scene.add(g); const c={x,z,rarity,g,hp:1,dead:false,bob:Math.random()*6}; crates.push(c); return c; }
-function buildLevel(n){
+function buildLevel(n){ if(PC) adaptIgnore(2200);
   Ep.reset(); Rn.reset(); Sk.reset(); takeFloorSnap(n);
   if(scene){ disposeScene(scene,sceneKey!==null&&thKeyOf(n)!==sceneKey); }
   streak=0; streakShown=-1; if(el.streak) el.streak.classList.remove('show');
@@ -345,10 +368,10 @@ function buildLevel(n){
   
   if(FLOORHOST[bn]&&(!descent||n<=LAST_FLOOR)) setTimeout(()=>{ if(floorN===n&&!inSafe&&state==='play') hostCard('start',descent?'DEPTH '+n+' · CYCLE '+D.cycleOf(n):'FLOOR '+n,ftitle.toUpperCase()); },700);
   // narrator: every floor 1-15 and every Remainder depth gets a spoken floor intro (audio only, no HUD box)
-  setTimeout(()=>{ if(floorN===n&&!inSafe&&(state==='play'||state==='cutscene')){ const rem=descent&&n>LAST_FLOOR; Voice.say(rem?'rem_'+(((n-(LAST_FLOOR+1))%4)+1):'floor_'+String(Math.max(1,Math.min(LAST_FLOOR,bn))).padStart(2,'0'),'high'); } },FLOORHOST[bn]&&(!descent||n<=LAST_FLOOR)&&CUT_OK&&Cutscene.enabled?1100:700);
+  clearTimeout(floorSayT); floorSayN=n; floorSayT=setTimeout(()=>{ if(floorSayN!==n||floorN!==n||inSafe) return; if(state!=='play'&&state!=='cutscene'&&state!=='pause') return; const rem=descent&&n>LAST_FLOOR; Voice.say(rem?'rem_'+(((n-(LAST_FLOOR+1))%4)+1):'floor_'+String(Math.max(1,Math.min(LAST_FLOOR,bn))).padStart(2,'0'),'high'); if(state==='pause') holdNarrator(); },FLOORHOST[bn]&&(!descent||n<=LAST_FLOOR)&&CUT_OK&&Cutscene.enabled?1100:700);
   warmScene();
   window.__sceneTris=undefined; }
-let moon,stairL,flashL,bossFill,curTH=null;
+let moon,stairL,flashL,bossFill,curTH=null, floorSayT=0, floorSayN=0;
 // ---------------- boss ----------------
 function spawnBoss(n){ const TH=curTH; const V=n>1; let o,sc,hp,nm,fill=null,vr=V; const bn=TH?(n===3?'cantor':n===4?'smelter':n===5?'king':n===6?'briar':n===7?'rime':n===8?'astro':n===9?'archivist':n===10?'prelate':n===11?'gardener':n===12?'horologist':n===13?'vanity':n===14?'conductor':n===15?'remnant':n===16?'psalmist':n===17?'cartographer':n===18?'almoner':n===19?'quietus':n===20?'palinodist':n===21?'regent':n===22?'keening':n===23?'keelwright':n===24?'lamplighter':'colophon'):'warden';
   if(TH){ o=n===3?B.makeCantor():n===4?B.makeSmelter():n===5?B.makeKing():n===6?B2.makeBriar():n===7?B2.makeRimefang():n===8?B2.makeAstronomer():n===9?B3.makeArchivist():n===10?B3.makePrelate():n===11?B4.makeGardener():n===12?B4.makeHorologist():n===13?B5.makeVanity():n===14?B5.makeConductor():n===15?B5.makeSovereign():n===16?B6.makePsalmist():n===17?B6.makeCartographer():n===18?B6.makeAlmoner():n===19?B6.makeQuietus():n===20?B6.makePalinodist():n===21?B7.makeRegent():n===22?B7.makeKeening():n===23?B7.makeKeelwright():n===24?B7.makeLamplighter():B7.makeColophon(); sc=n===3?0.4:n===4?0.44:n===5?0.42:n===6?0.35:n===7?0.37:n===8?0.31:n===9?0.36:n===10?0.34:n===11?0.48:n===12?0.47:n===13?0.56:n===14?0.58:n===15?0.6:n===23?0.56:n===25?0.62:0.58; hp=n===3?1700:n===4?2100:n===5?2600:n===6?2950:n===7?3300:n===8?3700:n===9?4100:n===10?4600:n===11?5000:n===12?5500:n===13?6000:n===14?6500:n===15?7600:n===16?8200:n===17?8800:n===18?9500:n===19?10200:n===20?11000:n===21?11800:n===22?12700:n===23?13600:n===24?14600:16500; nm=TH.boss.toUpperCase(); fill=TH.bossFill; vr=false; }
@@ -904,8 +927,8 @@ function pauseItems(){ return pConf?['pc-yes','pc-no']:['pa-res','pa-rst','pa-ab
 function pauseRender(){ pauseGate(); const it=pauseItems(); pSel=Math.max(0,Math.min(it.length-1,pSel)); $('p-acts').classList.toggle('off',!!pConf); $('p-conf').classList.toggle('on',!!pConf);
   if(pConf) $('pc-msg').innerHTML=pConf==='aband'?(PC?'ABANDON THIS DESCENT?<small>The run ends here.</small>':'ABANDON THIS DESCENT?<small>The run ends here and your score so far is submitted.</small>'):pConf==='restart'?'RESTART THIS FLOOR?<small>You start it again exactly as you first entered.</small>':pConf==='exit'?'QUIT REMNANT?<small>Progress is saved.</small>':'QUIT TO TITLE?<small>'+(inSafe?'Progress is saved.':'Progress is saved at the start of this floor.')+'</small>';
   for(const id of ['pa-res','pa-rst','pa-aband','pa-quit','pa-exit','pc-yes','pc-no']) if($(id)) $(id).classList.toggle('psel',id===it[pSel]); }
-function pauseOpen(){ resetTouchState(); state='pause'; pConf=null; pSel=0; pauseRender(); el.pause.classList.add('show'); try{ if(document.activeElement&&document.activeElement.blur) document.activeElement.blur(); }catch(e){} }
-function resumeGame(){ pConf=null; state='play'; el.pause.classList.remove('show'); toggleBestiary(false); }
+function pauseOpen(){ resetTouchState(); state='pause'; pConf=null; pSel=0; pauseRender(); el.pause.classList.add('show'); holdNarrator(); try{ if(document.activeElement&&document.activeElement.blur) document.activeElement.blur(); }catch(e){} }
+function resumeGame(){ pConf=null; state='play'; el.pause.classList.remove('show'); toggleBestiary(false); releaseNarrator(); }
 function pauseAsk(kind){ if(kind==='restart'&&descent) return; if(kind==='restart'){ if(inSafe) return; if(hardcore){ Audio.play('ui'); toast('RESTART IS DISABLED IN HARDCORE — ONE LIFE',2.2); return; } } pConf=kind; pSel=1; pauseRender(); }  // default focus on NO
 function pauseKey(c){ if($('best').classList.contains('show')) return false;
   const it=pauseItems();
@@ -1074,7 +1097,7 @@ function render(dt,a){ const t0=performance.now();
 const CUT_OK=(!TEST||Q.has('cutscenes')) && !Q.has('nocut');
 let csPadTimer=0, csPadPrev={}; let stairScenePending=false; let csPrev=null, stairSceneShown=false, bossSceneShown={}, bossScenePending=false;
 function csVolume(){ return Audio.muted?0:Audio.musicVol; }
-function playCut(name,after,fromTitle,extra){ if(!CUT_OK||!Cutscene.enabled){ if(!(extra&&extra.card)) voiceCutFallback(name); after&&after(); return; }
+function playCut(name,after,fromTitle,extra){ if(PC) adaptIgnore(2500); if(!CUT_OK||!Cutscene.enabled){ if(!(extra&&extra.card)) voiceCutFallback(name); after&&after(); return; }
   csPrev=state; state='cutscene'; Audio.setMode('none'); keys.clear(); edge.length=0;
   // gamepad skip (A / B / Start): polled on a timer so it works even if rendering is slow
   try{ const pads=navigator.getGamepads?navigator.getGamepads():[]; for(const q of pads) if(q&&q.connected) for(const i of [0,1,9]) csPadPrev[i]=!!(q.buttons[i]&&q.buttons[i].pressed); }catch(e){}
@@ -1106,6 +1129,7 @@ function frame(now){ requestAnimationFrame(frame); let raw=(now-last)/1000; last
   render(dt,state==='play'?acc/STEP:1);
   // adaptive quality: if frames run slow (phones), lower render resolution, then drop shadows
   adaptN++; adaptAcc+=raw; if(adaptN>=90){ const avg=adaptAcc/adaptN*1000; adaptN=0; adaptAcc=0; if((PC||!TEST||Q.has('adapt'))&&state==='play') adaptJudge(avg); }
+  if(PC) adaptLow=Math.min(adaptLow,RES_SCALE);
   if(el.dbg.classList.contains('show')&&(perf.fn%10===0)){ const s=perfStats(); el.dbg.textContent='fps '+(1000/s.avg).toFixed(0)+' · avg '+s.avg.toFixed(2)+'ms · p95 '+s.p95.toFixed(2)+' · sim '+perf.sim.toFixed(2)+'ms/'+steps+' steps · render '+perf.render.toFixed(1)+'ms · calls '+perf.calls+' · tris '+perf.tris+' · enemies '+enemies.filter(e=>!e.dead).length+' · pos '+H.x.toFixed(1)+','+H.z.toFixed(1)+' · v '+H.speed.toFixed(2); } }
 function perfStats(n=600){ const k=Math.min(n,perf.fn,perf.frames.length); const a=[]; for(let i=0;i<k;i++) a.push(perf.frames[(perf.fi-1-i+perf.frames.length)%perf.frames.length]); a.sort((x,y)=>x-y); const avg=a.reduce((s,v)=>s+v,0)/(k||1); return {avg,p95:a[Math.floor(k*0.95)]||0,p99:a[Math.floor(k*0.99)]||0,max:a[k-1]||0,n:k}; }
 
@@ -1221,7 +1245,7 @@ function temperWeapon(w,nx){ w.val=Math.round(w.val*RMUL[nx]/RMUL[w.rarity]); w.
 function makeGear(kind,rar){ const base=kind==='weapon'?(10+depth*4):kind==='armor'?(6+depth*4):4; return {kind,rarity:rar,name:itemName(kind,rar,Math.random),val:Math.round(base*RMUL[rar]*(0.9+Math.random()*0.25)),lvl:1,aff:rollAffixes(rar)}; }
 function applyUpgrades(){ const U=H.upg; H.potMax=[3,5,7][U.pouch||0]; H.bombMax=[3,5,7][U.bombs||0]; H.potions=Math.min(H.potions,H.potMax); lamp.distance=LAMP0.d*(1+0.25*(U.lantern||0))*Sk.lightMul()*Wk.lightMul(); Wk.syncVisuals(); lamp.intensity=LAMP0.i*(1+0.18*(U.lantern||0)); }
 // ---- safe house scene ----
-function buildSafe(d,doSave){ Ep.reset(); Rn.reset(); Sk.reset(); Ev.reset(); Wk.resetFloor(); floorSnap=null; if(scene) disposeScene(scene,sceneKey!==null&&thKeyOf(d)!==sceneKey); sceneKey=null; inSafe=true; depth=d; floorN=d; bioN=descent?D.bio(d):d; FR=frow(d); L=safeLayout(); scene=new THREE.Scene(); scene.background=new THREE.Color(0x050405); scene.fog=new THREE.Fog(0x0a0807,18,46);
+function buildSafe(d,doSave){ if(PC) adaptIgnore(2200); Ep.reset(); Rn.reset(); Sk.reset(); Ev.reset(); Wk.resetFloor(); floorSnap=null; if(scene) disposeScene(scene,sceneKey!==null&&thKeyOf(d)!==sceneKey); sceneKey=null; inSafe=true; depth=d; floorN=d; bioN=descent?D.bio(d):d; FR=frow(d); L=safeLayout(); scene=new THREE.Scene(); scene.background=new THREE.Color(0x050405); scene.fog=new THREE.Fog(0x0a0807,18,46);
   W=buildSafehouse(scene,L); hazards=[]; enemies=[]; smokes=[]; bolts=[]; loot=[]; projs=[]; bombs=[]; rings=[]; crates=[]; fxList=[]; matDrops=[]; props=[]; caches=[]; turretsOn=[]; zaps=[]; boss=null; stairsOpen=true; nearStation=null;
   scene.add(new THREE.HemisphereLight(0x6a5a52,0x1a100c,0.9));
   moon=new THREE.DirectionalLight(0xd8c8b8,0.45); moon.castShadow=true; moon.shadow.mapSize.set(TOUCH?512:SHADOW_SIZE,TOUCH?512:SHADOW_SIZE); const sc=moon.shadow.camera; sc.left=-13; sc.right=13; sc.top=13; sc.bottom=-13; sc.near=1; sc.far=60; moon.shadow.bias=-0.00025; moon.shadow.normalBias=0.045; moon.shadow.radius=3; scene.add(moon,moon.target);
@@ -1454,7 +1478,7 @@ $('station').addEventListener('click',e=>{ const t=e.target.closest&&e.target.cl
 // ---- save / load ----
 function saveGame(){ flushMeta(); try{ const s={v:1,depth,runSeed,t:Date.now(),hero:{id:heroSel.id,name:heroSel.name,pal:heroSel.pal},mode:{hc:hardcore,ng:ngLvl,dsc:descent},H:{maxHp:H.maxHp,lvl:H.lvl,xp:H.xp,pts:H.pts,str:H.str,dex:H.dex,con:H.con,potions:H.potions,bombs:H.bombs,gold:H.gold,mats:{...H.mats},shards:H.shards|0,runes:cleanRunes(H.runes),sk:{...(H.sk||{})},sp:H.sp|0,weapon:cleanItem(H.weapon),armor:cleanItem(H.armor),trinket:cleanItem(H.trinket),bag:H.bag.map(cleanItem),stash:H.stash.map(cleanItem),upg:{...H.upg},wick:cleanWick(H.wick),turrets:H.turrets,buffs:{...H.buffs},trophies:{...(H.trophies||{})}},stats:{...stats},got:[...got],ds:(descent&&DS)?{tk:DS.tk,dev:DS.dev,t0:DS.t0,log:DS.log,taint:!!DS.taint}:undefined};
   storeSet(descent?DSAVE_KEY:SAVE_KEY,JSON.stringify(s)); return true; }catch(e){ return false; } }
-function loadSave(key){ try{ const s=JSON.parse(storeGet(key||SAVE_KEY)||'null'); if(!s||s.v!==1||!s.H||typeof s.H!=='object'||Array.isArray(s.H)||!(s.depth>=1)) return null; return s; }catch(e){ return null; } }
+function loadSave(key){ const k=key||SAVE_KEY; let raw=null; try{ raw=storeGet(k); const s=JSON.parse(raw||'null'); if(!s||s.v!==1||!s.H||typeof s.H!=='object'||Array.isArray(s.H)||!(s.depth>=1)){ if(PC&&raw){ storeSet(k+'.bad',raw); storeRemove(k); } return null; } return s; }catch(e){ if(PC&&raw){ try{ storeSet(k+'.bad',raw); storeRemove(k); }catch(err){} } return null; } }
 function applySave(s){ if(TEST&&window.__gd8Throw) throw new Error('gd8 test: forced applySave failure'); const h=s.H, arr=v=>Array.isArray(v)?v:[], num=(v,d)=>isFinite(v)?+v:d, item=it=>it&&it.kind&&it.name?{kind:it.kind,rarity:RMUL[it.rarity]?it.rarity:'common',name:String(it.name),val:num(it.val,1),lvl:clamp(num(it.lvl,1)|0,1,10),aff:Array.isArray(it.aff)?it.aff.filter(a=>a&&AFFIX[a.k]&&isFinite(a.v)).slice(0,4).map(a=>({k:a.k,v:+a.v})):[],...(it.unique?{unique:String(it.unique)}:{})}:null;
   { const h0=s.hero&&typeof s.hero==='object'?s.hero:null; setHeroSel(h0&&h0.id==='f'?'f':'m',h0?h0.name:'',h0?h0.pal:0); }
   depth=Math.max(1,s.depth|0); runSeed=num(s.runSeed,1); hardcore=!!(s.mode&&s.mode.hc); ngLvl=s.mode?Math.max(0,Math.min(9,s.mode.ng|0)):0; descent=!!(s.mode&&s.mode.dsc); DS=descent?dsFromSave(s.ds):null; if(descent){ hardcore=false; ngLvl=0; }
@@ -1616,7 +1640,7 @@ function settingsRows(){
   if(PC&&pcCfg){
     rows.push({sec:'DISPLAY',nm:'DISPLAY MODE',ds:'Fullscreen by default. F11 or Alt+Enter also toggles.',ctrl:'<div class="set-seg"><button type="button" data-pk="fullscreen" data-pv="1" class="'+(pcCfg.fullscreen?'on':'')+'">FULLSCREEN</button><button type="button" data-pk="fullscreen" data-pv="0" class="'+(!pcCfg.fullscreen?'on':'')+'">WINDOWED</button></div>',na:false,pk:'fullscreen'});
     rows.push({nm:'WINDOW RESOLUTION',ds:'Used in windowed mode. Layouts are checked at 1280×720, 1280×800, 1920×1080 and 2560×1440.',ctrl:'<div class="set-seg">'+PC_RES.map(r=>'<button type="button" data-pk="res" data-pv="'+r[0]+'x'+r[1]+'" class="'+(pcCfg.w===r[0]&&pcCfg.h===r[1]?'on':'')+'">'+r[0]+'×'+r[1]+'</button>').join('')+'</div>',na:false,pk:'res'});
-    rows.push({sec:'GRAPHICS',nm:'GRAPHICS QUALITY',ds:'High keeps soft shadows and full resolution. Medium is the default on Steam Deck and integrated GPUs. Low turns shadows and outlines off.',ctrl:'<div class="set-seg">'+PC_GFX.map(g=>'<button type="button" data-pk="gfx" data-pv="'+g+'" class="'+(pcCfg.gfx===g?'on':'')+'">'+g.toUpperCase()+'</button>').join('')+'</div>',na:false,pk:'gfx'});
+    rows.push({sec:'GRAPHICS',nm:'GRAPHICS QUALITY',ds:'High keeps soft shadows, outlines and full resolution. Medium keeps soft shadows and outlines, and is the default on Steam Deck and integrated GPUs. Discrete Intel Arc stays on High. Low turns shadows and outlines off.',ctrl:'<div class="set-seg">'+PC_GFX.map(g=>'<button type="button" data-pk="gfx" data-pv="'+g+'" class="'+(pcCfg.gfx===g?'on':'')+'">'+g.toUpperCase()+'</button>').join('')+'</div>',na:false,pk:'gfx'});
   }
   rows.push(
     {sec:'RUMBLE',nm:'RUMBLE STRENGTH',ds:PC?'Works with controllers and Steam Deck':'Works on Android, Steam Deck and controllers',ctrl:seg(['off','low','full'],c.rumble,'rumble'),na},
@@ -1686,3 +1710,35 @@ window.__game.toggleSettings=toggleSettings;
 window.__game.spawnEvent=(id)=>Ev.spawn(depth,descent,()=>0.1,id);
 window.__game.WICK_UPG=WICK_UPG; window.__game.EVENTS=EVENTS;
 if(PC&&!(window.remnantDesktop&&window.remnantDesktop.qa)){ try{ delete window.__game; }catch(e){ window.__game=undefined; } }
+const BENCH=Q.has('benchmark')||!!(window.remnantDesktop&&window.remnantDesktop.benchmark);
+if(BENCH){
+  runBenchmark({
+    gpu:()=>gpuName(),
+    preset:()=>PC&&pcCfg?pcCfg.gfx:'web',
+    lowestScale:()=>adaptLow,
+    state:()=>state,
+    cutscenePlaying:()=>Cutscene.playing||state==='cutscene',
+    cutsceneSrc:()=>{ const d=Cutscene.debug(); return d&&d.src||''; },
+    cutsceneTime:()=>{ const d=Cutscene.debug(); return d&&d.t||0; },
+    markIntroSeen:()=>storeSet('remnant.intro.seen','1'),
+    startAudio:()=>{ try{ Audio.start(); }catch(e){} },
+    newRun:()=>newRun(),
+    god:(v)=>{ H.god=!!v; },
+    buildLevel:(n)=>buildLevel(n),
+    setMove:(x,y)=>{ testMove=x==null?null:[x,y]; },
+    attack:()=>edge.push('KeyJ'),
+    activateBoss:()=>{ if(boss&&!boss.dead) activateBoss(); },
+    spawnNear:()=>{ try{ spawnEnemy('skitter',H.x+1.4,H.z+0.6,{hp:FR.hp,dmg:FR.dmg,xp:FR.xp,atk:FR.atk}); }catch(e){} },
+    say:(id)=>Voice.say(id,'high'),
+    voice:()=>Voice.debug(),
+    enableCutscenes:(v)=>Cutscene.setEnabled(!!v),
+    playCut:(name,done)=>playCut(name,done),
+    skipCut:()=>Cutscene.skip(),
+    finish:async(result)=>{
+      const json=JSON.stringify(result);
+      console.log('REMNANT_BENCH '+json);
+      try{ if(window.remnantDesktop&&window.remnantDesktop.benchDone) window.remnantDesktop.benchDone(result); }catch(e){}
+      try{ await fetch('/bench-result',{method:'POST',headers:{'content-type':'application/json'},body:json}); }catch(e){}
+    }
+  });
+}
