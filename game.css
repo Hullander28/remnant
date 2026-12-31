@@ -80,7 +80,7 @@ html,body{overscroll-behavior:none;touch-action:none;-webkit-user-select:none;us
 #rotate{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;text-align:center;background:#050306;color:#e8dcc2;font:bold 18px Georgia,serif;letter-spacing:4px}
 #rotate small{font:12px 'Courier New',monospace;letter-spacing:2px;color:#9a8d78}.rot-ic{font-size:64px;color:#ff8a3a;animation:rot 2s ease-in-out infinite}
 @keyframes rot{50%{transform:rotate(90deg)}}
-body.touch.portrait #rotate{display:none}
+body.touch.portrait #rotate{display:flex}
 #achv{left:calc(18px + env(safe-area-inset-left))}
 #tc{position:fixed;inset:0;z-index:4;pointer-events:none;display:none}body.touch #tc{display:block}
 #stick-zone{position:absolute;left:0;top:22%;bottom:0;width:46%;pointer-events:auto}
@@ -821,46 +821,335 @@ body.touch #pause .voice-toggle{min-height:44px}
 .btns .voice-toggle{margin:0;font-size:15px;padding:12px 26px;min-width:160px}
 @media (max-height:500px){ #pause .btns .voice-toggle{font-size:13px;padding:8px 12px;min-width:0} }
 
-/* ---- store QA: portrait + landscape menus, HUD, safe areas ---- */
-.screen{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);box-sizing:border-box;overflow:auto;-webkit-overflow-scrolling:touch;align-items:flex-start;justify-content:center}
-.screen .tbox{margin:auto;width:min(760px,100%);max-width:100%;max-height:100%;overflow:auto;touch-action:pan-y;box-sizing:border-box}
-.btns,.tmenu,.pacts,.pconf,.mk-btns,#pause .btns{flex-wrap:wrap}
-#title .tmenu .ub,#pause .ub,.mk-btns .ub{max-width:100%}
-#best,#settings,#evcard,#station,#charsel{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);box-sizing:border-box}
-#best{max-height:min(88vh,calc(100% - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 12px))}
-#settings .set-box,#evcard .ev-box,#station .stbox{max-height:min(92vh,calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 12px));overflow:auto;touch-action:pan-y}
-@media (max-width:720px){
-  .tlogo{font-size:46px;letter-spacing:8px}
-  .tlogo.sm{font-size:28px;letter-spacing:6px}
-  .tbox{padding:12px 10px}
-  .ub{min-width:0;padding:10px 14px;letter-spacing:2px}
-  #title .tmenu{flex-direction:column;align-items:stretch;width:100%}
-  #title .tmenu .ub,#title .mk-rem{width:100%;min-width:0}
-  #title .tbreak{display:none}
-  .pacts,.pconf{flex-direction:column;width:100%}
-  .pa{width:100%}
-  #pause .ctl{display:block;overflow-x:auto;max-width:100%;touch-action:pan-x}
-  #inv-list{min-width:0;width:100%}
-  #lvlup .row{grid-template-columns:24px 1fr 40px;gap:6px}
-  #lvlup .row i{grid-column:2 / -1}
+
+/* ==================== REMNANT POLISH (UI 1-10 + STEAM DECK + SAFE AREAS) ==================== */
+
+/* 9. Consistent gold-trim frames & typography */
+:root {
+  --gold-line: #b8914e;
+  --gold-hi: #f1d79a;
+  --gold-dim: #6e542c;
+  --panel-bg: linear-gradient(180deg, rgba(24,16,18,.95), rgba(11,8,10,.96));
 }
-@media (max-height:430px){
-  #title .tlogo{font-size:34px;letter-spacing:8px}
-  #title .tsub{margin:2px 0 6px}
-  #title .tpress{margin-top:4px}
-  #title .tsmall{margin-top:4px}
-  #title .tbox{padding:6px 10px}
-  #pause .tlogo.sm{font-size:26px}
-  #pause .ctl{font-size:10px}
-  #pause .ctl td,#pause .ctl th{padding:1px 6px}
+.screen .tbox {
+  border: 1px solid var(--gold-line);
+  background: var(--panel-bg);
+  box-shadow: 0 0 0 1px #140c08, inset 0 0 0 1px rgba(255,220,150,.12), 0 16px 48px rgba(0,0,0,.85);
+  border-radius: 7px;
 }
-body.touch.portrait #floor{top:calc(8px + env(safe-area-inset-top));right:calc(8px + env(safe-area-inset-right));max-width:min(168px,42vw)}
-body.touch.portrait #mats{top:calc(env(safe-area-inset-top) + 92px);max-width:calc(100vw - 24px);flex-wrap:wrap;justify-content:center}
-body.touch.portrait #bossbar{top:calc(env(safe-area-inset-top) + 122px);width:min(280px,70vw)}
-body.touch.portrait #minimap{width:108px;height:108px;right:calc(8px + env(safe-area-inset-right))}
-body.touch.portrait #bottom{left:36%;bottom:calc(198px + env(safe-area-inset-bottom));gap:6px}
-body.touch.portrait .orb{width:52px;height:52px}
-body.touch.portrait #mid{width:120px}
-body.touch.portrait #achv{width:min(168px,42vw)}
-body.touch.portrait #toast-msg{max-width:min(168px,42vw)}
-#cc-panel{max-width:calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right) - 12px);max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 12px);overflow:auto;touch-action:pan-y}
+.tlogo {
+  color: #f4e3b8;
+  text-shadow: 0 3px 0 #2a1a0c, 0 0 20px rgba(255,190,90,.28);
+}
+.ub {
+  border: 1px solid var(--gold-line);
+  background: linear-gradient(180deg, #36251a, #1a110d);
+  box-shadow: 0 0 0 1px #140c08, inset 0 0 0 1px rgba(255,220,150,.1), 0 3px 10px rgba(0,0,0,.5);
+  color: #f1e2be;
+  transition: transform .12s ease, border-color .15s ease, box-shadow .15s ease, background .15s ease;
+}
+.ub:hover { border-color: var(--gold-hi); background: linear-gradient(180deg, #483121, #241711); }
+.ub.pri, .ub.mk-primary {
+  background: linear-gradient(180deg, #8e2a22, #52130e);
+  border-color: #e4bd70;
+  color: #fff2d4;
+}
+.ub.pri:hover, .ub.mk-primary:hover { background: linear-gradient(180deg, #a6342a, #641912); }
+
+/* Focus ring for Steam Deck / gamepad / keyboard */
+.ub.psel, .ub.tsel, .ub:focus-visible, .p-tab:focus-visible, .stab:focus-visible {
+  outline: 2px solid #ffd98a !important;
+  outline-offset: 3px;
+  border-color: #ffe29e !important;
+  box-shadow: 0 0 18px rgba(255,204,110,.55), 0 0 0 1px #1a1008 !important;
+}
+
+/* 10. Menu transitions & safe areas */
+@keyframes uiPopIn {
+  from { opacity: 0; transform: translateY(8px) scale(.985); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+.screen.show .tbox { animation: uiPopIn .18s cubic-bezier(.2,.8,.2,1) both; }
+.screen {
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  box-sizing: border-box;
+}
+#floor {
+  top: max(10px, env(safe-area-inset-top));
+  right: max(12px, env(safe-area-inset-right));
+  border: 1px solid rgba(184,145,78,.55);
+  background: linear-gradient(180deg, rgba(20,14,15,.82), rgba(10,7,9,.86));
+  border-radius: 5px;
+  padding: 5px 10px;
+  box-shadow: 0 4px 14px rgba(0,0,0,.55);
+}
+#bossbar {
+  top: max(10px, env(safe-area-inset-top));
+}
+#bottom {
+  bottom: max(10px, env(safe-area-inset-bottom));
+}
+#achv, #toast-msg, #streak {
+  left: max(12px, env(safe-area-inset-left));
+}
+
+/* 5. Device-specific prompts & tactile keycaps */
+body[data-input="kb"] .p-pad { display: none !important; }
+body[data-input="pad"] .p-kb { display: none !important; }
+body[data-input="touch"] .p-kb, body[data-input="touch"] .p-pad { display: none !important; }
+
+.keycap {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 22px; height: 22px; padding: 0 6px; margin: 0 1px;
+  border-radius: 5px;
+  background: linear-gradient(180deg, #f5e8cc, #d4bc8c);
+  color: #1a1008; border: 1px solid #8c6a32;
+  box-shadow: 0 2px 0 #4a3518;
+  font: 800 11px/1 system-ui, -apple-system, sans-serif;
+  letter-spacing: .04em; vertical-align: middle;
+}
+.keycap.pad {
+  border-radius: 11px;
+  background: linear-gradient(180deg, #322620, #18110e);
+  color: #ffe29e; border-color: #c89d52;
+  box-shadow: 0 2px 0 #0d0806;
+}
+
+/* 2. Lagging band on health/stamina orbs & boss bar */
+.orb {
+  border: 2px solid var(--gold-line);
+  box-shadow: 0 0 0 1px #140c08, inset 0 0 16px rgba(0,0,0,.7), 0 6px 18px rgba(0,0,0,.75);
+}
+.orb .lag {
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 0;
+  background: linear-gradient(180deg, #ffe39a, #d89834);
+  transition: height .06s linear;
+}
+.orb .liquid { z-index: 1; }
+.orb .gloss { z-index: 2; }
+.orb .orb-num { z-index: 3; }
+
+#bossbar .btrack {
+  position: relative; overflow: hidden;
+  border: 1.5px solid var(--gold-line);
+  background: rgba(14,8,10,.88);
+  box-shadow: 0 0 0 1px #140c08, 0 4px 16px rgba(0,0,0,.7);
+}
+#boss-lag {
+  position: absolute; left: 0; top: 0; bottom: 0; z-index: 0;
+  width: 100%;
+  background: linear-gradient(90deg, #e5a43e, #ffe29a);
+}
+#boss-fill { position: relative; z-index: 1; }
+
+/* 1. Radial cooldown sweeps (desktop/Deck + phone ability row + touch buttons) */
+#bar .slot {
+  border: 1.5px solid var(--gold-line);
+  border-radius: 6px;
+  background: linear-gradient(180deg, rgba(32,22,20,.92), rgba(14,10,12,.94));
+  box-shadow: 0 0 0 1px #140c08, inset 0 0 0 1px rgba(255,220,150,.1), 0 3px 10px rgba(0,0,0,.6);
+  overflow: hidden;
+}
+#bar .slot .cd {
+  position: absolute; inset: 0; height: 100% !important;
+  background: conic-gradient(rgba(5,3,8,.82) calc(var(--cd, 0) * 1turn), transparent 0);
+  pointer-events: none; z-index: 2;
+}
+.tb {
+  border: 1.5px solid rgba(212,172,102,.78) !important;
+  box-shadow: 0 0 0 1px rgba(16,10,8,.85), 0 4px 12px rgba(0,0,0,.65) !important;
+}
+.tb .tcd {
+  position: absolute; inset: 0; width: 100%; height: 100% !important; border-radius: 50%;
+  background: conic-gradient(rgba(5,3,8,.82) calc(var(--cd, 0) * 1turn), transparent 0) !important;
+  pointer-events: none; z-index: 2;
+}
+/* Show compact phone ability row above XP bar on touch devices */
+body.touch #bar {
+  display: flex !important;
+  gap: 5px;
+  justify-content: center;
+  margin-top: 3px;
+}
+body.touch #bar .slot {
+  width: 32px; height: 32px;
+}
+body.touch #bar .slot svg:not(.pot-ring) {
+  width: 18px; height: 18px;
+}
+body.touch #bar .slot kbd { display: none; }
+body.touch #bar .slot em { font-size: 9px; bottom: 1px; right: 2px; }
+
+/* 3. Enlarged, brighter minimap mid-right with gold frame */
+#minimap {
+  width: 168px; height: 168px;
+  right: max(14px, env(safe-area-inset-right));
+  border: 2px solid var(--gold-line);
+  border-radius: 6px;
+  box-shadow: 0 0 0 1px #140c08, inset 0 0 12px rgba(255,214,120,.18), 0 6px 22px rgba(0,0,0,.78);
+  opacity: .94;
+}
+#mmdot {
+  width: 8px; height: 8px; margin: -4px 0 0 -4px;
+  background: #fff6d2;
+  border: 1.5px solid #ffd266;
+  box-shadow: 0 0 8px #ffd266, 0 0 3px #fff;
+}
+@media (max-height: 500px) {
+  #minimap { width: 112px; height: 112px; right: max(10px, env(safe-area-inset-right)); }
+}
+
+/* 4. Outlined damage numbers with bigger gold crits */
+.dmg {
+  font: 900 20px/1 Georgia, 'Times New Roman', serif;
+  color: #fff4df;
+  -webkit-text-stroke: 1.6px #160906;
+  paint-order: stroke fill;
+  text-shadow: 0 2px 4px rgba(0,0,0,.95), 0 0 6px rgba(0,0,0,.85);
+}
+.dmg.crit {
+  font-size: 30px;
+  color: #ffe066;
+  -webkit-text-stroke: 2.2px #2b1204;
+  text-shadow: 0 3px 6px #000, 0 0 16px rgba(255,190,60,.9);
+}
+
+/* 6. Loot rarity glow & top-left pickup toasts */
+.lbl {
+  padding: 2px 7px; border-radius: 4px;
+  background: rgba(12,8,10,.82);
+  border: 1px solid rgba(184,145,78,.35);
+  text-shadow: 0 1px 3px #000;
+}
+.lbl.rare { border-color: #5aa0ff; color: #b8d8ff; box-shadow: 0 0 12px rgba(90,160,255,.5); }
+.lbl.epic { border-color: #c26cff; color: #e8c4ff; box-shadow: 0 0 14px rgba(194,108,255,.55); }
+.lbl.legendary { border-color: #ffb838; color: #ffe69c; box-shadow: 0 0 16px rgba(255,184,56,.68); }
+
+#pick-toasts {
+  position: fixed; left: max(12px, env(safe-area-inset-left)); top: 44px;
+  display: flex; flex-direction: column; gap: 5px;
+  pointer-events: none; z-index: 16; max-width: 280px;
+}
+.pk-toast {
+  display: flex; align-items: center; gap: 8px;
+  padding: 6px 10px; border-radius: 5px;
+  background: linear-gradient(90deg, rgba(24,16,18,.94), rgba(12,9,12,.9));
+  border: 1.5px solid #8c7a60;
+  box-shadow: 0 4px 14px rgba(0,0,0,.65);
+  opacity: 0; transform: translateX(-14px);
+  transition: opacity .22s ease, transform .22s cubic-bezier(.2,.8,.2,1);
+}
+.pk-toast.in { opacity: 1; transform: translateX(0); }
+.pk-toast.rar-rare { border-color: #5aa0ff; box-shadow: 0 0 14px rgba(90,160,255,.38), 0 4px 14px rgba(0,0,0,.65); }
+.pk-toast.rar-epic { border-color: #c26cff; box-shadow: 0 0 16px rgba(194,108,255,.45), 0 4px 14px rgba(0,0,0,.65); }
+.pk-toast.rar-legendary { border-color: #ffb838; box-shadow: 0 0 18px rgba(255,184,56,.55), 0 4px 14px rgba(0,0,0,.65); }
+.pk-ico { font-size: 16px; color: #f1d79a; flex: 0 0 auto; }
+.pk-txt { display: flex; flex-direction: column; min-width: 0; }
+.pk-txt b { font: 700 12px/1.15 Georgia, serif; color: #f6ead0; letter-spacing: .04em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pk-txt i { font: 600 10.5px/1.2 system-ui, sans-serif; color: #cbb68c; font-style: normal; }
+
+/* 7. Tabbed pause menu with keycaps */
+#pause .pbox { width: min(820px, 95vw); padding: 18px 22px 16px; }
+.p-orn {
+  display: flex; align-items: center; justify-content: center; gap: 12px;
+  color: #d9c49a; font: 700 12px/1.2 Georgia, serif; letter-spacing: 3px;
+  margin: 4px 0 14px;
+}
+.p-orn i { display: block; flex: 1; max-width: 120px; height: 1px; background: linear-gradient(90deg, transparent, var(--gold-line), transparent); }
+.p-ctl-panel {
+  margin: 12px auto 10px;
+  padding: 10px 14px 8px;
+  border: 1px solid rgba(184,145,78,.5);
+  border-radius: 6px;
+  background: rgba(14,10,12,.75);
+}
+.p-tabs { display: flex; justify-content: center; gap: 8px; margin-bottom: 8px; }
+.p-tab {
+  padding: 5px 14px; border-radius: 4px;
+  border: 1px solid var(--gold-dim);
+  background: rgba(24,16,14,.85);
+  color: #cbb68c; font: 700 11px/1 system-ui, sans-serif; letter-spacing: 2px;
+  cursor: pointer; transition: all .14s ease;
+}
+.p-tab.on {
+  color: #1a1008;
+  background: linear-gradient(180deg, #f3da9e, #c9a154);
+  border-color: #f3da9e;
+}
+.p-pane { display: none; width: 100%; border-collapse: collapse; margin: 0 auto; }
+.p-pane.on { display: table; }
+.p-pane td { padding: 5px 10px; border-bottom: 1px solid rgba(184,145,78,.16); color: #efe0be; font-size: 13px; text-align: left; }
+.p-pane td.ck { color: #b8a480; text-align: right; font-size: 12px; letter-spacing: 1px; width: 18%; }
+.p-pane tr:last-child td { border-bottom: none; }
+.p-sub-btns { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 8px; }
+.p-sub-btns .ub { padding: 8px 14px; font-size: 12px; min-width: 0; }
+@media (max-height: 500px) {
+  #pause .pbox { padding: 10px 14px 8px; max-height: 94vh; overflow-y: auto; }
+  .p-orn { margin: 2px 0 6px; font-size: 10px; }
+  .p-ctl-panel { margin: 6px auto; padding: 6px 8px; }
+  .p-pane td { padding: 2px 6px; font-size: 11px; }
+  .p-sub-btns .ub { padding: 5px 10px; font-size: 11px; }
+}
+
+/* 8. Shop / station redesign */
+#station .stbox {
+  border: 1.5px solid var(--gold-line);
+  background: var(--panel-bg);
+}
+#station .stab {
+  border: 1px solid var(--gold-dim);
+  background: rgba(24,16,14,.85);
+  color: #cbb68c; border-radius: 4px;
+}
+#station .stab.on {
+  color: #1a1008;
+  background: linear-gradient(180deg, #f3da9e, #c9a154);
+  border-color: #f3da9e;
+}
+.srow {
+  position: relative;
+  border: 1px solid rgba(184,145,78,.32) !important;
+  background: linear-gradient(90deg, rgba(36,24,20,.92), rgba(16,11,12,.92)) !important;
+  border-radius: 6px;
+  transition: border-color .14s ease, box-shadow .14s ease;
+}
+.srow.sel {
+  border-color: #e4bd70 !important;
+  box-shadow: 0 0 16px rgba(255,204,110,.3), inset 0 0 0 1px rgba(255,220,150,.15) !important;
+}
+.stag {
+  position: absolute; left: 0; top: 0;
+  font: 800 8.5px/1 system-ui, sans-serif; letter-spacing: 1.5px;
+  background: #e4bd70; color: #1a1008;
+  padding: 2px 6px; border-radius: 5px 0 5px 0;
+}
+.st-ico {
+  flex: 0 0 auto; display: flex; align-items: center; justify-content: center;
+  border-radius: 6px; padding: 2px;
+  border: 1.5px solid var(--rc, #7a6a54);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--rc, #7a6a54) 38%, transparent);
+  background: radial-gradient(circle, #2a2028, #120d12);
+}
+.srow .sthumb { border: none !important; background: transparent !important; }
+.srar {
+  display: inline-block; margin-left: 7px; padding: 1px 6px;
+  border-radius: 8px; border: 1px solid currentColor;
+  font: 800 9px/1.2 system-ui, sans-serif; letter-spacing: 1.5px;
+  vertical-align: 1px;
+}
+.coin {
+  display: inline-block; width: 12px; height: 12px; margin-right: 4px;
+  border-radius: 50%; vertical-align: -1px;
+  background: radial-gradient(circle at 35% 35%, #fff0ad, #c88e28);
+  border: 1px solid #7a5418;
+}
+.sbtn {
+  border: 1px solid var(--gold-line) !important;
+  background: linear-gradient(180deg, #422b1e, #20140e) !important;
+  color: #f4e3b8 !important; border-radius: 4px;
+}
+.sbtn:hover:not(.off) { border-color: var(--gold-hi) !important; background: linear-gradient(180deg, #8e2a22, #52130e) !important; }
+
+/* Crisp high-contrast pause & screen backdrops */
+#pause.show { opacity: 1 !important; background: rgba(5,3,7,.84) !important; }
+#pause .pbox { background: linear-gradient(180deg, rgba(24,16,18,.97), rgba(11,8,10,.98)) !important; opacity: 1 !important; }

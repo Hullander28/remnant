@@ -6,7 +6,6 @@ const BASE={stick:112,attack:92,dodge:62,bomb:62,potion:56,pause:44,stats:44,inv
 const SMALL=new Set(['pause','stats','inv']);
 // default centres as fractions of the screen (right-handed)
 const DEF={stick:{x:.13,y:.72},attack:{x:.915,y:.815},dodge:{x:.807,y:.874},bomb:{x:.823,y:.674},potion:{x:.919,y:.59},inv:{x:.44,y:.065},pause:{x:.5,y:.065},stats:{x:.56,y:.065}};
-const DEF_PORT={stick:{x:.18,y:.82},attack:{x:.86,y:.86},dodge:{x:.64,y:.90},bomb:{x:.90,y:.73},potion:{x:.90,y:.62},inv:{x:.34,y:.048},pause:{x:.50,y:.048},stats:{x:.66,y:.048}};
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 function load(){ const d={layout:{},opacity:1,lefty:false,joy:'floating',haptics:true}; try{ const j=JSON.parse(localStorage.getItem(KEY)||'null'); if(j&&typeof j==='object'){ if(j.layout&&typeof j.layout==='object') for(const id of IDS){ const l=j.layout[id]; if(l&&isFinite(l.x)&&isFinite(l.y)) d.layout[id]={x:clamp(+l.x,0,1),y:clamp(+l.y,0,1),s:clamp(+l.s||1,.6,1.8)}; } if(isFinite(j.opacity)) d.opacity=clamp(+j.opacity,.2,1); d.lefty=!!j.lefty; d.joy=j.joy==='fixed'?'fixed':'floating'; d.haptics=j.haptics!==false; } }catch(e){} return d; }
 export function setupTouch(hooks){
@@ -14,9 +13,9 @@ export function setupTouch(hooks){
   const root=document.createElement('div'); root.id='tc';
   root.innerHTML='<div id="stick-zone"></div><div id="stick"><div id="knob"></div></div>'+
     '<button class="tb" id="tb-attack" data-b="attack"><svg viewBox="0 0 16 16"><path d="M3 13 L10 6 L9 3 L13 2 L14 6 L11 7 L4 14Z" fill="#e6e2da"/><path d="M2 14 L4 12 L5 13 L3 15Z" fill="#a86a2a"/></svg></button>'+
-    '<button class="tb" id="tb-dodge" data-b="dodge"><svg viewBox="0 0 16 16"><path d="M2 10 Q8 2 14 10" stroke="#7fd0ff" stroke-width="2" fill="none"/><path d="M11 10 L14 10 L14 7Z" fill="#7fd0ff"/></svg><span>ROLL</span></button>'+
-    '<button class="tb" id="tb-bomb" data-b="bomb"><svg viewBox="0 0 16 16"><circle cx="7" cy="10" r="4.5" fill="#3a3a3a" stroke="#999"/><path d="M10 6 L12 3" stroke="#a87a3a" stroke-width="1.5"/><circle cx="12.5" cy="2.5" r="1.5" fill="#ffb030"/></svg><span>BOMB</span><i class="tcd" id="tcd-bomb"></i></button>'+
-    '<button class="tb" id="tb-potion" data-b="potion"><svg class="pot-ring" viewBox="0 0 40 40"><circle cx="20" cy="20" r="18"/></svg><svg viewBox="0 0 16 16"><rect x="6" y="1.5" width="4" height="3" fill="#9ab"/><path d="M5 5 L11 5 L13 9 Q13 14 8 14 Q3 14 3 9Z" fill="#d22"/></svg><em id="tb-potn">3</em></button>'+
+    '<button class="tb" id="tb-dodge" data-b="dodge"><svg viewBox="0 0 16 16"><path d="M2 10 Q8 2 14 10" stroke="#7fd0ff" stroke-width="2" fill="none"/><path d="M11 10 L14 10 L14 7Z" fill="#7fd0ff"/></svg><span>ROLL</span><i class="tcd" id="tcd-dodge"></i></button>'+
+    '<button class="tb" id="tb-bomb" data-b="bomb"><svg viewBox="0 0 16 16"><circle cx="7" cy="10" r="4.5" fill="#3a3a3a" stroke="#999"/><path d="M10 6 L12 3" stroke="#a87a3a" stroke-width="1.5"/><circle cx="12.5" cy="2.5" r="1.5" fill="#ffb030"/></svg><span>BOMB</span><em id="tb-bombn">3</em><i class="tcd" id="tcd-bomb"></i></button>'+
+    '<button class="tb" id="tb-potion" data-b="potion"><svg class="pot-ring" viewBox="0 0 40 40"><circle cx="20" cy="20" r="18"/></svg><svg viewBox="0 0 16 16"><rect x="6" y="1.5" width="4" height="3" fill="#9ab"/><path d="M5 5 L11 5 L13 9 Q13 14 8 14 Q3 14 3 9Z" fill="#d22"/></svg><em id="tb-potn">3</em><i class="tcd" id="tcd-potion"></i></button>'+
     '<button class="tb sm" id="tb-pause" data-b="pause">❚❚</button><button class="tb sm" id="tb-stats" data-b="stats">+</button><button class="tb sm" id="tb-inv" data-b="inv">▤</button>';
   document.body.appendChild(root);
   const stick=root.querySelector('#stick'), knob=root.querySelector('#knob'), zone=root.querySelector('#stick-zone');
@@ -24,7 +23,7 @@ export function setupTouch(hooks){
   // safe-area insets
   const probe=document.createElement('div'); probe.style.cssText='position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)'; document.body.appendChild(probe);
   const ins=()=>{ const s=getComputedStyle(probe); return {t:parseFloat(s.paddingTop)||0,r:parseFloat(s.paddingRight)||0,b:parseFloat(s.paddingBottom)||0,l:parseFloat(s.paddingLeft)||0}; };
-  const P=id=>{ const d=(innerHeight>innerWidth?DEF_PORT:DEF)[id], l=cfg.layout[id]; return l?{x:l.x,y:l.y,s:l.s}:{x:d.x,y:d.y,s:1}; };
+  const P=id=>{ const d=DEF[id], l=cfg.layout[id]; return l?{x:l.x,y:l.y,s:l.s}:{x:d.x,y:d.y,s:1}; };
   const kk=()=>Math.min(innerWidth,innerHeight)<520?0.88:1;
   const sizeOf=id=>BASE[id]*(SMALL.has(id)?1:kk())*P(id).s;
   const scr=id=>{ const p=P(id); return {x:(cfg.lefty?1-p.x:p.x)*innerWidth,y:p.y*innerHeight}; };
@@ -141,5 +140,5 @@ export function setupTouch(hooks){
   // GD-8: drop every held control (focus loss, page hide, pause, rotation)
   function reset(){ if(sid!==null){ sid=null; home(); } else { stick.classList.remove('on'); hooks.move(0,0,0); } for(const b of root.querySelectorAll('.tb.down')){ b.classList.remove('down'); hooks.release(b.dataset.b); } }
   addEventListener('resize',()=>{ apply(); if(editing) placePanel(); }); addEventListener('orientationchange',()=>setTimeout(apply,200)); apply();
-  return { root, haptic, reset, openEditor:open, get editing(){ return editing; }, get cfg(){ return cfg; }, setCooldown(id,v){ const n=root.querySelector('#tcd-'+id); if(n) n.style.height=v; }, setPotions(n){ root.querySelector('#tb-potn').textContent=n; }, setStats(n){ root.querySelector('#tb-stats').classList.toggle('glow',n>0); }, setPotionLow(on){ const b=root.querySelector('#tb-potion'); if(b) b.classList.toggle('lowhp',!!on); }, setPotionHold(f){ const c=root.querySelector('#tb-potion .pot-ring circle'); if(c){ c.style.strokeDashoffset=(113.1*(1-Math.max(0,Math.min(1,f)))).toFixed(1); c.parentNode.classList.toggle('on',f>0.01); } } };
+  return { root, haptic, reset, openEditor:open, get editing(){ return editing; }, get cfg(){ return cfg; }, setCooldown(id,v){ const n=root.querySelector('#tcd-'+id); if(n) n.style.setProperty('--cd',typeof v==='number'?v.toFixed(3):String(parseFloat(v)/100||0)); }, setPotions(n){ root.querySelector('#tb-potn').textContent=n; }, setStats(n){ root.querySelector('#tb-stats').classList.toggle('glow',n>0); }, setPotionLow(on){ const b=root.querySelector('#tb-potion'); if(b) b.classList.toggle('lowhp',!!on); }, setPotionHold(f){ const c=root.querySelector('#tb-potion .pot-ring circle'); if(c){ c.style.strokeDashoffset=(113.1*(1-Math.max(0,Math.min(1,f)))).toFixed(1); c.parentNode.classList.toggle('on',f>0.01); } } };
 }
