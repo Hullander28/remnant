@@ -35,7 +35,7 @@ export function createCharSelect(opts){
   cards.forEach(c=>c.addEventListener('click',e=>{ e.stopPropagation(); pick(c.dataset.hero); }));
   root.addEventListener('mousedown',e=>e.stopPropagation()); root.addEventListener('pointerdown',e=>e.stopPropagation()); root.addEventListener('touchstart',e=>e.stopPropagation(),{passive:true});
   input.addEventListener('input',()=>{ if(input.value.length>12) input.value=input.value.slice(0,12); cur.names[cur.hero]=input.value; cards.forEach(c=>{ if(c.dataset.hero===cur.hero) c.querySelector('.nm').textContent=cleanName(input.value,cur.hero); }); root.querySelectorAll('.cs-chip').forEach(b=>b.classList.toggle('on',b.textContent===input.value.trim())); });
-  input.addEventListener('keydown',e=>{ e.stopPropagation(); if(e.key==='Enter'||e.key==='Escape') input.blur(); });
+  input.addEventListener('keydown',e=>{ e.stopPropagation(); if(e.key==='Escape'){ input.blur(); return; } if(e.key==='Enter'){ e.preventDefault(); input.blur(); start(); } });
   input.addEventListener('keyup',e=>e.stopPropagation());
   input.addEventListener('blur',()=>{ input.value=cleanName(input.value,cur.hero); cur.names[cur.hero]=input.value; refresh(); });
   $('.cs-dice').onclick=()=>{ const H=HEROES[cur.hero]; const pool=H.chips.concat(cur.hero==='m'?['Cinder','Rook','Ashby']:['Lumen','Maren','Nocturne']); let n; do n=pool[(Math.random()*pool.length)|0]; while(n===input.value&&pool.length>1); input.value=n; cur.names[cur.hero]=n; refresh(); ui(); };
@@ -49,7 +49,7 @@ export function createCharSelect(opts){
     get open(){ return open; }, get mode(){ return mode; }, state:()=>({...result(),open}), root,
     show(m,init){ mode=m; init=init||{}; cur={hero:init.hero==='f'?'f':'m',names:{m:(init.names&&init.names.m)||'',f:(init.names&&init.names.f)||''},pal:{m:((init.pals&&init.pals.m)|0)%3,f:((init.pals&&init.pals.f)|0)%3}}; input.value=cur.names[cur.hero]||HEROES[cur.hero].name; open=true; root.classList.add('show'); refresh(); },
     hide:close, pick, start, back,
-    key(c){ if(!open) return false; if(document.activeElement===input){ if(c==='Escape'||c==='Enter'||c==='Pad0'||c==='Pad1') input.blur(); return true; }
+    key(c){ if(!open) return false; if(document.activeElement===input){ if(c==='Escape'||c==='Pad1'){ input.blur(); return true; } if(c==='Enter'||c==='Pad0'||c==='Pad9'){ input.blur(); start(); return true; } return true; }
       if(['ArrowLeft','KeyA','Pad14'].includes(c)) pick('m');
       else if(['ArrowRight','KeyD','Pad15'].includes(c)) pick('f');
       else if(['KeyQ','Pad4','KeyE','Pad5'].includes(c)){ const d=(c==='KeyQ'||c==='Pad4')?-1:1; cur.pal[cur.hero]=(cur.pal[cur.hero]+d+3)%3; refresh(); ui(); }

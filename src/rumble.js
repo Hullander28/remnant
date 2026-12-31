@@ -1,4 +1,5 @@
 // GD-11: Rumble (phone navigator.vibrate + Gamepad API dual-rumble) & Quick-Heal settings.
+import { storeGet, storeSet } from './store.js?v=20261230a';
 const KEY = 'remnant.settings.v1';
 const isIOS = typeof navigator !== 'undefined' && /iPhone|iPad|iPod/i.test(navigator.userAgent || '');
 const canPhone = typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function' && !isIOS;
@@ -14,7 +15,7 @@ const DEFAULTS = {
 function load() {
   const d = { ...DEFAULTS };
   try {
-    const j = JSON.parse(localStorage.getItem(KEY) || 'null');
+    const j = JSON.parse(storeGet(KEY) || 'null');
     if (j && typeof j === 'object') {
       if (j.rumble === 'off' || j.rumble === 'low' || j.rumble === 'full') d.rumble = j.rumble;
       if (typeof j.rumbleHits === 'boolean') d.rumbleHits = j.rumbleHits;
@@ -31,7 +32,7 @@ let lastLowHp = -99;
 let padRumbleOk = false;
 
 function save() {
-  try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch (e) {}
+  storeSet(KEY, JSON.stringify(cfg));
 }
 
 function activePads() {

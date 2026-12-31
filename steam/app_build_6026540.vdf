@@ -1,0 +1,15 @@
+"appbuild"
+{
+	"appid"		"6026540"
+	"desc"		"Remnant PC edition"
+	"buildoutput"	"output"
+	"contentroot"	"content"
+	"setlive"	""
+	"preview"	"1"
+	"local"		""
+	"depots"
+	{
+		"6026541"	"depot_build_6026541.vdf"
+		"6026542"	"depot_build_6026542.vdf"
+	}
+}

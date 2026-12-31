@@ -1,0 +1,12 @@
+"DepotBuildConfig"
+{
+	"DepotID"	"6026541"
+	"contentroot"	"content/windows"
+	"FileMapping"
+	{
+		"LocalPath"	"*"
+		"DepotPath"	"."
+		"recursive"	"1"
+	}
+	"FileExclusion"	"*.pdb"
+}

@@ -1,11 +1,12 @@
 // WebAudio: synthesized SFX + original procedural dungeon music. Starts on first user gesture; M toggles mute.
 // All sounds are generated here (no samples, no copyrighted tunes). Everything stops/suspends when the page is hidden.
+import { storeGet, storeSet } from './store.js?v=20261230a';
 let ctx=null, master=null, comp=null, sfx=null, amb=null, musBus=null, duck=null, vduck=null, muted=false, noiseBuf=null, offline=false;
 const live=new Set();            // every oscillator / buffer source we start, so nothing can outlive a suspend
 let mode='none', cur=null, drone=null, sleeping=false;
 const KEY='remnant.audio.v1';
-const vol=(()=>{ let v={music:0.6,sfx:0.8}; try{ const j=JSON.parse(localStorage.getItem(KEY)||'null'); if(j){ if(typeof j.music==='number') v.music=Math.min(1,Math.max(0,j.music)); if(typeof j.sfx==='number') v.sfx=Math.min(1,Math.max(0,j.sfx)); } }catch(e){} return v; })();
-function saveVol(){ try{ localStorage.setItem(KEY,JSON.stringify(vol)); }catch(e){} }
+const vol=(()=>{ let v={music:0.6,sfx:0.8}; try{ const j=JSON.parse(storeGet(KEY)||'null'); if(j){ if(typeof j.music==='number') v.music=Math.min(1,Math.max(0,j.music)); if(typeof j.sfx==='number') v.sfx=Math.min(1,Math.max(0,j.sfx)); } }catch(e){} return v; })();
+function saveVol(){ storeSet(KEY,JSON.stringify(vol)); }
 function src(n){ if(!offline){ live.add(n); n.addEventListener('ended',()=>live.delete(n)); } return n; }
 function osc(){ return src(ctx.createOscillator()); }
 function bsrc(){ return src(ctx.createBufferSource()); }

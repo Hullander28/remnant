@@ -1,0 +1,66 @@
+name: Windows PC build
+
+on:
+  pull_request:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install
+        run: npm ci
+      - name: Build Windows x64 folder
+        run: npm run dist:win
+      - name: Smoke-test Remnant.exe
+        shell: pwsh
+        run: |
+          $env:REMNANT_SMOKE = "1"
+          $env:REMNANT_SMOKE_OUT = "$pwd\smoke-result.json"
+          $p = Start-Process -FilePath "dist\win-unpacked\Remnant.exe" -PassThru -Wait
+          if ($p.ExitCode -ne 0) { Get-Content "$pwd\smoke-result.json" -ErrorAction SilentlyContinue; exit $p.ExitCode }
+          Get-Content "$pwd\smoke-result.json"
+      - name: Benchmark Remnant.exe
+        shell: pwsh
+        run: |
+          $env:REMNANT_BENCH_OUT = "$pwd\bench-result.json"
+          $p = Start-Process -FilePath "dist\win-unpacked\Remnant.exe" -ArgumentList "--benchmark" -PassThru -Wait
+          Get-Content "$pwd\bench-result.json" -ErrorAction SilentlyContinue
+          if ($p.ExitCode -ne 0) { exit $p.ExitCode }
+      - name: Browser benchmark script
+        shell: powershell
+        run: |
+          $spaced = Join-Path $pwd "bench temp"
+          New-Item -ItemType Directory -Path $spaced -Force | Out-Null
+          $env:TEMP = $spaced
+          $env:TMP = $spaced
+          $sha = "${{ github.event.pull_request.head.sha }}"
+          if (-not $sha) { $sha = "$env:GITHUB_SHA" }
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File "tools\neo-bench.ps1" $sha
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Upload Steam-ready folder
+        uses: actions/upload-artifact@v4
+        with:
+          name: remnant-windows-x64
+          path: dist/win-unpacked
+          if-no-files-found: error
+      - name: Upload smoke result
+        uses: actions/upload-artifact@v4
+        with:
+          name: remnant-windows-smoke
+          path: smoke-result.json
+          if-no-files-found: error
+      - name: Upload benchmark result
+        uses: actions/upload-artifact@v4
+        with:
+          name: remnant-windows-bench
+          path: bench-result.json
+          if-no-files-found: error
