@@ -10,7 +10,9 @@ const SMOKE = process.env.REMNANT_SMOKE === '1';
 const BENCH = process.argv.includes('--benchmark');
 let benchDir = null;
 if (BENCH) {
-  benchDir = fs.mkdtempSync(path.join(os.tmpdir(), 'remnant-bench-'));
+  // Isolated from the player profile, but stable so the GPU shader cache survives between benchmark launches.
+  benchDir = path.join(app.getPath('appData'), 'Remnant Benchmark');
+  fs.mkdirSync(benchDir, { recursive: true });
   app.setPath('userData', benchDir);
   app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 }
@@ -286,14 +288,11 @@ function finishBench(result) {
   const json = JSON.stringify(result, null, 2);
   try { fs.writeFileSync(benchOutPath(), json); } catch (e) {}
   try { process.stdout.write(json + '\n'); } catch (e) {}
-  if (benchDir) {
-    try { fs.rmSync(benchDir, { recursive: true, force: true }); } catch (e) {}
-  }
   app.exit(result && result.ok ? 0 : 1);
 }
 
 function runBenchmarkHost() {
-  const timer = setTimeout(() => finishBench({ ok: false, errors: ['benchmark host timeout'] }), 180000);
+  const timer = setTimeout(() => finishBench({ ok: false, errors: ['benchmark host timeout'] }), 240000);
   ipcMain.once('bench:done', (_e, result) => {
     clearTimeout(timer);
     finishBench(result || { ok: false, errors: ['empty benchmark result'] });

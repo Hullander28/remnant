@@ -11,7 +11,24 @@ function summarize(samples) {
   const a = dts.slice().sort((x, y) => x - y);
   const avg = a.reduce((s, v) => s + v, 0) / (a.length || 1);
   const low = pct(a, 0.99);
-  const stalls = samples.filter((s) => s.dt > 33).map((s) => ({ t: Math.round(s.t), ms: +s.dt.toFixed(1) }));
+  const stalls = samples.filter((s) => s.dt > 33).map((s) => {
+    const before = s.before || {};
+    const after = s.after || {};
+    const prev = new Set(before.names || []);
+    const added = (after.names || []).filter((n) => !prev.has(n)).slice(0, 8);
+    return {
+      t: Math.round(s.t),
+      ms: +s.dt.toFixed(1),
+      programsBefore: before.programs ?? null,
+      programsAfter: after.programs ?? null,
+      texturesBefore: before.textures ?? null,
+      texturesAfter: after.textures ?? null,
+      lightsBefore: before.lights ?? null,
+      lightsAfter: after.lights ?? null,
+      added
+    };
+  });
+  const late = samples.filter((s) => s.t >= 1000);
   return {
     frames: a.length,
     avgMs: +avg.toFixed(2),
@@ -21,6 +38,7 @@ function summarize(samples) {
     maxMs: +(a.length ? a[a.length - 1] : 0).toFixed(2),
     over33: samples.filter((s) => s.dt > 33).length,
     over50: samples.filter((s) => s.dt > 50).length,
+    over50After1s: late.filter((s) => s.dt > 50).length,
     stalls
   };
 }
@@ -34,24 +52,34 @@ async function waitUntil(fn, ms, label) {
   throw new Error('timeout: ' + label);
 }
 
+async function waitShaders(api, ms) {
+  if (!api.shadersReady) return 0;
+  const t0 = performance.now();
+  while (!api.shadersReady() && performance.now() - t0 < ms) await sleep(16);
+  return Math.round(performance.now() - t0);
+}
+
 async function samplePlay(api, ms) {
   const samples = [];
   let last = performance.now();
   let stuck = 0;
   const t0 = performance.now();
+  let prev = api.gpuSnap ? api.gpuSnap() : null;
   while (performance.now() - t0 < ms) {
     await new Promise((resolve) => requestAnimationFrame(resolve));
     const now = performance.now();
     const dt = now - last;
     last = now;
+    const snap = api.gpuSnap ? api.gpuSnap() : null;
     let st = api.state();
     if (st !== 'play' || api.cutscenePlaying()) {
       stuck++;
       if (api.recoverPlay) api.recoverPlay();
       st = api.state();
-      if (st !== 'play' || api.cutscenePlaying()) continue;
+      if (st !== 'play' || api.cutscenePlaying()) { prev = snap; continue; }
     }
-    if (dt > 0 && dt < 15000) samples.push({ dt, t: now - t0 });
+    if (dt > 0 && dt < 15000) samples.push({ dt, t: now - t0, before: prev, after: snap });
+    prev = snap;
   }
   const out = summarize(samples);
   out.stuckFrames = stuck;
@@ -61,7 +89,7 @@ async function samplePlay(api, ms) {
 
 export async function runBenchmark(api) {
   const started = performance.now();
-  const deadline = started + 170000;
+  const deadline = started + 220000;
   const result = {
     ok: false,
     startupMs: 0,
@@ -93,12 +121,16 @@ export async function runBenchmark(api) {
       guard();
       const t = performance.now();
       api.buildLevel(n);
-      result.floors.push({ floor: n, buildMs: Math.round(performance.now() - t) });
+      const buildMs = Math.round(performance.now() - t);
+      const warmMs = await waitShaders(api, 20000);
+      const snap = api.gpuSnap ? api.gpuSnap() : null;
+      result.floors.push({ floor: n, buildMs, warmMs, programs: snap && snap.programs, textures: snap && snap.textures, lights: snap && snap.lights });
     }
 
     api.enableCutscenes(false);
     api.buildLevel(1);
     api.god(true);
+    await waitShaders(api, 20000);
     await waitUntil(() => api.state() === 'play' && !api.cutscenePlaying(), 15000, 'normal floor');
     api.setMove(1, 0);
     const attack = setInterval(() => { if (api.state() === 'play') api.attack(); }, 280);
@@ -109,6 +141,7 @@ export async function runBenchmark(api) {
     guard();
     api.buildLevel(16);
     api.god(true);
+    await waitShaders(api, 20000);
     api.activateBoss();
     for (let i = 0; i < 8; i++) api.spawnNear();
     await waitUntil(() => api.state() === 'play' && !api.cutscenePlaying(), 20000, 'heavy floor');
