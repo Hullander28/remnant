@@ -7,15 +7,21 @@ function pct(sorted, p) {
 }
 
 function summarize(samples) {
-  const a = samples.slice().sort((x, y) => x - y);
+  const dts = samples.map((s) => s.dt);
+  const a = dts.slice().sort((x, y) => x - y);
   const avg = a.reduce((s, v) => s + v, 0) / (a.length || 1);
   const low = pct(a, 0.99);
+  const stalls = samples.filter((s) => s.dt > 33).map((s) => ({ t: Math.round(s.t), ms: +s.dt.toFixed(1) }));
   return {
     frames: a.length,
     avgMs: +avg.toFixed(2),
     avgFps: +(avg > 0 ? 1000 / avg : 0).toFixed(1),
     low1Ms: +low.toFixed(2),
-    low1Fps: +(low > 0 ? 1000 / low : 0).toFixed(1)
+    low1Fps: +(low > 0 ? 1000 / low : 0).toFixed(1),
+    maxMs: +(a.length ? a[a.length - 1] : 0).toFixed(2),
+    over33: samples.filter((s) => s.dt > 33).length,
+    over50: samples.filter((s) => s.dt > 50).length,
+    stalls
   };
 }
 
@@ -45,7 +51,7 @@ async function samplePlay(api, ms) {
       st = api.state();
       if (st !== 'play' || api.cutscenePlaying()) continue;
     }
-    if (dt > 0 && dt < 15000) samples.push(dt);
+    if (dt > 0 && dt < 15000) samples.push({ dt, t: now - t0 });
   }
   const out = summarize(samples);
   out.stuckFrames = stuck;

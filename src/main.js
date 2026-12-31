@@ -13,7 +13,7 @@ import { safeLayout, buildSafehouse, applySafeUpgrades } from './safehouse.js?v=
 import { setupTouch } from './touch.js?v=20261230a';
 import { Cel } from './cel.js?v=20261224c';
 import { Cutscene } from './cutscene.js?v=20261230c';
-import { runBenchmark } from './bench.js?v=20261230e';
+import { runBenchmark } from './bench.js?v=20261230f';
 import { createEpow, pickPowers, roomCap, EP, EP_IDS, EP_FL } from './epow.js?v=20261224c';
 import { createRunes, cleanRunes, RUNES, RUNE_IDS, RCOST, rv, sockOpen } from './runes.js?v=20261224c';
 import { createSkills, cleanSk, TREES, NODE, PTS, GOLD, spentAll } from './skills.js?v=20261224c';
@@ -369,7 +369,7 @@ function buildLevel(n){ if(PC) adaptIgnore(2200);
   if(FLOORHOST[bn]&&(!descent||n<=LAST_FLOOR)) setTimeout(()=>{ if(floorN===n&&!inSafe&&state==='play') hostCard('start',descent?'DEPTH '+n+' · CYCLE '+D.cycleOf(n):'FLOOR '+n,ftitle.toUpperCase()); },700);
   // narrator: every floor 1-15 and every Remainder depth gets a spoken floor intro (audio only, no HUD box)
   clearTimeout(floorSayT); floorSayN=n; floorSayT=setTimeout(()=>{ if(floorSayN!==n||floorN!==n||inSafe) return; if(state!=='play'&&state!=='cutscene'&&state!=='pause') return; const rem=descent&&n>LAST_FLOOR; Voice.say(rem?'rem_'+(((n-(LAST_FLOOR+1))%4)+1):'floor_'+String(Math.max(1,Math.min(LAST_FLOOR,bn))).padStart(2,'0'),'high'); if(state==='pause') holdNarrator(); },FLOORHOST[bn]&&(!descent||n<=LAST_FLOOR)&&CUT_OK&&Cutscene.enabled?1100:700);
-  warmScene();
+  warmScene(); prewarmCombat();
   window.__sceneTris=undefined; }
 let moon,stairL,flashL,bossFill,curTH=null, floorSayT=0, floorSayN=0;
 // ---------------- boss ----------------
@@ -383,15 +383,18 @@ function spawnBoss(n){ const TH=curTH; const V=n>1; let o,sc,hp,nm,fill=null,vr=
   boss.rot=Math.atan2(-L.pit.dir,0); boss.prot=boss.rot; boss.tele.disk.material.opacity=0.14; boss.tele.ring.material.opacity=0.75;
   bossFill.color.set(fill!==null?fill:(V?0x3fb8ff:0xff4a1a)); $('boss-name').textContent=nm; }
 // ---------------- projectiles, rings, fx ----------------
+const fxGeo=new THREE.SphereGeometry(1,10,8); fxGeo.userData.keep=true;
+const fuseGeo=new THREE.SphereGeometry(0.06,6,4); fuseGeo.userData.keep=true;
+const ringMat=new THREE.MeshBasicMaterial({color:new THREE.Color(0xff3a10).multiplyScalar(2.5),transparent:true,opacity:1,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,fog:false}); ringMat.userData.keep=true;
 const orbGeo=new THREE.IcosahedronGeometry(0.26,1); orbGeo.userData.keep=true;
 const orbMat=new THREE.MeshBasicMaterial({color:new THREE.Color(0xff6a20).multiplyScalar(3)}), orbMatB=new THREE.MeshBasicMaterial({color:new THREE.Color(0x30d8ff).multiplyScalar(3)}); const orbCore=new THREE.MeshBasicMaterial({color:new THREE.Color(0xffe0a0).multiplyScalar(4)});
 function fireOrb(x,z,dx,dz,spd,dmg){ let p=projs.find(q=>q.dead); if(!p){ const m=new THREE.Mesh(orbGeo,orbMat); const c=new THREE.Mesh(orbGeo,orbCore); c.scale.setScalar(0.5); m.add(c); scene.add(m); p={m}; projs.push(p); }
   p.m.material=boss&&boss.variant?orbMatB:orbMat; Object.assign(p,{x,z,px:x,pz:z,vx:dx*spd,vz:dz*spd,life:3.2,dmg,dead:false,smoke:false}); p.m.visible=true; }
-function shockRing(x,z,dmg,speed=7,max=11){ const m=new THREE.Mesh(ringGeo,new THREE.MeshBasicMaterial({color:new THREE.Color(0xff3a10).multiplyScalar(2.5),transparent:true,opacity:1,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,fog:false})); m.rotation.x=-PI/2; m.position.set(x,0.12,z); scene.add(m); rings.push({m,x,z,R:0.5,speed,max,dmg,hit:false}); }
-function burst(x,y,z,color,size,life){ let f=fxList.find(q=>q.dead&&q.color===color); if(!f){ const m=new THREE.Mesh(new THREE.SphereGeometry(1,10,8),new THREE.MeshBasicMaterial({color:new THREE.Color(color).multiplyScalar(2.5),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,fog:false})); scene.add(m); f={m,color}; fxList.push(f); }
+function shockRing(x,z,dmg,speed=7,max=11){ let r=rings.find(q=>q.done); if(!r){ const m=new THREE.Mesh(ringGeo,ringMat.clone()); m.rotation.x=-PI/2; scene.add(m); r={m}; rings.push(r); } if(r.m.geometry!==ringGeo){ r.m.geometry.dispose(); r.m.geometry=ringGeo; } r.m.position.set(x,0.12,z); r.m.visible=true; r.m.material.opacity=1; Object.assign(r,{x,z,R:0.5,speed,max,dmg,hit:false,done:false,gaps:null,gw:0}); return r; }
+function burst(x,y,z,color,size,life){ let f=fxList.find(q=>q.dead&&q.color===color); if(!f){ const m=new THREE.Mesh(fxGeo,new THREE.MeshBasicMaterial({color:new THREE.Color(color).multiplyScalar(2.5),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,fog:false})); scene.add(m); f={m,color}; fxList.push(f); }
   f.dead=false; f.t=0; f.life=life; f.size=size; f.m.position.set(x,y,z); f.m.visible=true; }
 const bombGeo=new THREE.SphereGeometry(0.18,10,8);
-function throwBomb(tx,tz){ const m=new THREE.Mesh(bombGeo,M.std(0x2a2a2a,{metalness:0.5,roughness:0.4})); const fuse=new THREE.Mesh(new THREE.SphereGeometry(0.06,6,4),new THREE.MeshBasicMaterial({color:new THREE.Color(0xffb030).multiplyScalar(4)})); fuse.position.y=0.2; m.add(fuse); scene.add(m);
+function throwBomb(tx,tz){ const m=new THREE.Mesh(bombGeo,M.std(0x2a2a2a,{metalness:0.5,roughness:0.4})); const fuse=new THREE.Mesh(fuseGeo,new THREE.MeshBasicMaterial({color:new THREE.Color(0xffb030).multiplyScalar(4)})); fuse.position.y=0.2; m.add(fuse); scene.add(m);
   bombs.push({m,sx:H.x,sz:H.z,tx,tz,t:0,dur:0.55,dead:false}); Audio.play('throw'); }
 // ---------------- loot ----------------
 const RMUL={common:1,rare:1.3,epic:1.65,legendary:2.1};
@@ -534,7 +537,7 @@ function sim(dt){ if(Number.isFinite(H.x)&&Number.isFinite(H.z)){ _safeX=H.x; _s
   // --- projectiles ---
   for(const p of projs){ if(p.dead) continue; p.x+=p.vx*dt; p.z+=p.vz*dt; p.life-=dt; if(p.life<=0||solid(Math.floor(p.x),Math.floor(p.z))){ p.dead=true; p.m.visible=false; if(p.smoke){ p.smoke=false; addSmoke(p.x,p.z,p.sdmg); } continue; }
     const dx=H.x-p.x, dz=H.z-p.z; if(dx*dx+dz*dz<0.55*0.55+0.3){ if(H.iframe>0&&H.st==='dodge') perfectDodge(); else if(hurtHero(p.dmg,p.x,p.z,3)||p.smoke){ p.dead=true; p.m.visible=false; if(p.smoke){ p.smoke=false; addSmoke(p.x,p.z,p.sdmg); } } } }
-  for(const r of rings){ if(r.done) continue; r.R+=r.speed*dt; const d=Math.hypot(H.x-r.x,H.z-r.z); if(!r.hit&&Math.abs(d-r.R)<0.45&&!(r.gaps&&r.gaps.some(a=>angD(Math.atan2(-(H.z-r.z),H.x-r.x),a)<r.gw))){ if(H.iframe>0&&H.st==='dodge'){ perfectDodge(); r.hit=true; } else if(hurtHero(r.dmg,r.x,r.z,7)) r.hit=true; } if(r.R>r.max){ r.done=true; scene.remove(r.m); r.m.material.dispose(); } }
+  for(const r of rings){ if(r.done) continue; r.R+=r.speed*dt; const d=Math.hypot(H.x-r.x,H.z-r.z); if(!r.hit&&Math.abs(d-r.R)<0.45&&!(r.gaps&&r.gaps.some(a=>angD(Math.atan2(-(H.z-r.z),H.x-r.x),a)<r.gw))){ if(H.iframe>0&&H.st==='dodge'){ perfectDodge(); r.hit=true; } else if(hurtHero(r.dmg,r.x,r.z,7)) r.hit=true; } if(r.R>r.max){ r.done=true; r.m.visible=false; } }
   // --- bombs ---
   for(const b of bombs){ if(b.dead) continue; b.t+=dt; if(b.t>=b.dur){ b.dead=true; scene.remove(b.m); explode(b.tx,b.tz); } }
   // --- loot pickup + crates ---
@@ -699,7 +702,7 @@ function sectorMesh(theta){ const m=new THREE.Mesh(new THREE.RingGeometry(0.2,1,
 function lineMesh(){ const g=new THREE.PlaneGeometry(1,1); g.translate(0.5,0,0); const m=new THREE.Mesh(g,teleMat(0xff5a18,0.3)); m.rotation.x=-PI/2; m.position.y=0.06; m.visible=false; scene.add(m); return m; }
 function angD(a,b){ let d=(a-b)%TAU; if(d>PI) d-=TAU; if(d<-PI) d+=TAU; return Math.abs(d); }
 function bossHit(dmg,x,z,kb){ if(H.iframe>0&&H.st==='dodge'){ perfectDodge(); return false; } return hurtHero(dmg,x,z,kb); }
-function gapRing(x,z,dmg,speed,max,gaps,w){ shockRing(x,z,dmg,speed,max); const r=rings[rings.length-1]; r.gaps=gaps; r.gw=w; const segs=[]; const sorted=gaps.map(a=>((a%TAU)+TAU)%TAU).sort((a,b)=>a-b);
+function gapRing(x,z,dmg,speed,max,gaps,w){ const r=shockRing(x,z,dmg,speed,max); r.gaps=gaps; r.gw=w; const segs=[]; const sorted=gaps.map(a=>((a%TAU)+TAU)%TAU).sort((a,b)=>a-b);
   for(let i=0;i<sorted.length;i++){ const a0=sorted[i]+w, a1=(i+1<sorted.length?sorted[i+1]:sorted[0]+TAU)-w; if(a1>a0) segs.push(new THREE.RingGeometry(0.9,1,Math.max(6,Math.round((a1-a0)*10)),1,a0,a1-a0)); }
   if(segs.length){ const mg=mergeGeometries(segs,false); if(mg) r.m.geometry=mg; } }
 function hzSpawn(x,z,o){ const h=Object.assign({x,z,t:0,tele:1,life:4,r:1.2,dmg:14,tick:5,cd:0,done:false},o); h.m=new THREE.Mesh(circGeo,teleMat(o&&o.c||0xff6a14,0.25)); h.m.rotation.x=-PI/2; h.m.position.set(x,0.05,z); h.ring=new THREE.Mesh(ringGeo,teleMat(o&&o.c2||0xff3a10,0.9)); h.ring.rotation.x=-PI/2; h.ring.position.set(x,0.06,z); h.ring.scale.setScalar(h.r); scene.add(h.m,h.ring); hazards.push(h); }
@@ -1074,6 +1077,15 @@ function warmScene(){ if(!scene||scene.userData.cel===1) return; scene.userData.
   scene.traverse(o=>{ if(o.isMesh&&o.material&&o.material.map===TEX.glow&&o.geometry.type==='PlaneGeometry'){ o.position.y=0.06; o.material.polygonOffset=true; o.material.polygonOffsetFactor=-2; o.material.polygonOffsetUnits=-4; } });
   scene.traverse(o=>{ if(o.isPointLight&&Math.abs(o.intensity-7)<0.01) o.intensity=3.5; });
 }
+function prewarmCombat(){ if(!scene||!PC) return; warmScene();
+  const hx=H.x, hz=H.z;
+  for(const c of [0xffd080,0x9ff6ff,0xbfe0ff,0xff6a20,0xffe0a0,0xffffff,0xff3a10]) burst(hx,-30,hz,c,0.2,0.01);
+  for(const f of fxList){ f.dead=true; f.t=9; f.m.visible=false; }
+  const ring=shockRing(hx,hz,0,7,0.2); if(ring){ ring.done=true; ring.m.visible=false; }
+  scene.traverse(o=>{ const mats=o.material?(Array.isArray(o.material)?o.material:[o.material]):[]; for(const m of mats){ if(!m) continue; for(const k in m){ const t=m[k]; if(t&&t.isTexture) try{ renderer.initTexture(t); }catch(e){} } } });
+  try{ renderer.compile(scene,camera); renderer.compile(postScene,postCam); }catch(e){}
+  try{ if(rt){ renderer.setRenderTarget(rt); renderer.render(scene,camera); renderer.setRenderTarget(null); renderer.render(postScene,postCam); } }catch(e){}
+}
 function render(dt,a){ const t0=performance.now();
   warmScene();
   animHero(state==='play'&&hitstop<=0?dt:dt*0.15,a);
@@ -1255,7 +1267,7 @@ function buildSafe(d,doSave){ if(PC) adaptIgnore(2200); Ep.reset(); Rn.reset(); 
   H.x=H.px=L.start.cx; H.z=H.pz=L.start.cz; H.vx=H.vz=0; H.rot=H.prot=PI*0.75; H.st='free'; P.x=P.px=H.x-1; P.z=P.pz=H.z+1; P.vx=P.vz=0; trail.length=0;
   H.buffsActive={}; shopStock=null; shopRerolls=0; wpnRerolls=0; floorTimer=0; flowT=0; computeFlow(); applyUpgrades(); applySafeUpgrades(W,H.upg,H.turrets);
   setT(el.floorN,'fn','SAFE HOUSE'); setT(el.floorSub,'fs','Rest · trade · build — the stairwell leads to '+(descent?'Depth ':'Floor ')+d);
-  if(doSave&&saveGame()) toast('PROGRESS SAVED',1.8); warmScene(); window.__sceneTris=undefined; }
+  if(doSave&&saveGame()) toast('PROGRESS SAVED',1.8); warmScene(); prewarmCombat(); window.__sceneTris=undefined; }
 // ---- materials ----
 const MAT_GEO={scrap:new THREE.DodecahedronGeometry(0.13,0),bone:new THREE.CylinderGeometry(0.035,0.035,0.34,5),cloth:new THREE.BoxGeometry(0.26,0.05,0.2),gear:new THREE.TorusGeometry(0.1,0.04,4,8),core:new THREE.IcosahedronGeometry(0.12,0)}; MAT_GEO.shard=new THREE.OctahedronGeometry(0.16,0); for(const k in MAT_GEO) MAT_GEO[k].userData.keep=true;
 const MAT_MAT={scrap:M.std(0x9aa3ad,{metalness:0.7,roughness:0.4}),bone:M.std(0xe0d4b0),cloth:M.std(0xa8634a),gear:M.std(0xd9a93a,{metalness:0.8,roughness:0.3}),core:new THREE.MeshBasicMaterial({color:new THREE.Color(0x5ff0e0).multiplyScalar(2.6)}),shard:new THREE.MeshBasicMaterial({color:new THREE.Color(0xc4a2ff).multiplyScalar(2.4)})};
