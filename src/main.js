@@ -9,7 +9,7 @@ import { Audio } from './audio.js?v=20261224c';
 import { Voice } from './voice.js?v=20261224c';
 import { FLOORHOST, HOST, ACH, itemName, floorRow, MATS, MAT_IDS, BUILDS, BUILD_IDS, WEAPON, BUFFS, MERCHANT } from './content.js?v=20261224c';
 import { safeLayout, buildSafehouse, applySafeUpgrades } from './safehouse.js?v=20261224c';
-import { setupTouch } from './touch.js?v=20261231a';
+import { setupTouch } from './touch.js?v=20261231b';
 import { Cel } from './cel.js?v=20261224c';
 import { Cutscene } from './cutscene.js?v=20261224c';
 import { createEpow, pickPowers, roomCap, EP, EP_IDS, EP_FL } from './epow.js?v=20261224c';
@@ -38,12 +38,12 @@ import * as D from './descent.js?v=20261224c';
 import * as BD from './board.js?v=20261224c';
 import * as B2 from '../lib/bosses2.js?v=20261224c';
 import { CUT } from './dungeon.js?v=20261224c';
-import { Minimap } from './minimap.js?v=20261231a';
+import { Minimap } from './minimap.js?v=20261231b';
 import { rigidMerge, skinMergeRigid, phoneLOD, phoneLODScene, flattenStatic, bakeAll } from './rigidmerge.js?v=20261224c';
 import { atkCurve, applyAtkPose } from './heroanim.js?v=20261231a';
 import { SwingTrail } from './swingtrail.js?v=20261231a';
 import { makeSmoothHeroM, makeSmoothHeroF, HEROF_PALETTES } from '../lib/smoothHero.js?v=20261231a';
-import { createCharSelect, cleanName } from './charselect.js?v=20261224c';
+import { createCharSelect, cleanName } from './charselect.js?v=20261231b';
 const LODD=+(new URLSearchParams(location.search).get('lodd')||0.16); // phone: hide floor decor smaller than this radius (traps/labels/crates exempt)
 const LODR=+(new URLSearchParams(location.search).get('lodr')||0.2); // phone: hide enemy detail meshes smaller than this radius
 globalThis.__CUTCLEAN=true; // C3 clean cutaway (no dither dissolve)
@@ -123,16 +123,16 @@ addEventListener('mouseup',e=>{ if(e.button===0) mouse.ldown=false; });
 addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('wheel',e=>{ cam.zoomT=clamp(cam.zoomT+Math.sign(e.deltaY)*1.4,9,26); },{passive:true});
 let inputMode=TOUCH?'touch':'kb';
-function setInputMode(m){ if(inputMode===m) return; inputMode=m; padActive=(m==='pad'); document.body.dataset.input=m;
+function setInputMode(m){ if(inputMode===m){ if(m==='pad') padActive=true; return; } inputMode=m; padActive=(m==='pad'); document.body.dataset.input=m;
   for(const k of document.querySelectorAll('#bar kbd[data-kb]')) k.textContent=m==='pad'?k.dataset.pad:k.dataset.kb; }
 if(TOUCH) document.body.dataset.input='touch';
 function onAnyInput(){ lastInput=clock; Audio.start(); }
 // ---- touch / mobile ----
 const touchStick={x:0,y:0,m:0}, touchHold={attack:false,potion:false}; let fsTried=false, tc=null, potHoldT=0, potHoldUsed=false; const buzz=p=>{ Rumble.raw(p); };
-function onTouchAny(e){ lastTouchMs=performance.now(); setInputMode('touch'); onAnyInput(); if(state==='title'&&!(e&&e.target&&e.target.closest&&e.target.closest('button,.snd'))) edge.push('Enter'); if(!fsTried&&TOUCH&&!TEST){ fsTried=true; const de=document.documentElement; const rq=de.requestFullscreen||de.webkitRequestFullscreen; if(rq&&!document.fullscreenElement){ try{ const p=rq.call(de,{navigationUI:'hide'}); if(p&&p.then) p.then(()=>{ try{ screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{}); }catch(e){} }).catch(()=>{}); }catch(e){} } } }
+function onTouchAny(e){ lastTouchMs=performance.now(); setInputMode('touch'); onAnyInput(); if(state==='title'&&!(e&&e.target&&e.target.closest&&e.target.closest('button,.snd'))) edge.push('Enter'); if(!fsTried&&TOUCH&&!TEST){ fsTried=true; const de=document.documentElement; const rq=de.requestFullscreen||de.webkitRequestFullscreen; if(rq&&!document.fullscreenElement){ try{ const p=rq.call(de,{navigationUI:'hide'}); if(p&&p.then) p.catch(()=>{}); }catch(e){} } } }
 document.addEventListener('touchstart',onTouchAny,{passive:true}); document.addEventListener('touchend',()=>{ lastTouchMs=performance.now(); Audio.start(); },{passive:true});
 document.addEventListener('gesturestart',e=>e.preventDefault()); document.addEventListener('dblclick',e=>e.preventDefault());
-document.addEventListener('touchmove',e=>{ if(!e.target.closest||!e.target.closest('#inv-list,.scroll,.snd')) e.preventDefault(); },{passive:false});
+document.addEventListener('touchmove',e=>{ if(!e.target.closest||!e.target.closest('#inv-list,.scroll,.snd,.tbox,.screen,#best,#settings,#evcard,#charsel,#station,#lb,.lb-scroll,#st-list,#best-list,.pv-scroll,.set-box,.ev-box')) e.preventDefault(); },{passive:false});
 document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-key]'); if(b){ edge.push(b.dataset.key); onAnyInput(); } });
 if(TOUCH){ tc=setupTouch({ any:onTouchAny, move:(x,y,m)=>{ touchStick.x=x; touchStick.y=y; touchStick.m=m; },
   press:(n)=>{ if(state==='title'){ edge.push('Enter'); return; } if(n==='attack'&&inSafe&&nearStation&&state==='play'){ edge.push('Interact'); return; } if(n==='attack'){ touchHold.attack=true; act.attack=T.buffer; } else if(n==='bomb') act.bomb=T.buffer; else if(n==='dodge') act.dodge=T.buffer; else if(n==='potion'){ if(Rumble.cfg.healMode==='hold'){ touchHold.potion=true; potHoldUsed=false; } else act.potion=T.buffer; } else if(n==='pause') edge.push('Escape'); else if(n==='stats') edge.push('KeyL'); else if(n==='inv') edge.push('KeyI'); },
@@ -147,7 +147,9 @@ addEventListener('orientationchange',resetTouchState);
 document.addEventListener('visibilitychange',()=>{ if(document.hidden){ keys.clear(); resetTouchState(); autoPause(); } if(document.hidden&&state!=='play') Audio.setMode('none'); }); // set mode now: rAF is frozen while hidden, so the per-frame update can't, and coming back must not wake music under the pause menu
 const pad={lx:0,ly:0,rx:0,ry:0,btn:[]};
 function radial(x,y,dz){ const m=Math.hypot(x,y); if(m<dz) return [0,0,0]; const s=Math.min(1,(m-dz)/(1-dz)); return [x/m*s,y/m*s,s]; }
+let padSeen=false;
 function pollPad(){ pad.lx=pad.ly=pad.rx=pad.ry=0; const pads=navigator.getGamepads?navigator.getGamepads():[]; let p=null; for(const q of pads) if(q&&q.connected){ p=q; break; } if(!p){ pad.btn.length=0; return; }
+  if(!padSeen){ padSeen=true; if(state==='title') setInputMode('pad'); }
   const [lx,ly]=radial(p.axes[0]||0,p.axes[1]||0,T.stickDead), [rx,ry]=radial(p.axes[2]||0,p.axes[3]||0,T.aimDead); pad.lx=lx; pad.ly=ly; pad.rx=rx; pad.ry=ry;
   for(let i=0;i<p.buttons.length;i++){ const d=p.buttons[i].pressed; if(d&&!padPrev[i]){ edge.push('Pad'+i); onAnyInput(); setInputMode('pad'); } padPrev[i]=d; pad.btn[i]=d; }
   if(lx||ly||rx||ry){ setInputMode('pad'); lastInput=clock; } }
@@ -251,7 +253,7 @@ function updateHud(dt){
   setT($('hp-max'),'hpmax','/'+H.maxHp);
   setS(el.mpLiq,'mp','height',mpP.toFixed(1)+'%'); if(el.mpLag) setS(el.mpLag,'mpl','height',mpLagP.toFixed(1)+'%'); setT(el.mpNum,'mpn',Math.floor(H.en)+'');
   setS(el.xpFill,'xp','width',(H.xp/xpNeed(H.lvl)*100).toFixed(1)+'%'); setT(el.xpTxt,'xpt',TOUCH?('LV '+H.lvl+' · '+H.xp+'/'+xpNeed(H.lvl)+(H.pts?' · '+H.pts+' PTS':'')):('LVL '+H.lvl+' · '+H.xp+' / '+xpNeed(H.lvl)+' XP'+(H.pts?' · '+H.pts+' PTS [L]':'')));  /* touch: short, no keyboard hint */
-  const s=Math.max(0,Math.ceil(floorTimer)); setT(el.timer,'tm',inSafe?'NO CLOCK':String(s/60|0).padStart(2,'0')+':'+String(s%60).padStart(2,'0')); setS(el.timer,'tmc','color',inSafe?'#9fe8d8':s<=120?(s%2?'#ff2a2a':'#ffd0a0'):'');
+  $('floor').classList.toggle('safe',!!inSafe); $('floor').classList.toggle('moded',!inSafe&&!!modeTag()); const s=Math.max(0,Math.ceil(floorTimer)); setT(el.timer,'tm',inSafe?'NO CLOCK':String(s/60|0).padStart(2,'0')+':'+String(s%60).padStart(2,'0')); setS(el.timer,'tmc','color',inSafe?'#9fe8d8':s<=120?(s%2?'#ff2a2a':'#ffd0a0'):'');
   const bF=clamp(H.bombCD>0?H.bombCD/1.2:H.bombs<=0?1:0,0,1), dF=clamp(Math.max(0,H.dodgeCD)/T.dodgeCD,0,1), pF=clamp(H.potCD/1,0,1);
   if(hudCache.cbf!==bF.toFixed(2)){ hudCache.cbf=bF.toFixed(2); el.cdBomb.style.setProperty('--cd',hudCache.cbf); }
   if(hudCache.cdf!==dF.toFixed(2)){ hudCache.cdf=dF.toFixed(2); el.cdDodge.style.setProperty('--cd',hudCache.cdf); }
@@ -313,7 +315,7 @@ function buildLevel(n){
   if(scene){ disposeScene(scene,sceneKey!==null&&thKeyOf(n)!==sceneKey); }
   streak=0; streakShown=-1; if(el.streak) el.streak.classList.remove('show');
   toastT=0; el.toast.style.opacity=0; el.toast.textContent=''; // a notice from the previous floor never carries over
-  const bn=descent?D.bio(n):n; bioN=bn; floorN=n; const seed=runSeed+n*1013; L=genLayout(seed,bn); Minimap.reset(L); scene=new THREE.Scene(); sceneKey=thKeyOf(n); const TH=(NEWF&&bn>=3)?(bn>=21?THEMES7[Math.min(bn,25)]:bn>=16?THEMES6[Math.min(bn,20)]:bn>=13?THEMES5[Math.min(bn,15)]:bn>=11?THEMES4[Math.min(bn,12)]:bn>=9?THEMES3[Math.min(bn,10)]:bn>=6?THEMES2[bn]:THEMES[bn]):null; curTH=TH; scene.background=new THREE.Color(TH?TH.bg:0x030407); scene.fog=TH?new THREE.Fog(TH.fog[0],TH.fog[1],TH.fog[2]):new THREE.Fog(0x05070c,18,46);
+  const bn=descent?D.bio(n):n; bioN=bn; floorN=n; const seed=runSeed+n*1013; L=genLayout(seed,bn); Minimap.init(); Minimap.reset(L); cam.snap=true; scene=new THREE.Scene(); sceneKey=thKeyOf(n); const TH=(NEWF&&bn>=3)?(bn>=21?THEMES7[Math.min(bn,25)]:bn>=16?THEMES6[Math.min(bn,20)]:bn>=13?THEMES5[Math.min(bn,15)]:bn>=11?THEMES4[Math.min(bn,12)]:bn>=9?THEMES3[Math.min(bn,10)]:bn>=6?THEMES2[bn]:THEMES[bn]):null; curTH=TH; scene.background=new THREE.Color(TH?TH.bg:0x030407); scene.fog=TH?new THREE.Fog(TH.fog[0],TH.fog[1],TH.fog[2]):new THREE.Fog(0x05070c,18,46);
   W=buildFloor(scene,L,TH); if(TH) buildStatues(scene,W,B.makeGuard,(root,o)=>Cel.finish('guard',root,(t)=>o.update(t,1/60))); if(TOUCH) W.lodHidden=phoneLODScene(scene,W,LODD); enemies=[]; smokes=[]; bolts=[]; loot=[]; projs=[]; bombs=[]; rings=[]; crates=[]; fxList=[]; boss=null; stairsOpen=false; hazards=[];
   scene.add(TH?new THREE.HemisphereLight(TH.hemi[0],TH.hemi[1],TH.hemi[2]):new THREE.HemisphereLight(0x3a4a7c,0x120b09,0.5));
   moon=new THREE.DirectionalLight(TH?TH.moon[0]:0xa9bbff,TH?TH.moon[1]:0.75); moon.castShadow=true; moon.shadow.mapSize.set(TOUCH?512:2048,TOUCH?512:2048); const sc=moon.shadow.camera; sc.left=-13; sc.right=13; sc.top=13; sc.bottom=-13; sc.near=1; sc.far=60; moon.shadow.bias=-0.00025; moon.shadow.normalBias=0.045; moon.shadow.radius=3; scene.add(moon,moon.target);
@@ -337,8 +339,8 @@ function buildLevel(n){
   if(descent) dsBegin(n);
   floorTimer=FR.timer+(H.buffsActive.oil?120:0); flowT=0; computeFlow();
   const ftitle=(bn===1?'The Ossuary Antechamber':bn===2?'The Drowned Cellars':TH?TH.title:'The Lower Dark');
-  if(descent){ const th=n>LAST_FLOOR?D.threat(n,floorRow):0; setT(el.floorN,'fn','DEPTH '+n); setT(el.floorSub,'fs',ftitle+(TOUCH?' · C'+D.cycleOf(n)+(th>1.004?' · ×'+th.toFixed(1):''):' · cycle '+D.cycleOf(n)+(th>1.004?' · threat ×'+th.toFixed(1):''))); }
-  else { setT(el.floorN,'fn','FLOOR '+n+modeTag()); setT(el.floorSub,'fs',ftitle+' · stairwell seals at zero'); }
+  if(descent){ const th=n>LAST_FLOOR?D.threat(n,floorRow):0; setT(el.floorN,'fn','DEPTH '+n); setT(el.floorSub,'fs',ftitle+' · C'+D.cycleOf(n)+(th>1.004?' · ×'+th.toFixed(1):'')); }
+  else { setT(el.floorN,'fn','FLOOR '+n+modeTag()); setT(el.floorSub,'fs',ftitle); }
   
   if(FLOORHOST[bn]&&(!descent||n<=LAST_FLOOR)) setTimeout(()=>{ if(floorN===n&&!inSafe&&state==='play') hostCard('start',descent?'DEPTH '+n+' · CYCLE '+D.cycleOf(n):'FLOOR '+n,ftitle.toUpperCase()); },700);
   // narrator: every floor 1-15 and every Remainder depth gets a spoken floor intro (audio only, no HUD box)
@@ -861,7 +863,7 @@ function newRun(opt){ opt=opt||{}; if(opt.hero) setHeroSel(opt.hero.id,opt.hero.
 function goPlay(){ state='play'; for(const id of ['dres','rem','lb']) $(id).classList.remove('show'); for(const s of [el.dead,el.win,el.title]) s.classList.remove('show'); Audio.start(); lastInput=clock; }
 // GD-8: an unreadable save never freezes the title: keep a copy under <key>.bad, drop it, flush the edge queue and start fresh
 function badSave(key,err){ console.error('Remnant: unreadable save',err); try{ const raw=localStorage.getItem(key); if(raw) localStorage.setItem(key+'.bad',raw); localStorage.removeItem(key); }catch(e){} edge.length=0; }
-function continueRun(){ const s=loadSave(); if(!s){ newRun(); return; } try{ applySave(s); buildSafe(depth,false); goPlay(); host('safeEnter',true); toast('WELCOME BACK · FLOOR '+depth+' AHEAD',2); }catch(err){ badSave(SAVE_KEY,err); newRun(); toast('SAVE COULD NOT BE READ · STARTING FRESH',3); } }
+function continueRun(){ const s=loadSave(); if(!s){ newRun(); return; } try{ applySave(s); Minimap.init(); buildSafe(depth,false); goPlay(); host('safeEnter',true); toast('WELCOME BACK · FLOOR '+depth+' AHEAD',2); }catch(err){ badSave(SAVE_KEY,err); newRun(); toast('SAVE COULD NOT BE READ · STARTING FRESH',3); } }
 // GD-5 character select: shown before real new runs and NG+ (not in TEST unless ?charsel). Continue keeps the saved hero.
 let charSel=null, selPending=null;
 const SEL_ON=()=>!TEST||Q.has('charsel');
@@ -993,6 +995,12 @@ const mouseWorld={x:0,z:0,ok:false}; const ray=new THREE.Raycaster(), ndc=new TH
 function updateCamera(dt,hx,hz){ // runs at render rate on interpolated positions -> no stutter
   if(!Number.isFinite(hx)||!Number.isFinite(hz)){ hx=_safeX; hz=_safeZ; }
   if(!Number.isFinite(cam.tx)||!Number.isFinite(cam.tz)||!Number.isFinite(cam.dist)||!Number.isFinite(cam.lx)||!Number.isFinite(cam.lz)){ cam.tx=hx; cam.tz=hz; cam.lx=cam.lz=0; cam.dist=cam.zoomT; for(const k in camVel) camVel[k]=0; } // NaN guard
+  if(cam.snap){
+    cam.snap=false; cam.tx=hx; cam.tz=hz; cam.lx=cam.lz=0; cam.bf=0;
+    for(const k of ['x','z','lx','lz']) camVel[k]=0;
+    trauma=0; camKickX=camKickZ=0;
+    if(state!=='title') cam.yaw=0.42;
+  }
   const lt=clamp(T.lookK,0,1); let lx=H.vx*lt, lz=H.vz*lt; const lm=Math.hypot(lx,lz); if(lm>T.lookMax){ lx*=T.lookMax/lm; lz*=T.lookMax/lm; }
   cam.lx=smoothDamp(cam.lx,lx,camVel,T.lookSmooth,dt,'lx'); cam.lz=smoothDamp(cam.lz,lz,camVel,T.lookSmooth,dt,'lz');
   // boss fight framing: ease the view toward the boss and pull back a little so the whole Warden fits (more on short phone screens)
@@ -1105,7 +1113,7 @@ function frame(now){ requestAnimationFrame(frame); let dt=(now-last)/1000; last=
   if(state==='play'&&pendingLevel&&H.st==='free'&&hitstop<=0){ pendingLevel=false; openLevel(); }
   const ts=performance.now(); let steps=0;
   const portrait=TOUCH&&innerHeight>innerWidth; document.body.classList.toggle('portrait',portrait);
-  if(state==='play'&&!portrait&&!window.__frz){ let sdt=dt; if(slowMo>0){ slowMo-=dt; sdt=dt*0.35; } acc+=sdt; while(acc>=STEP&&steps<12){ savePrev(); sim(STEP); acc-=STEP; steps++; } if(steps>=12) acc=0; }
+  if(state==='play'&&!window.__frz){ let sdt=dt; if(slowMo>0){ slowMo-=dt; sdt=dt*0.35; } acc+=sdt; while(acc>=STEP&&steps<12){ savePrev(); sim(STEP); acc-=STEP; steps++; } if(steps>=12) acc=0; }
   else if(state==='title'){ cam.yaw=0.42+Math.sin(clock*0.1)*0.3; }
   perf.sim=performance.now()-ts; perf.simSteps=steps; perf.simAcc+=perf.sim; perf.stepAcc+=steps; perf.renderAcc+=perf.render; perf.rn++; perf.maxSteps=Math.max(perf.maxSteps,steps);
   { const want=(state==='title'&&TOUCH&&innerWidth>innerHeight*1.6)?1:0; if(want!==vOff){ if(want) camera.setViewOffset(innerWidth,innerHeight,-innerWidth*0.27,0,innerWidth,innerHeight); else camera.clearViewOffset(); vOff=want; } } // GD-8: title hero sits right of the TAP TO PLAY block on touch landscape
@@ -1227,7 +1235,7 @@ function temperWeapon(w,nx){ w.val=Math.round(w.val*RMUL[nx]/RMUL[w.rarity]); w.
 function makeGear(kind,rar){ const base=kind==='weapon'?(10+depth*4):kind==='armor'?(6+depth*4):4; return {kind,rarity:rar,name:itemName(kind,rar,Math.random),val:Math.round(base*RMUL[rar]*(0.9+Math.random()*0.25)),lvl:1,aff:rollAffixes(rar)}; }
 function applyUpgrades(){ const U=H.upg; H.potMax=[3,5,7][U.pouch||0]; H.bombMax=[3,5,7][U.bombs||0]; H.potions=Math.min(H.potions,H.potMax); lamp.distance=LAMP0.d*(1+0.25*(U.lantern||0))*Sk.lightMul()*Wk.lightMul(); Wk.syncVisuals(); lamp.intensity=LAMP0.i*(1+0.18*(U.lantern||0)); }
 // ---- safe house scene ----
-function buildSafe(d,doSave){ Ep.reset(); Rn.reset(); Sk.reset(); Ev.reset(); Wk.resetFloor(); floorSnap=null; if(scene) disposeScene(scene,sceneKey!==null&&thKeyOf(d)!==sceneKey); sceneKey=null; inSafe=true; depth=d; floorN=d; bioN=descent?D.bio(d):d; FR=frow(d); L=safeLayout(); scene=new THREE.Scene(); scene.background=new THREE.Color(0x050405); scene.fog=new THREE.Fog(0x0a0807,18,46);
+function buildSafe(d,doSave){ Ep.reset(); Rn.reset(); Sk.reset(); Ev.reset(); Wk.resetFloor(); floorSnap=null; if(scene) disposeScene(scene,sceneKey!==null&&thKeyOf(d)!==sceneKey); sceneKey=null; inSafe=true; cam.snap=true; depth=d; floorN=d; bioN=descent?D.bio(d):d; FR=frow(d); L=safeLayout(); scene=new THREE.Scene(); scene.background=new THREE.Color(0x050405); scene.fog=new THREE.Fog(0x0a0807,18,46);
   W=buildSafehouse(scene,L); hazards=[]; enemies=[]; smokes=[]; bolts=[]; loot=[]; projs=[]; bombs=[]; rings=[]; crates=[]; fxList=[]; matDrops=[]; props=[]; caches=[]; turretsOn=[]; zaps=[]; boss=null; stairsOpen=true; nearStation=null;
   scene.add(new THREE.HemisphereLight(0x6a5a52,0x1a100c,0.9));
   moon=new THREE.DirectionalLight(0xd8c8b8,0.45); moon.castShadow=true; moon.shadow.mapSize.set(TOUCH?512:2048,TOUCH?512:2048); const sc=moon.shadow.camera; sc.left=-13; sc.right=13; sc.top=13; sc.bottom=-13; sc.near=1; sc.far=60; moon.shadow.bias=-0.00025; moon.shadow.normalBias=0.045; moon.shadow.radius=3; scene.add(moon,moon.target);
@@ -1236,7 +1244,7 @@ function buildSafe(d,doSave){ Ep.reset(); Rn.reset(); Sk.reset(); Ev.reset(); Wk
   scene.add(heroRoot,pet.group,drone.group);
   H.x=H.px=L.start.cx; H.z=H.pz=L.start.cz; H.vx=H.vz=0; H.rot=H.prot=PI*0.75; H.st='free'; P.x=P.px=H.x-1; P.z=P.pz=H.z+1; P.vx=P.vz=0; trail.length=0;
   H.buffsActive={}; shopStock=null; shopRerolls=0; wpnRerolls=0; floorTimer=0; flowT=0; computeFlow(); applyUpgrades(); applySafeUpgrades(W,H.upg,H.turrets);
-  setT(el.floorN,'fn','SAFE HOUSE'); setT(el.floorSub,'fs','Rest · trade · build — the stairwell leads to '+(descent?'Depth ':'Floor ')+d);
+  setT(el.floorN,'fn','SAFE HOUSE'); setT(el.floorSub,'fs','Stairs to '+(descent?'Depth ':'Floor ')+d);
   if(doSave&&saveGame()) toast('PROGRESS SAVED',1.8); window.__sceneTris=undefined; }
 // ---- materials ----
 const MAT_GEO={scrap:new THREE.DodecahedronGeometry(0.13,0),bone:new THREE.CylinderGeometry(0.035,0.035,0.34,5),cloth:new THREE.BoxGeometry(0.26,0.05,0.2),gear:new THREE.TorusGeometry(0.1,0.04,4,8),core:new THREE.IcosahedronGeometry(0.12,0)}; MAT_GEO.shard=new THREE.OctahedronGeometry(0.16,0); for(const k in MAT_GEO) MAT_GEO[k].userData.keep=true;
@@ -1533,7 +1541,7 @@ function dresKey(c){ const n=dresItems().length;
   if(c==='Enter'||c==='Space'||c==='Pad0'||c==='Pad9'){ const id=dresItems()[dresSel]; if(id==='dr-again') startDescent(); else if(id==='dr-lb') openLb('dead'); else descToTitle(); } }
 function descToTitle(){ clearTransient(); toTitleScreen(); el.title.classList.add('show'); refreshTitle(); updateHeroLabels(); cam.tx=H.x; cam.tz=H.z; window.__sceneTris=undefined; lastInput=clock; newConfirmT=-99; flushBoardUI(); }
 function startDescent(){ $('dres').classList.remove('show'); $('rem').classList.remove('show'); $('lb').classList.remove('show'); state='title'; maybeSelect('new',{descent:true}); }
-function continueDescent(){ const s=loadSave(DSAVE_KEY); if(!s||!remUnlocked()){ startDescent(); return; } applySave(s); descent=true; if(!DS) DS=dsNew(); buildSafe(depth,false); goPlay(); toast('WELCOME BACK · DEPTH '+depth+' AHEAD',2.4); if(!DS.tk&&!DS.log.length) dsTicketRetry(); }
+function continueDescent(){ const s=loadSave(DSAVE_KEY); if(!s||!remUnlocked()){ startDescent(); return; } applySave(s); Minimap.init(); descent=true; if(!DS) DS=dsNew(); buildSafe(depth,false); goPlay(); toast('WELCOME BACK · DEPTH '+depth+' AHEAD',2.4); if(!DS.tk&&!DS.log.length) dsTicketRetry(); }
 // ---- title button + mode card ----
 function remTitle(){ const rm=$('t-rem'); if(!rm) return; const un=remUnlocked(); rm.classList.toggle('lock',!un); const sub=$('t-rem-sub'); sub.textContent=un?('ENDLESS DESCENT'+(META.dbest&&META.dbest.depth?' · BEST DEPTH '+META.dbest.depth:'')):'LOCKED · BEAT FLOOR 15 TO UNLOCK'; $('t-rem-new').style.display=(un&&!META.dseen)?'':'none'; }
 let remSel=0, remConfirm=false, lastFlush=null;
@@ -1584,7 +1592,7 @@ setTimeout(flushBoardUI,2500); addEventListener('online',()=>flushBoardUI());
 // ---------------- boot ----------------
 const tcBomb=tc?tc.root.querySelector('#tcd-bomb'):null, tcPot=tc?tc.root.querySelector('#tb-potn'):null;
 if(TOUCH&&!Q.get('px')&&Math.min(innerWidth,innerHeight)<500){ pxScale=2; resize(); }
-if(SKIPSAFE) buildLevel(1); else buildSafe(1,false); el.title.classList.add('show'); refreshTitle(); updateHeroLabels(); cam.tx=H.x; cam.tz=H.z; requestAnimationFrame(frame);
+Minimap.init(); if(SKIPSAFE) buildLevel(1); else buildSafe(1,false); el.title.classList.add('show'); refreshTitle(); updateHeroLabels(); cam.tx=H.x; cam.tz=H.z; requestAnimationFrame(frame);
 // test / debug API (used by the headless test; harmless in normal play)
 // switch the music the moment a level is built (don't wait for the next frame)
 { const _bl=buildLevel, _bs=buildSafe; buildLevel=function(...a){ const r=_bl(...a); try{ Audio.setMode(audioMode()); }catch(e){} return r; }; buildSafe=function(...a){ const r=_bs(...a); try{ Audio.setMode(audioMode()); }catch(e){} return r; }; }

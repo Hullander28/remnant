@@ -6,6 +6,7 @@ const BASE={stick:112,attack:92,dodge:62,bomb:62,potion:56,pause:44,stats:44,inv
 const SMALL=new Set(['pause','stats','inv']);
 // default centres as fractions of the screen (right-handed)
 const DEF={stick:{x:.13,y:.72},attack:{x:.915,y:.815},dodge:{x:.807,y:.874},bomb:{x:.823,y:.674},potion:{x:.919,y:.59},inv:{x:.44,y:.065},pause:{x:.5,y:.065},stats:{x:.56,y:.065}};
+const DEF_PORT={stick:{x:.18,y:.82},attack:{x:.86,y:.86},dodge:{x:.64,y:.90},bomb:{x:.90,y:.73},potion:{x:.90,y:.62},inv:{x:.34,y:.048},pause:{x:.50,y:.048},stats:{x:.66,y:.048}};
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 function load(){ const d={layout:{},opacity:1,lefty:false,joy:'floating',haptics:true}; try{ const j=JSON.parse(localStorage.getItem(KEY)||'null'); if(j&&typeof j==='object'){ if(j.layout&&typeof j.layout==='object') for(const id of IDS){ const l=j.layout[id]; if(l&&isFinite(l.x)&&isFinite(l.y)) d.layout[id]={x:clamp(+l.x,0,1),y:clamp(+l.y,0,1),s:clamp(+l.s||1,.6,1.8)}; } if(isFinite(j.opacity)) d.opacity=clamp(+j.opacity,.2,1); d.lefty=!!j.lefty; d.joy=j.joy==='fixed'?'fixed':'floating'; d.haptics=j.haptics!==false; } }catch(e){} return d; }
 export function setupTouch(hooks){
@@ -23,7 +24,7 @@ export function setupTouch(hooks){
   // safe-area insets
   const probe=document.createElement('div'); probe.style.cssText='position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)'; document.body.appendChild(probe);
   const ins=()=>{ const s=getComputedStyle(probe); return {t:parseFloat(s.paddingTop)||0,r:parseFloat(s.paddingRight)||0,b:parseFloat(s.paddingBottom)||0,l:parseFloat(s.paddingLeft)||0}; };
-  const P=id=>{ const d=DEF[id], l=cfg.layout[id]; return l?{x:l.x,y:l.y,s:l.s}:{x:d.x,y:d.y,s:1}; };
+  const P=id=>{ const d=(innerHeight>innerWidth?DEF_PORT:DEF)[id], l=cfg.layout[id]; return l?{x:l.x,y:l.y,s:l.s}:{x:d.x,y:d.y,s:1}; };
   const kk=()=>Math.min(innerWidth,innerHeight)<520?0.88:1;
   const sizeOf=id=>BASE[id]*(SMALL.has(id)?1:kk())*P(id).s;
   const scr=id=>{ const p=P(id); return {x:(cfg.lefty?1-p.x:p.x)*innerWidth,y:p.y*innerHeight}; };
